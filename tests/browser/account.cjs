@@ -329,8 +329,13 @@ async function until(what, check, ms) {
     });
     await until('the clock in her account', () => { const row = item(MIA, 'setting', 'timer'); return row && row.data.v.id === 'famclock1'; });
     // A look every 30 seconds, skipped when the last one was under 25 seconds ago: up to 55 seconds in the worst case.
-    await pad.p.waitForFunction(() => /^Screen time: (30:00|29:\d\d) left/.test(document.getElementById('screen-timer').textContent), null, { timeout: 65000 });
+    await pad.p.waitForFunction(() => /^(30|29) min left until /.test(document.getElementById('screen-timer').textContent), null, { timeout: 65000 });
     await dad.p.waitForSelector('#screen-timer:not([hidden])');
+    await shot(dad.p, 'clock-dad');
+    await shot(pad.p, 'clock-pad');
+    const acts = q => q.$$eval('#screen-timer [data-act]', e => e.map(b => b.dataset.act).join(' '));
+    assert.equal(await acts(pad.p), 'timer-open', 'her tablet: one line, a tap opens the clock');
+    assert.match(await acts(dad.p), /^timer-pause (timer-plus )?timer-stop$/, 'her dad\'s phone: the grown-ups\' buttons in the line');
 
     /* ---- Account check: a grown-up sees what the account itself holds for each reader, and can download it ---- */
     await more(dad.p);

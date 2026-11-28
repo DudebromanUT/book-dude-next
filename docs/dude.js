@@ -428,6 +428,16 @@ window.BOOK_DUDE = {
       'Bobby Joe walks everywhere. I think that’s adorable.',
       'Fly through the next chapter. That’s what I’d do.',
       'My tail is red, my eyes are sharp, and my reading list is long.'
+    ] },
+    gerald: { name: 'Gerald', lines: [
+      'Hi, I’m Gerald. Eight arms means I can hold eight books at once. I’m reading all of them. Slowly.',
+      'Octopuses have three hearts. All three of mine are for mysteries.',
+      'Everyone says I need a tank. What I need is a bookshelf.',
+      'When something startles me, I squirt ink. That’s how I write my book reports.',
+      'An octopus can taste with its arms. This book tastes like an adventure.',
+      'Head of Mischief, reporting. Today’s mischief: hiding {dog}’s ball inside a really good book.',
+      'I can change color to match anything. Right now I’m matching this page.',
+      'Somebody’s sunglasses went missing. I have eight arms and no idea what you’re talking about.'
     ] }
   },
 

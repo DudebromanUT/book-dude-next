@@ -137,10 +137,27 @@
 
   var blinkAt = Date.now() + 2500, yawnAt = Date.now() + 6000, lastCaption = '';
   // One picture of Fig and the clock, as they are now (paint), and the loop that keeps redrawing it (draw).
+  // While the clock runs, the screen stays on, so the page can stand by the TV like a kitchen timer (from the iPad's
+  // Home Screen this needs iPadOS 18.4 or later). It lets go when the clock pauses, stops or runs out.
+  var lock = null, asking = false, wantLock = false;
+  function awake(on) {
+    wantLock = on;
+    if (!on) { if (lock) { var held = lock; lock = null; held.release().catch(function () {}); } return; }
+    if (lock || asking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    asking = true;
+    navigator.wakeLock.request('screen').then(function (l) {
+      asking = false;
+      if (!wantLock) { l.release().catch(function () {}); return; }
+      lock = l;
+      l.addEventListener('release', function () { if (lock === l) lock = null; });
+    }).catch(function () { asking = false; /* not allowed here: the screen sleeps as usual */ });
+  }
+
   function paint() {
     var now = Date.now(), left = leftNow(now), total = clock.minutes * 60000;
     var frac = total ? Math.min(1, left / total) : 0;
     var st = clock.state === 'running' && left <= 0 ? 'up' : clock.state;
+    awake(st === 'running');
     var asleep = st === 'up' || st === 'stopped' || st === 'none';
     // Eyes: wide open down to 80% left, then closing; a blink now and then, slower as she gets sleepy.
     var open = asleep ? 0 : Math.min(1, frac / .8);

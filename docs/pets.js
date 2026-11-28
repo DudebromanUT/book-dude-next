@@ -104,9 +104,9 @@
       '</g></svg>'
   };
 
-  // Gerald is in the crew but doesn't visit (octopuses need a tank).
+  // Gerald the octopus visits too, shuffling along on his arms (they wiggle as he goes).
   ART.gerald = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
-    '<g fill="none" stroke="#8C5EAA" stroke-width="5" stroke-linecap="round">' +
+    '<g class="arms" fill="none" stroke="#8C5EAA" stroke-width="5" stroke-linecap="round">' +
       '<path d="M20 34 C12 40 10 50 16 54 C20 57 22 52 19 50"/><path d="M25 37 C22 46 22 55 28 58 C31 59 32 55 29 54"/>' +
       '<path d="M32 38 C32 47 34 55 40 57 C43 58 44 54 41 53"/><path d="M39 37 C44 44 48 52 54 52 C57 52 57 48 54 48"/>' +
       '<path d="M44 33 C52 36 58 42 58 34 C58 31 55 31 55 33"/></g>' +
@@ -126,9 +126,10 @@
     bobby: { art: 'bobby', size: 64, speed: 48, kind: 'secretary bird' },
     maple: { art: 'maple', size: 54, speed: 64, kind: 'Welsh terrier' },
     fig: { art: 'fig', size: 50, speed: 44, kind: 'gray tabby' },
-    hawk: { art: 'hawk', size: 52, speed: 170, kind: 'red-tailed hawk', flies: true }
+    hawk: { art: 'hawk', size: 52, speed: 170, kind: 'red-tailed hawk', flies: true },
+    gerald: { art: 'gerald', size: 56, speed: 30, kind: 'octopus' }
   };
-  const ORDER = ['bb', 'bobby', 'maple', 'fig', 'hawk'];
+  const ORDER = ['bb', 'bobby', 'maple', 'fig', 'hawk', 'gerald'];
   const KEY = 'book-dude-next:pet';
 
   let layer = null, el = null, bubble = null, pet = null, id = '';
@@ -137,11 +138,16 @@
   const still = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  // Each visit brings the next pet in line.
+  // Each visit brings the next pet in line. Gerald joined the visitors in 11.26.32: on a device that has had visitors
+  // before, his first visit comes right away, once, and then he takes his turn with the others.
+  const DEBUT = KEY + ':gerald';
   function nextPet() {
     let i;
     try {
       const saved = parseInt(localStorage.getItem(KEY), 10);
+      const debut = saved >= 0 && !localStorage.getItem(DEBUT);
+      localStorage.setItem(DEBUT, '1');
+      if (debut) return 'gerald';
       i = saved >= 0 ? saved % ORDER.length : 0;  // BB makes the first visit.
       localStorage.setItem(KEY, String((i + 1) % ORDER.length));
     } catch (e) {
