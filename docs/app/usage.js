@@ -38,7 +38,7 @@ const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z
 // Each event gets a random name, so one sent twice is kept once. crypto, not Math.random (see the top).
 function randomName() {
   const bytes = new Uint8Array(15);
-  crypto.getRandomValues(bytes);
+  window.crypto.getRandomValues(bytes);
   return 'u' + Array.from(bytes, b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 }
 
@@ -198,7 +198,7 @@ function overlayClosed(slot) {
   if (v && v.name === 'sheet:book') end('book', { book: v.data.book });
 }
 function watch(dialog, slot) {
-  new MutationObserver(safe(() => {
+  new window.MutationObserver(safe(() => {
     if (paused) return;
     if (dialog.open && !visits[slot]) overlayOpened(slot);
     else if (!dialog.open && visits[slot]) overlayClosed(slot);
