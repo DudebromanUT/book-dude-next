@@ -19,6 +19,7 @@ import { render } from './tabs.js';
 import { applyAccent } from './more.js';
 import { syncSchool } from './school.js';
 import { mirrorArcade, mirrorSpelling } from './games.js';
+import { noteProblem } from './usage.js';
 
 const KID = activeKid();
 const PAGE = 500;
@@ -223,7 +224,7 @@ export function syncNow(check) {
   if (!KID) return Promise.resolve();
   if (running) { again = true; return running; }
   clearTimeout(timer);
-  running = round(check === true).catch(e => { console.error('Book Dude: saving to the account failed.', e); setState('offline'); }).finally(() => {
+  running = round(check === true).catch(e => { console.error('Book Dude: saving to the account failed.', e); noteProblem('sync'); setState('offline'); }).finally(() => {
     running = null;
     if (again) { again = false; syncSoon(); }
   });

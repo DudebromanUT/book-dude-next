@@ -10,6 +10,7 @@ import { asGrownup } from './grownup.js';
 import { saveReward, screenStatus, rewardPoints } from './money.js';
 import { alertClock } from './alerts.js';
 import { renderProgress } from './progress.js';
+import { noteClock } from './usage.js';
 
 const UP_SEEN = 'book-dude:timer-up-seen';
 const newId = () => (Math.random().toString(36).slice(2, 10) + Date.now().toString(36)).slice(0, 16);
@@ -106,6 +107,7 @@ function chime() {
 
 function timeUp(t) {
   chime();
+  noteClock('up', { minutes: t.minutes || 0 });
   if (window.__timerUp) window.__timerUp(t.id);
   if (confirmBox.open) return;   // a passcode or other box is open: the red strip says it instead
   showConfirm('Time’s up!', '<p class="timer-up-msg">' + esc(herName()) + '’s screen time is over. Maple has already hidden the remote.</p>');
@@ -128,6 +130,7 @@ async function change(what, minutes) {
   dismissed = '';
   paintTimer();
   const event = what === 'cash' ? (was === 'running' || was === 'paused' ? 'add' : 'start') : what;
+  noteClock(event, { minutes: what === 'cash' ? Math.floor(minutes) : 0, back: r.back || 0, source: 'earned' });
   alertFamily(event, r.timer, what === 'cash' ? Math.floor(minutes) : 0, r.back);
   return r;
 }

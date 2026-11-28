@@ -37,6 +37,7 @@ import * as guide from './guide.js';
 import * as timer from './timer.js';
 import * as alerts from './alerts.js';
 import * as check from './check.js';
+import { noteTap, noteSubmit } from './usage.js';
 
 const FEATURES = [page, tabs, explore, shelves, progress, more, book, myBooks, dudeTalk, money, backup, offline, share, grownup, dudeAi, cobol, accountUi, arUi, piano, guide, timer, alerts, check];
 
@@ -74,6 +75,7 @@ export function listen() {
     const el = e.target.closest('[data-act]');
     if (!el || !actions[el.dataset.act]) return;
     if (el.tagName === 'A') e.preventDefault();
+    noteTap(el.dataset.act, el);
     actions[el.dataset.act](el, e);
   });
   $('.brand').addEventListener('click', e => { e.preventDefault(); goTab('explore'); });
@@ -96,6 +98,7 @@ export function listen() {
     const form = e.target;
     if (!submits[form.dataset.form]) return;
     e.preventDefault();
+    noteSubmit(form.dataset.form);
     submits[form.dataset.form](form);
   });
 

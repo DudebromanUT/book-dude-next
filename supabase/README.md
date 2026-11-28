@@ -20,6 +20,9 @@ this repo, a chat or the app.
   a grown-up calls to add them. Her device can add events about her but never read them; only her family's grown-ups
   can read them. Events are kept 18 months. Run it after `001_foundation.sql`. Until it has been run, the app keeps
   its events on the device.
+- `usage-queries.sql`: questions to ask that record in the SQL Editor, one query each and none of them changes
+  anything: her searches, searches that found nothing, the first thing she starts after opening the app, time's up,
+  how long grown-up jobs take, minutes per activity, her screens, and problems. The Test reader is always left out.
 - `project.json`: the project's public address and publishable key.
 
 ## Setting up (the owner, once)

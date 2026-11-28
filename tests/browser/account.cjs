@@ -140,7 +140,7 @@ async function until(what, check, ms) {
   const admin = sql => { const r = psql('postgres', ['-c', sql]); assert.ok(r.ok, r.err); };
   admin('drop database if exists ' + DB);
   admin('create database ' + DB);
-  for (const file of [path.join(ROOT, 'tests', 'db', 'supabase-stub.sql'), path.join(ROOT, 'supabase', '001_foundation.sql'), path.join(ROOT, 'supabase', '002_scores.sql'), path.join(ROOT, 'supabase', '003_timer_button.sql')]) {
+  for (const file of [path.join(ROOT, 'tests', 'db', 'supabase-stub.sql'), path.join(ROOT, 'supabase', '001_foundation.sql'), path.join(ROOT, 'supabase', '002_scores.sql'), path.join(ROOT, 'supabase', '003_timer_button.sql'), path.join(ROOT, 'supabase', '004_usage.sql')]) {
     const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err);
   }
   const server = await serve();
@@ -274,6 +274,37 @@ async function until(what, check, ms) {
     assert.equal(owner('select count(*) from auth.users where is_anonymous'), 1, 'the wrong try and the right one used the same device sign-in');
     assert.equal(await pad.p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.schoolLink), 'https://script.google.com/macros/s/AKfyTEST/exec?key=abc123', 'the school quiz link came with her');
 
+
+    /* ---- The usage record: her screens, taps and searches reach the family account; other words she types never do ---- */
+    await pad.p.$eval('.tab[data-tab="explore"]', e => e.click());
+    await pad.p.waitForSelector('#q');
+    await pad.p.fill('#q', 'hatchet');
+    await sleep(1900);   // a search counts once she stops typing
+    await pad.p.evaluate(async () => (await import('/book-dude-next/app/book.js')).openBook('hatchet--gary-paulsen'));
+    await pad.p.waitForSelector('#sheet[open] #note');
+    await sleep(600);
+    await pad.p.click('#sheet [data-act="close-sheet"]');
+    // She starts adding a book of her own, types a title, and changes her mind: the words she typed are not part of it.
+    await pad.p.$eval('.tab[data-tab="shelves"]', e => e.click());
+    await pad.p.click('[data-act="add-book"]');
+    await pad.p.waitForSelector('#sheet[open] #bk-title');
+    await pad.p.fill('#bk-title', 'My secret title about Brian');
+    await sleep(400);
+    await pad.p.click('#sheet [data-act="close-sheet"]');
+    await pad.p.evaluate(() => window.__usage.flush());
+    await dad.p.evaluate(() => window.__usage.flush());
+    const hers = () => owner('select coalesce(jsonb_agg(jsonb_build_object(\'kind\', kind, \'name\', name, \'data\', data) order by id), \'[]\'::jsonb) from public.usage_events ' +
+      'where kid_id = ' + lit(MIA) + ' and grownup_id is null');
+    await until('her usage in the account', () => hers().some(e => e.kind === 'activity' && e.name === 'book' && e.data.phase === 'end'));
+    const seen = new Set(hers().map(e => e.kind + ' ' + e.name));
+    for (const want of ['open app', 'screen tab:more', 'tap tab-explore', 'search explore', 'screen sheet:book', 'activity book', 'tap add-book', 'screen sheet:add-book']) assert.ok(seen.has(want), 'her usage has: ' + want);
+    assert.deepEqual(hers().filter(e => e.kind === 'search').map(e => [e.data.words, e.data.results > 0]), [['hatchet', true]], 'her search, with how many books it found');
+    assert.deepEqual(['book', 'fromSearch'].map(k => hers().find(e => e.kind === 'screen' && e.name === 'sheet:book').data[k]), ['hatchet--gary-paulsen', true], 'the book she opened from that search');
+    assert.equal(owner('select count(*) from public.usage_events where data::text like \'%secret%\' or name like \'%secret%\''), 0, 'a title she typed and never saved is not part of it');
+    assert.ok(owner('select count(*) from public.usage_events u join public.grownups g on g.user_id = u.grownup_id where g.name = \'Dad\' and u.kid_id = ' + lit(MIA)) > 0,
+      'her dad\'s phone, showing her books, records his use as his, about her');
+    assert.equal(await pad.p.evaluate(() => window.__usage.events().filter(e => e.name === 'sheet:book').length), 0, 'what the account has leaves the iPad');
+
     /* ---- Changes travel both ways ---- */
     await save(pad.p, 'hatchet--gary-paulsen', { rating: 3 });
     await pad.p.evaluate(async () => {
@@ -297,7 +328,8 @@ async function until(what, check, ms) {
       await s.saveSetting('timer', C.timerDo(null, 'cash', Date.now(), 30, 'famclock1').timer);
     });
     await until('the clock in her account', () => { const row = item(MIA, 'setting', 'timer'); return row && row.data.v.id === 'famclock1'; });
-    await pad.p.waitForFunction(() => /^Screen time: (30:00|29:\d\d) left/.test(document.getElementById('screen-timer').textContent), null, { timeout: 45000 });
+    // A look every 30 seconds, skipped when the last one was under 25 seconds ago: up to 55 seconds in the worst case.
+    await pad.p.waitForFunction(() => /^Screen time: (30:00|29:\d\d) left/.test(document.getElementById('screen-timer').textContent), null, { timeout: 65000 });
     await dad.p.waitForSelector('#screen-timer:not([hidden])');
 
     /* ---- Account check: a grown-up sees what the account itself holds for each reader, and can download it ---- */

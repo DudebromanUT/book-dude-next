@@ -9,6 +9,7 @@ import { greeting, revealChip, OL_MIN_RATINGS, AMZ_MIN_RATINGS, browseTag, point
 import { dudeHtml } from './dude-talk.js';
 import { openBook } from './book.js';
 import { offlinePill } from './offline.js';
+import { noteResults } from './usage.js';
 
 function matches(b, words) {
   const f = state.filters;
@@ -168,6 +169,7 @@ export function updateResults() {
   const f = state.filters;
   if (f.collection && !COLLECTIONS.includes(f.collection)) { f.collection = ''; lastResults = filtered(); }
   const total = lastResults.length;
+  noteResults(total);
 
   const counts = {};
   for (const b of BOOKS) for (const c of b._colls) counts[c] = (counts[c] || 0) + 1;
