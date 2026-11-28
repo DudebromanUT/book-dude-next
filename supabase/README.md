@@ -15,6 +15,11 @@ this repo, a chat or the app.
 - `003_timer_button.sql`: Pause and Resume from the grown-ups' screen-time alerts. One function that pauses or resumes
   a reader's screen-time clock when given her pause code (a long random code in her alerts setting, which only the
   grown-ups' alerts carry), without signing in, and does nothing else. Run it after `001_foundation.sql`.
+- `004_usage.sql`: usage tracking. One table of small events (the app opened, a screen shown, a tap, a search, an
+  activity, the screen-time clock, a grown-up job, a problem) and one function, `save_usage`, that a reader's device or
+  a grown-up calls to add them. Her device can add events about her but never read them; only her family's grown-ups
+  can read them. Events are kept 18 months. Run it after `001_foundation.sql`. Until it has been run, the app keeps
+  its events on the device.
 - `project.json`: the project's public address and publishable key.
 
 ## Setting up (the owner, once)
@@ -57,6 +62,8 @@ try-out');` removes that family and everything in it afterwards.
 - A grown-up: the items of the readers in their own family, and the family's readers and devices.
 - An admin: also the list of families and grown-ups (names only), to invite and to reset a forgotten password.
 - Nobody, from the website: passwords and invite codes. Only fingerprints are stored, in tables with no access at all.
+- Usage events: added by a reader's device (about her only) or a grown-up (about their own family only), read only by
+  that family's grown-ups, and never changed or deleted from the website.
 
 `tests/db.test.cjs` proves these on a scratch Postgres (two families, grown-ups, readers, devices and a stranger), and
 the **Checks** GitHub Action runs it on every push.

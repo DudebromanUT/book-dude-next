@@ -1,4 +1,4 @@
-/* The database rules (supabase/001_foundation.sql), run on a scratch Postgres with Supabase's own parts played by
+/* The database rules (supabase/001_foundation.sql and the scripts after it), run on a scratch Postgres with Supabase's own parts played by
  * tests/db/supabase-stub.sql. Each check asks the database the way the website would: not signed in, signed in as a
  * grown-up, or as a device signed in as a reader. The point of the file: one family can never see or change another's.
  *
@@ -11,6 +11,7 @@ const BASE = process.env.BOOKDUDE_TEST_DB;
 const MIGRATION = path.join(__dirname, '..', 'supabase', '001_foundation.sql');
 const SCORES = path.join(__dirname, '..', 'supabase', '002_scores.sql');
 const BUTTON = path.join(__dirname, '..', 'supabase', '003_timer_button.sql');
+const USAGE = path.join(__dirname, '..', 'supabase', '004_usage.sql');
 const STUB = path.join(__dirname, 'db', 'supabase-stub.sql');
 const DB = 'bookdude_test_' + process.pid;
 
@@ -61,12 +62,13 @@ if (!BASE) {
     r = psql(DB, ['-f', MIGRATION]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', SCORES]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', BUTTON]); assert.ok(r.ok, r.err);
+    r = psql(DB, ['-f', USAGE]); assert.ok(r.ok, r.err);
   });
   test.after(() => { psql('postgres', ['-c', 'drop database if exists ' + DB + ' with (force)']); });
 
   test('the script can be run again without changing or losing anything', () => {
     assert.equal(changed('owner', 'insert into public.families (name) values (\'Keep me\')'), 1);
-    for (const file of [MIGRATION, SCORES, BUTTON]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
+    for (const file of [MIGRATION, SCORES, BUTTON, USAGE]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
     assert.equal(rows('owner', 'select name from public.families').length, 1);
     assert.equal(changed('owner', 'delete from public.families'), 1);
   });
@@ -90,8 +92,8 @@ if (!BASE) {
     assert.deepEqual(can('anon', 'functions'), ['invite_ok', 'ping', 'timer_button']);
     assert.deepEqual(can('anon', 'tables'), []);
     assert.deepEqual(can('authenticated', 'functions'), ['create_invite', 'create_kid', 'grownup_family', 'invite_ok', 'is_admin', 'kid_sign_in', 'kid_sign_out',
-      'me', 'my_family', 'my_kids', 'ping', 'reset_grownup', 'save_scores', 'scoreboard', 'set_kid_password', 'sign_out_kid', 'timer_button']);
-    assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT']);
+      'me', 'my_family', 'my_kids', 'ping', 'reset_grownup', 'save_scores', 'save_usage', 'scoreboard', 'set_kid_password', 'sign_out_kid', 'timer_button']);
+    assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT', 'usage_events:SELECT']);
     // Every table has its rules switched on, and every function that runs with the owner's rights pins where it looks things up.
     assert.deepEqual(rows('owner', 'select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in (\'public\', \'bookdude\') and c.relkind = \'r\' and not c.relrowsecurity'), []);
     assert.deepEqual(rows('owner', 'select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in (\'public\', \'bookdude\') and p.prosecdef and not coalesce(p.proconfig, \'{}\') @> array[\'search_path=""\']'), []);
@@ -494,5 +496,107 @@ if (!BASE) {
     assert.ok(timerRow('owner').start >= before - 1000);
     // A grown-up in her family sees the change like any other.
     assert.equal(timerRow(P.ann).start, timerRow('owner').start);
+  });
+
+  // Usage tracking (supabase/004_usage.sql). A fresh cast: the Trackers (grown-up Tia, reader Ivy) and the Others
+  // (grown-up Oz, reader Ola).
+  const saveUsage = (who, events) => rpc(who, 'save_usage(' + lit(JSON.stringify(events)) + '::jsonb)');
+  const ev = (eid, kind, name, extra) => Object.assign({ eid, kind, name, at: new Date().toISOString(), data: {} }, extra);
+
+  test('usage tracking: her device adds only her own events and can\'t read them back; only her family\'s grown-ups can', () => {
+    P.tia = signup('tia@example.com', ownerInvite('Trackers'), 'Tia').id;
+    P.oz = signup('oz@example.com', ownerInvite('Others'), 'Oz').id;
+    P.ivy = rpc(P.tia, 'create_kid(\'Ivy\', \'ivy\', \'acorn-321\')').kid.id;
+    P.ola = rpc(P.oz, 'create_kid(\'Ola\', \'ola\', \'pebble-654\')').kid.id;
+    P.ivyPad = device(); P.olaPad = device();
+    assert.equal(rpc(P.ivyPad, 'kid_sign_in(\'ivy\', \'acorn-321\')').ok, true);
+    assert.equal(rpc(P.olaPad, 'kid_sign_in(\'ola\', \'pebble-654\')').ok, true);
+    P.trackers = rpc(P.tia, 'me()').family.id;
+    P.others = rpc(P.oz, 'me()').family.id;
+    const stored = where => rows('owner', 'select kind, name, kid_id, grownup_id, data from public.usage_events where family_id = ' +
+      lit(P.trackers) + (where ? ' and ' + where : '') + ' order by id');
+
+    // Her iPad saves events, and they are hers even when one claims to be about a reader in another family.
+    assert.deepEqual(saveUsage(P.ivyPad, [ev('open-0001', 'open', 'app', { data: { device: 'ipad', online: true } }),
+      ev('search-0001', 'search', 'explore', { data: { words: 'dragons', results: 0 } }),
+      ev('tap-000001', 'tap', 'timer-pause', { kid: P.ola })]), { ok: true, added: 3, skipped: 0 });
+    assert.deepEqual(stored().map(r => [r.kind, r.name, r.kid_id, r.grownup_id]),
+      [['open', 'app', P.ivy, null], ['search', 'explore', P.ivy, null], ['tap', 'timer-pause', P.ivy, null]]);
+    assert.deepEqual(stored('kind = \'search\'')[0].data, { words: 'dragons', results: 0 });
+    // A retry after a lost answer sends the same events again: each is kept once.
+    assert.deepEqual(saveUsage(P.ivyPad, [ev('open-0001', 'open', 'app')]), { ok: true, added: 0, skipped: 0 });
+    assert.equal(stored().length, 3);
+    // Running the script again keeps every event.
+    const r = psql(DB, ['-f', USAGE]); assert.ok(r.ok, r.err);
+    assert.equal(stored().length, 3);
+
+    // She can't read them back; her family's grown-ups can; the other family sees none and can't tell they exist.
+    assert.deepEqual(rows(P.ivyPad, 'select * from public.usage_events'), []);
+    assert.equal(rows(P.tia, 'select * from public.usage_events').length, 3);
+    assert.deepEqual(rows(P.oz, 'select * from public.usage_events'), []);
+    assert.deepEqual(rows(P.olaPad, 'select * from public.usage_events'), []);
+
+    // A grown-up's job is saved as theirs, about one of their own readers, and never about a reader in another family.
+    assert.deepEqual(saveUsage(P.tia, [ev('task-00001', 'task', 'piano-check', { kid: P.ivy, data: { taps: 2, seconds: 6 } }),
+      ev('open-tia01', 'open', 'app')]), { ok: true, added: 2, skipped: 0 });
+    assert.deepEqual(stored('grownup_id is not null').map(r => [r.name, r.kid_id, r.grownup_id]),
+      [['piano-check', P.ivy, P.tia], ['app', null, P.tia]]);
+    assert.deepEqual(saveUsage(P.oz, [ev('task-00002', 'task', 'piano-check', { kid: P.ivy })]), { ok: true, added: 0, skipped: 1 });
+    assert.equal(rows('owner', 'select 1 from public.usage_events where kid_id = ' + lit(P.ivy) + ' and grownup_id = ' + lit(P.oz)).length, 0);
+
+    // Nobody else can save, and nobody can write to the table directly, change an event or delete one.
+    refused(device(), 'select public.save_usage(\'[]\'::jsonb)', /Only a family's own devices can save usage/);
+    refused('anon', 'select public.save_usage(\'[]\'::jsonb)', /permission denied for function/);
+    refused('anon', 'select * from public.usage_events', /permission denied/);
+    for (const who of [P.ivyPad, P.tia]) {
+      refused(who, 'insert into public.usage_events (family_id, eid, kind, name, at) values (' + lit(P.trackers) + ', \'sneaky-001\', \'open\', \'app\', now())', /permission denied/);
+      refused(who, 'update public.usage_events set name = \'changed\'', /permission denied/);
+      refused(who, 'delete from public.usage_events', /permission denied/);
+    }
+  });
+
+  test('usage tracking: bad events are skipped one by one, a wrong clock can\'t claim the future, 18 months are kept, and no family can fill the database', () => {
+    const day = 86400000, iso = ms => new Date(ms).toISOString(), now = Date.now();
+    assert.deepEqual(saveUsage(P.ivyPad, { not: 'a list' }), { ok: false, why: 'batch' });
+    assert.deepEqual(saveUsage(P.ivyPad, []), { ok: false, why: 'batch' });
+    assert.deepEqual(saveUsage(P.ivyPad, Array.from({ length: 501 }, (_, i) => ev('many-' + String(i).padStart(4, '0'), 'tap', 'x'))), { ok: false, why: 'batch' });
+    assert.deepEqual(saveUsage(P.ivyPad, [
+      ev('kind-00001', 'peek', 'app'),                                       // not one of the eight kinds
+      ev('name-00001', 'tap', 'Has Spaces'),                                 // names are plain code names
+      ev('data-00001', 'tap', 'x', { data: ['not', 'an', 'object'] }),
+      ev('data-00002', 'tap', 'x', { data: { words: 'w'.repeat(5000) } }),   // too big
+      ev('bad', 'tap', 'x'),                                                 // an event name that is too short
+      ev('time-00001', 'tap', 'x', { at: 'yesterday-ish' }),
+      ev('time-00002', 'tap', 'x', { at: iso(now - 570 * day) }),            // older than 18 months
+      'not an event',
+      ev('good-00001', 'tap', 'x', { at: iso(now + 3 * day) }),              // a device clock three days fast
+      ev('good-00002', 'screen', 'progress', { at: iso(now - 510 * day), data: { seconds: 40, scrolled: 0.6 } })]),
+      { ok: true, added: 2, skipped: 8 });
+    const fast = rows('owner', 'select at from public.usage_events where eid = \'good-00001\'')[0].at;
+    assert.ok(new Date(fast).getTime() <= Date.now() + 60000, 'saved as now, not three days ahead');
+
+    // 18 months: a family's older events go the next time that family saves anything; other families' wait for theirs.
+    const old = (fam, eid) => run('owner', 'insert into public.usage_events (family_id, eid, kind, name, at) values (' + lit(fam) + ', ' + lit(eid) + ', \'open\', \'app\', now() - interval \'19 months\')');
+    const has = eid => rows('owner', 'select 1 from public.usage_events where eid = ' + lit(eid)).length === 1;
+    old(P.trackers, 'old-trackers'); old(P.others, 'old-others');
+    assert.equal(saveUsage(P.ivyPad, [ev('keep-00001', 'open', 'app')]).added, 1);
+    assert.deepEqual([has('old-trackers'), has('old-others'), has('good-00002')], [false, true, true]);
+    assert.equal(saveUsage(P.olaPad, [ev('keep-00002', 'open', 'app')]).added, 1);
+    assert.equal(has('old-others'), false);
+
+    // At most 50,000 events a day per family; another family is not affected.
+    run('owner', 'insert into public.usage_events (family_id, eid, kind, name, at) select ' + lit(P.trackers) +
+      ', \'bulk-\' || lpad(g::text, 6, \'0\'), \'tap\', \'x\', now() from generate_series(1, 50000) g');
+    assert.deepEqual(saveUsage(P.ivyPad, [ev('over-00001', 'tap', 'x')]), { ok: false, why: 'full' });
+    assert.deepEqual(saveUsage(P.olaPad, [ev('fine-00001', 'tap', 'x')]), { ok: true, added: 1, skipped: 0 });
+    run('owner', 'delete from public.usage_events where eid like \'bulk-%\'');
+    assert.equal(saveUsage(P.ivyPad, [ev('back-00001', 'tap', 'x')]).added, 1);
+
+    // A grown-up's removed sign-in keeps the family's events, unsigned; removing a family removes its events.
+    run('owner', 'delete from auth.users where id = ' + lit(P.tia));
+    assert.deepEqual(rows('owner', 'select grownup_id from public.usage_events where eid = \'task-00001\''), [{ grownup_id: null }]);
+    assert.equal(get('owner', 'bookdude.owner_remove_family(\'Others\')'), 'Removed.');
+    assert.equal(rows('owner', 'select 1 from public.usage_events where family_id = ' + lit(P.others)).length, 0);
+    assert.ok(rows('owner', 'select 1 from public.usage_events where family_id = ' + lit(P.trackers)).length > 0);
   });
 }
