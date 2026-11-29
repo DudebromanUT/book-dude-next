@@ -39,8 +39,10 @@ left join lateral (
   order by a.at limit 1) f on true
 order by o.at desc limit 60;
 
--- 5. Time's up on her devices: when, and what she tapped next and how soon.
-select u.at at time zone 'America/Denver' as time_up, n.name as next_tap, extract(epoch from (n.at - u.at))::int as seconds_later
+-- 5. Time's up on her devices: when, and what she tapped next and how soon. seen_later is true when she wasn't there
+-- as it ran out and saw the wrap-up on her next visit (time_up is then when she saw it).
+select u.at at time zone 'America/Denver' as time_up, coalesce((u.data ->> 'late')::boolean, false) as seen_later,
+  n.name as next_tap, extract(epoch from (n.at - u.at))::int as seconds_later
 from public.usage_events u join public.kids k on k.id = u.kid_id
 left join lateral (
   select t.name, t.at from public.usage_events t

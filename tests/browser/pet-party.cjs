@@ -161,7 +161,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.deepEqual(await p.$$eval('#confirm [data-act="minutes-give"]', e => e.map(b => b.textContent)), ['15 minutes', '30 minutes', 'All 60']);
     await p.$eval('#confirm [data-act="minutes-give"][data-min="15"]', e => e.click());
     await p.waitForFunction(() => /45/.test(document.querySelector('.screen-card .jar-count').textContent));
-    // Cashing in starts the clock: a strip at the top of every tab, the same on every phone signed in.
+    // Cashing in starts the clock: a slim line at the top of every tab, the same on every phone signed in. On her
+    // device (this one isn't a grown-up's) a tap on the line opens a box with the Fig-o-Clock and the grown-ups' buttons.
     const strip = async () => clean(await p.innerText('#screen-timer'));
     // A grown-up's tap: the passcode is asked again when it has been more than 5 minutes.
     const grown = async sel => {
@@ -172,26 +173,34 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       }
     };
     await p.waitForSelector('#screen-timer:not([hidden])');
-    assert.match(await strip(), /^Screen time: 15:00 left ends 12:15 PM Pause Stop$/);
+    assert.match(await strip(), /^15 min left until 12:15 PM$/);
+    const clockBox = async () => { await p.$eval('#screen-timer [data-act="timer-open"]', e => e.click()); await p.waitForSelector('#confirm[open] .timer-box-left'); };
     assert.match(clean(await p.innerText('#toast')), /15 minutes of screen time cashed in\. The clock is running: it ends at 12:15 PM\./);
     const timerNow = () => p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.timer);
     assert.deepEqual(await timerNow().then(t => [t.minutes, t.start, t.used, t.stopped]), [15, Date.parse('2026-11-22T12:00:00-07:00'), 0, false]);
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     assert.equal(await p.isVisible('#screen-timer'), true, 'on the Games tab too');
     await p.clock.setFixedTime(new Date('2026-11-22T12:05:00-07:00'));
-    await p.waitForFunction(() => /10:00 left/.test(document.getElementById('screen-timer').textContent));
+    await p.waitForFunction(() => /^10 min left until 12:15 PM$/.test(document.getElementById('screen-timer').textContent));
+    assert.equal(await p.$eval('#timer-bar', e => e.style.width), '66.7%', 'the bar drains: 10 of 15 minutes left');
+    if (SHOTS) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: path.join(SHOTS, 'timer-line.png') }); }
+    await clockBox();
+    assert.match(clean(await p.innerText('#confirm')), /10 min left, until 12:15 PM\. Open the Fig-o-Clock For grown-ups: Pause \+15 min Stop/);
+    assert.match(await p.getAttribute('#confirm a.btn', 'href'), /timer\/#s=r&m=15&e=\d+&b=45&k=/, 'the Fig-o-Clock, with her clock and her topic');
     if (SHOTS) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: path.join(SHOTS, 'timer-running.png') }); }
     // A grown-up pauses it (the passcode is still open from cashing in): it holds still.
-    await grown('#screen-timer [data-act="timer-pause"]');
-    await p.waitForFunction(() => /^Screen time paused: 10:00 left/.test(document.getElementById('screen-timer').textContent));
+    await grown('#confirm [data-act="timer-pause"]');
+    await p.waitForFunction(() => /^Paused 10 min left$/.test(document.getElementById('screen-timer').textContent));
     await p.clock.setFixedTime(new Date('2026-11-22T12:30:00-07:00'));
     await p.waitForTimeout(1200);
-    assert.match(await strip(), /^Screen time paused: 10:00 left Resume Stop$/);
-    await grown('#screen-timer [data-act="timer-resume"]');
-    await p.waitForFunction(() => /10:00 left ends 12:40 PM/.test(document.getElementById('screen-timer').textContent));
+    assert.match(await strip(), /^Paused 10 min left$/);
+    await clockBox();
+    await grown('#confirm [data-act="timer-resume"]');
+    await p.waitForFunction(() => /^10 min left until 12:40 PM$/.test(document.getElementById('screen-timer').textContent));
     // Stopping early (with a yes) puts the whole minutes not used back in her bank.
     await p.clock.setFixedTime(new Date('2026-11-22T12:31:30-07:00'));
-    await grown('#screen-timer [data-act="timer-stop"]');
+    await clockBox();
+    await grown('#confirm [data-act="timer-stop"]');
     await p.waitForSelector('#confirm[open] [data-act="confirm-ok"]');
     assert.match(clean(await p.innerText('#confirm')), /Stop screen time\? The 8 minutes not used yet go back to her bank for later\./);
     await p.$eval('#confirm [data-act="confirm-ok"]', e => e.click());
@@ -203,16 +212,27 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await grown('.screen-card [data-act="minutes-given"]');
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"][data-min="15"]');
     await p.$eval('#confirm [data-act="minutes-give"][data-min="15"]', e => e.click());
-    await p.waitForFunction(() => /15:00 left ends 12:46 PM/.test(document.getElementById('screen-timer').textContent));
+    await p.waitForFunction(() => /^15 min left until 12:46 PM$/.test(document.getElementById('screen-timer').textContent));
+    // The last 5 minutes, and the last 1: the line turns amber and nudges her.
+    await p.clock.setFixedTime(new Date('2026-11-22T12:42:00-07:00'));
+    await p.waitForFunction(() => /^5 min left find a good stopping place$/.test(document.getElementById('screen-timer').textContent));
+    assert.equal(await p.getAttribute('#screen-timer', 'class'), 'banner timer running warn');
+    if (SHOTS) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: path.join(SHOTS, 'timer-warn.png') }); }
+    await p.clock.setFixedTime(new Date('2026-11-22T12:45:30-07:00'));
+    await p.waitForFunction(() => /^1 min left save and wrap up$/.test(document.getElementById('screen-timer').textContent));
     await p.clock.setFixedTime(new Date('2026-11-22T12:47:00-07:00'));
-    await p.waitForSelector('#confirm[open] .timer-up-msg');
-    assert.match(clean(await p.innerText('#confirm')), /Time’s up! .* screen time is over\. Maple has already hidden the remote\./);
+    await p.waitForSelector('#confirm[open] .wrap-nums');
+    assert.match(clean(await p.innerText('#confirm')), /^That’s time 15 min used · 38 min saved for later Next: .+ (Back to reading|Find a book)$/, 'a wrap-up, not an alarm');
     assert.equal(await p.evaluate(() => window.__ups.length), 1, 'the chime, once');
-    assert.match(await strip(), /^Screen time is up! It ended at 12:46 PM\. OK$/);
+    assert.match(await strip(), /^Done for now 38 min saved for later$/);
     if (SHOTS) { await p.screenshot({ path: path.join(SHOTS, 'timer-up.png') }); }
-    await p.$eval('#confirm [data-act="close-confirm"]', e => e.click());
+    // "Done for now" goes away with a tap, and the wrap-up's button closes it and goes where it says.
     await p.$eval('#screen-timer [data-act="timer-ok"]', e => e.click());
     await p.waitForSelector('#screen-timer[hidden]', { state: 'attached' });
+    const to = await p.getAttribute('#confirm [data-act="timer-done"]', 'data-to');
+    await p.$eval('#confirm [data-act="timer-done"]', e => e.click());
+    await p.waitForFunction(want => location.hash === '#' + want && !document.getElementById('confirm').open, to);
+    await progress();
     // What went to ntfy: an alert to each topic for every change, and the 5-minute heads-up and time's up handed to
     // ntfy to deliver later, cancelled when the clock pauses or stops and set again when it goes on.
     const t = (h, m, sec = 0) => String(Date.parse('2026-11-22T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') + '-07:00') / 1000);
@@ -331,7 +351,14 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"][data-min="15"]');
     await p.$eval('#confirm [data-act="minutes-give"][data-min="15"]', e => e.click());
     await p.waitForFunction(() => /23/.test(document.querySelector('.screen-card .jar-count').textContent));
-    await grown('#screen-timer [data-act="timer-stop"]');
+    // +15 in the clock's box: 15 more minutes from her bank, like a cash-in.
+    await clockBox();
+    await grown('#confirm [data-act="timer-plus"]');
+    await p.waitForFunction(() => /^30 min left until /.test(document.getElementById('screen-timer').textContent));
+    await p.waitForFunction(() => /8/.test(document.querySelector('.screen-card .jar-count').textContent));
+    assert.match(clean(await p.innerText('#toast')), /^15 more minutes from her bank\. Added 15 minutes to the clock\. It now ends at .+ On the Switch\? Add them in Nintendo’s Parental Controls app too\.$/);
+    await clockBox();
+    await grown('#confirm [data-act="timer-stop"]');
     await p.waitForSelector('#confirm[open] [data-act="confirm-ok"]');
     await p.$eval('#confirm [data-act="confirm-ok"]', e => e.click());
     await p.waitForFunction(() => /38/.test(document.querySelector('.screen-card .jar-count').textContent));
@@ -343,6 +370,26 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(await screen(), /Piano first: 75 of 90 minutes this week/);
     const saved = await p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.piano);
     assert.deepEqual(saved, { '2026-11-22': 2, '2026-11-21': 1, '2026-11-16': 2 });
+
+    // Gerald joins the visitors: on a device that has had visitors before (here Maple was next in line), his first visit
+    // comes right away, once; then the line goes on where it was. A brand-new device still starts with BB.
+    const visitor = async (ctx, first) => {
+      const v = await ctx.newPage();
+      v.on('pageerror', e => errors.push(e.message));
+      await v.goto(BASE + '#explore');
+      if (first) await v.$eval('#sheet [data-act="close-sheet"]', e => e.click()).catch(() => {});
+      await v.waitForSelector('.critters .critter', { timeout: 15000 });
+      const who = await v.getAttribute('.critters .critter', 'aria-label');
+      await v.close();
+      return who.split(' came')[0];
+    };
+    const old = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'America/Denver', serviceWorkers: 'block' });
+    await old.addInitScript(() => { if (!localStorage.getItem('book-dude-next:pet')) localStorage.setItem('book-dude-next:pet', '2'); });
+    assert.deepEqual([await visitor(old, true), await visitor(old), await visitor(old)], ['Gerald the octopus', 'Maple the Welsh terrier', 'Fig the gray tabby']);
+    await old.close();
+    const fresh = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'America/Denver', serviceWorkers: 'block' });
+    assert.equal(await visitor(fresh, true), 'BB the blanket');
+    await fresh.close();
 
     assert.deepStrictEqual(errors, []);
     console.log('Fig’s Litter-Robot starts full, every point scoops it, and it stays clean until she spends 10; money makes Fig dance, screen time sends Maple after a ball; 90 minutes of piano a week unlock the weekend cash-in.');

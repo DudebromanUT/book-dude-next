@@ -1,14 +1,20 @@
 /* The screen-time clock, one for the family. A grown-up cashing in minutes starts it; every device signed in to her
- * account shows the same countdown in a strip at the top of every tab; grown-ups can pause or stop it (stopping puts
- * the unused minutes back in her bank); and when it runs out, any device with Book Dude open chimes and says so. The
- * grown-up's device sends alerts to the ntfy app when it starts, changes and runs out (alerts.js). */
+ * account shows the same countdown in a slim line at the top of every tab; grown-ups can pause it, add minutes from
+ * her bank, or stop it (stopping puts the unused minutes back in her bank). At 5 minutes and again at 1 the line
+ * nudges her to find a stopping place, and when it runs out her device shows a short wrap-up instead of an alarm.
+ * The grown-up's device sends alerts to the ntfy app when it starts, changes and runs out (alerts.js). */
 
 import { C, $, esc, plural } from './util.js';
 import { state, saveSetting } from './state.js';
-import { confirmBox, toast, showConfirm } from './page.js';
+import { confirmBox, toast, showBox, showConfirm } from './page.js';
 import { asGrownup } from './grownup.js';
 import { saveReward, screenStatus, rewardPoints } from './money.js';
-import { alertClock } from './alerts.js';
+import { alertClock, topics } from './alerts.js';
+import { WARN } from './ntfy.js';
+import { isGrownup } from './cloud.js';
+import { icon } from './icons.js';
+import { BY_ID } from './books.js';
+import { goTab } from './tabs.js';
 import { renderProgress } from './progress.js';
 import { noteClock } from './usage.js';
 
@@ -29,27 +35,48 @@ let upShown = '';
 let dismissed = '';
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The strip at the top of every tab. It is built again only when the clock's state changes, and otherwise just has its
-// time updated, so a button being tapped is never redrawn out from under a finger.
+// The strip at the top of every tab: one slim line, and a bar that drains. On her device a tap on it opens a box with
+// the Fig-o-Clock and the grown-ups' buttons; on a grown-up's signed-in phone the buttons sit in the line. At 5
+// minutes and again at 1 the line turns amber with a nudge (and two soft notes on her device), and when time runs out
+// it says "Done for now" for 10 minutes. The line is built again only when what it shows changes, and otherwise just
+// has its numbers updated, so a button being tapped is never redrawn out from under a finger.
 
 let built = '';
 let lastState = '';
 let lastId = '';
+let lastLevel = 0;
+
+const minsLeft = ms => Math.max(1, Math.ceil(ms / 60000));
+const bank = () => screenStatus(rewardPoints()).owed;
+// 0 while there is plenty of time; 5 in the last 5 minutes; 1 in the last minute.
+const level = (st, left) => (st !== 'running' || left > WARN * 60000 ? 0 : left > 60000 ? 5 : 1);
+const NUDGE = { 5: 'find a good stopping place', 1: 'save and wrap up' };
+const barWidth = (t, now) => (t.minutes ? Math.max(0, Math.min(100, Math.round(1000 * C.timerLeft(t, now) / (t.minutes * 60000)) / 10)) : 0);
+
+function words(t, st, now) {
+  const left = C.timerLeft(t, now), lv = level(st, left);
+  if (st === 'paused') return ['Paused', minsLeft(left) + ' min left'];
+  return [minsLeft(left) + ' min left', lv ? NUDGE[lv] : 'until ' + timeText(C.timerEnds(t))];
+}
+
+const iconBtn = (act, label, inner, cls) => '<button type="button" class="icon-btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" aria-label="' + esc(label) + '">' + inner + '</button>';
 
 function stripHtml(t, st, now) {
-  const left = '<span class="timer-time" id="timer-left">' + C.clock(C.timerLeft(t, now)) + '</span>';
-  if (st === 'running') {
-    return '<span class="timer-text">Screen time: ' + left + ' left <small>ends ' + esc(timeText(C.timerEnds(t))) + '</small></span>' +
-      '<span class="timer-btns"><button type="button" class="btn small" data-act="timer-pause">Pause</button>' +
-      '<button type="button" class="btn small" data-act="timer-stop">Stop</button></span>';
+  if (st === 'up') {
+    return '<button type="button" class="timer-line" data-act="timer-ok">' + icon('check', 'timer-icon') +
+      '<span class="timer-main">Done for now</span> <span class="timer-sub">' + bank() + ' min saved for later</span></button>';
   }
-  if (st === 'paused') {
-    return '<span class="timer-text">Screen time paused: ' + left + ' left</span>' +
-      '<span class="timer-btns"><button type="button" class="btn small" data-act="timer-resume">Resume</button>' +
-      '<button type="button" class="btn small" data-act="timer-stop">Stop</button></span>';
-  }
-  return '<span class="timer-text">Screen time is up! It ended at ' + esc(timeText(C.timerEnds(t))) + '.</span>' +
-    '<span class="timer-btns"><button type="button" class="btn small" data-act="timer-ok">OK</button></span>';
+  const [main, sub] = words(t, st, now);
+  const lv = level(st, C.timerLeft(t, now));
+  const line = icon(lv ? 'bell' : st === 'paused' ? 'pause' : 'clock', 'timer-icon') +
+    '<span class="timer-main" id="timer-main">' + esc(main) + '</span> <span class="timer-sub" id="timer-sub">' + esc(sub) + '</span>';
+  const bar = '<span class="timer-bar" aria-hidden="true"><i id="timer-bar"></i></span>';
+  if (!isGrownup()) return '<button type="button" class="timer-line" data-act="timer-open" aria-haspopup="dialog">' + line + '</button>' + bar;
+  const plus = Math.min(15, bank());
+  return '<div class="timer-line">' + line + '<span class="timer-btns">' +
+    (st === 'paused' ? iconBtn('timer-resume', 'Resume', icon('play')) : iconBtn('timer-pause', 'Pause', icon('pause'))) +
+    (plus > 0 ? iconBtn('timer-plus', plus + ' more minutes from her bank', '+' + plus, 'timer-plus') : '') +
+    iconBtn('timer-stop', 'Stop', icon('stop')) + '</span></div>' + bar;
 }
 
 export function paintTimer() {
@@ -57,28 +84,62 @@ export function paintTimer() {
   if (!box) return;
   const t = current(), now = Date.now();
   let st = C.timerState(t, now);
-  // Running out while she watched (or within two minutes of it, on a device just opened): the chime and the big box.
+  // Running out while she watched, or while she was away: the wrap-up, once. Her device keeps it for her next visit
+  // (up to 12 hours); a grown-up's phone only says so within 2 minutes.
   if (st === 'up' && !seen(t.id)) {
     markSeen(t.id);
-    if ((lastState === 'running' && lastId === t.id) || now - C.timerEnds(t) < 2 * 60000) timeUp(t);
+    const live = lastState === 'running' && lastId === t.id, ago = now - C.timerEnds(t);
+    if (live || ago < (isGrownup() ? 2 * 60000 : 12 * 3600000)) timeUp(t, live || ago < 2 * 60000);
   }
+  const lv = level(st, st === 'running' ? C.timerLeft(t, now) : Infinity);
+  // The nudges at 5 minutes and at 1, with two soft notes on her device when they happen while she's here.
+  if (lv && lv !== lastLevel && lastState === 'running' && t && lastId === t.id && !isGrownup()) nudge();
+  lastLevel = lv;
   lastState = st;
   lastId = t ? t.id : '';
-  if (st === 'up' && dismissed === t.id) st = 'none';
+  if (st === 'up' && (dismissed === t.id || now - C.timerEnds(t) > 10 * 60000)) st = 'none';
   if (st === 'none') {
     if (!box.hidden) { box.hidden = true; box.innerHTML = ''; built = ''; }
     return;
   }
-  const key = st + '|' + t.id + '|' + t.minutes + '|' + t.start;
+  const grown = isGrownup();
+  const key = [st, t.id, t.minutes, t.start, lv, grown, grown ? Math.min(15, bank()) : 0].join('|');
   if (key !== built) {
-    box.className = 'banner timer ' + st;
+    box.className = 'banner timer ' + st + (lv ? ' warn' : '') + (grown && st !== 'up' ? ' grown' : '');
     box.innerHTML = stripHtml(t, st, now);
     box.hidden = false;
     built = key;
-  } else {
-    const el = $('#timer-left', box);
-    if (el) el.textContent = C.clock(C.timerLeft(t, now));
+  } else if (st !== 'up') {
+    const [main, sub] = words(t, st, now);
+    const m = $('#timer-main', box), s = $('#timer-sub', box);
+    if (m && m.textContent !== main) m.textContent = main;
+    if (s && s.textContent !== sub) s.textContent = sub;
   }
+  const b = $('#timer-bar', box);
+  if (b) b.style.width = barWidth(t, now) + '%';
+}
+
+// The box a tap on her line opens: the Fig-o-Clock (it fills the screen and stays awake, to stand by the TV), and the
+// grown-ups' buttons, which ask for the passcode as always.
+function figHref(t, st, now) {
+  const parts = ['s=' + (st === 'paused' ? 'p' : 'r'), 'm=' + t.minutes,
+    st === 'paused' ? 'l=' + Math.round(C.timerLeft(t, now) / 1000) : 'e=' + Math.round(C.timerEnds(t) / 1000), 'b=' + bank()];
+  if (herName() !== 'Maddy') parts.push('n=' + encodeURIComponent(herName()));
+  const to = topics();
+  if (to && to.kid) parts.push('k=' + to.kid);
+  return new URL('timer/', document.baseURI).href + '#' + parts.join('&');
+}
+const boxBtn = (act, label) => '<button type="button" class="btn" data-act="' + act + '">' + esc(label) + '</button>';
+function openClock() {
+  const t = current(), now = Date.now(), st = C.timerState(t, now);
+  if (st !== 'running' && st !== 'paused') return;
+  const plus = Math.min(15, bank());
+  showBox('Screen time', '<p class="timer-box-left"><b>' + minsLeft(C.timerLeft(t, now)) + ' min left</b>' +
+      (st === 'paused' ? ', paused.' : ', until ' + esc(timeText(C.timerEnds(t))) + '.') + '</p>' +
+    '<div class="row-actions"><a class="btn primary" href="' + esc(figHref(t, st, now)) + '">' + icon('clock') + 'Open the Fig-o-Clock</a></div>' +
+    '<p class="hint">For grown-ups:</p><div class="row-actions">' +
+      (st === 'paused' ? boxBtn('timer-resume', 'Resume') : boxBtn('timer-pause', 'Pause')) +
+      (plus > 0 ? boxBtn('timer-plus', '+' + plus + ' min') : '') + boxBtn('timer-stop', 'Stop') + '</div>');
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -91,26 +152,34 @@ function unlockAudio() {
     if (audio && audio.state === 'suspended') audio.resume();
   } catch (e) { audio = null; }
 }
-function chime() {
+function tones(notes, gain, gap) {
   try {
     unlockAudio();
     if (!audio) return;
     const t0 = audio.currentTime + .05;
-    [660, 880, 1175, 660, 880, 1175].forEach((f, i) => {
-      const o = audio.createOscillator(), g = audio.createGain(), at = t0 + i * .22 + (i > 2 ? .35 : 0);
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.35, at + .02); g.gain.exponentialRampToValueAtTime(.001, at + .5);
-      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .55);
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), at = t0 + i * gap;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + .03); g.gain.exponentialRampToValueAtTime(.001, at + .6);
+      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .65);
     });
-  } catch (e) { /* no sound on this device: the box still shows */ }
+  } catch (e) { /* no sound on this device: the line and the box still show */ }
 }
+const nudge = () => tones([784, 659], .12, .28);       // 5 minutes left, and 1: two soft notes
+const chime = () => tones([523, 659, 784], .22, .3);   // time's up: three gentle notes, not an alarm
 
-function timeUp(t) {
-  chime();
-  noteClock('up', { minutes: t.minutes || 0 });
+// Time's up: the gentle notes (only when it happens now, not on a later visit), and on her device the wrap-up: what
+// she used, what is saved for later, and one thing to do next. A grown-up's phone says "Done for now" in the line.
+function timeUp(t, fresh) {
+  if (fresh) chime();
+  noteClock('up', { minutes: t.minutes || 0, late: !fresh });
   if (window.__timerUp) window.__timerUp(t.id);
-  if (confirmBox.open) return;   // a passcode or other box is open: the red strip says it instead
-  showConfirm('Time’s up!', '<p class="timer-up-msg">' + esc(herName()) + '’s screen time is over. Maple has already hidden the remote.</p>');
+  if (confirmBox.open || isGrownup()) return;   // a passcode or other box is open, or a grown-up's phone: the line says it
+  const reading = Object.values(state.records).find(r => r && r.status === 'reading' && BY_ID.has(r.id));
+  showBox('That’s time', '<p class="wrap-nums">' + t.minutes + ' min used · ' + bank() + ' min saved for later</p>' +
+    '<p class="wrap-next">' + icon('book') + '<span>' + (reading ? 'Next: keep reading <b>' + esc(BY_ID.get(reading.id).title) + '</b>.' : 'Next: find a good book in Explore.') + '</span></p>' +
+    '<div class="row-actions"><button type="button" class="btn primary" data-act="timer-done" data-to="' + (reading ? 'shelves' : 'explore') + '">' +
+      (reading ? 'Back to reading' : 'Find a book') + '</button></div>');
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -152,9 +221,22 @@ export async function cashIn(n) {
     : 'The clock is running: it ends at ' + ends + '.';
 }
 
+const closeBox = () => { if (confirmBox.open) confirmBox.close(); };
+
 export const actions = {
-  'timer-pause': () => asGrownup(async () => { if (await change('pause')) toast('Screen time paused. The clock is holding still on every device.'); }),
-  'timer-resume': () => asGrownup(async () => { const r = await change('resume'); if (r) toast('Screen time is going again: it ends at ' + timeText(C.timerEnds(r.timer)) + '.'); }),
+  'timer-open': () => openClock(),
+  'timer-pause': () => asGrownup(async () => { closeBox(); if (await change('pause')) toast('Screen time paused. The clock is holding still on every device.'); }),
+  'timer-resume': () => asGrownup(async () => { closeBox(); const r = await change('resume'); if (r) toast('Screen time is going again: it ends at ' + timeText(C.timerEnds(r.timer)) + '.'); }),
+  // Up to 15 more minutes, from her bank, like a cash-in.
+  'timer-plus': () => asGrownup(async () => {
+    closeBox();
+    const n = Math.min(15, bank());
+    if (!(n > 0)) { toast('Her bank is empty.'); return; }
+    await saveReward({ given: C.reward(state.settings.reward).given + n });
+    const said = await cashIn(n);
+    if (state.tab === 'progress') renderProgress();
+    toast([plural(n, 'more minute') + ' from her bank.', said, 'On the Switch? Add them in Nintendo’s Parental Controls app too.'].filter(Boolean).join(' '));
+  }),
   'timer-stop': () => asGrownup(() => {
     const left = Math.floor(C.timerLeft(current(), Date.now()) / 60000);
     showConfirm('Stop screen time?', '<p>' + (left ? 'The ' + plural(left, 'minute') + ' not used yet go back to her bank for later.' : 'There’s less than a minute left anyway.') + '</p>',
@@ -163,7 +245,8 @@ export const actions = {
         if (r) toast(r.back ? 'Stopped. ' + plural(r.back, 'minute') + ' went back to her bank.' : 'Stopped.');
       });
   }),
-  'timer-ok': () => { const t = current(); dismissed = t ? t.id : ''; paintTimer(); }
+  'timer-ok': () => { const t = current(); dismissed = t ? t.id : ''; paintTimer(); },
+  'timer-done': el => { closeBox(); const t = current(); dismissed = t ? t.id : ''; paintTimer(); goTab(el.dataset.to === 'shelves' ? 'shelves' : 'explore'); }
 };
 
 /** Starts the strip: it ticks every second, and right away when the app comes back to the front. */
@@ -171,7 +254,8 @@ export function startTimer() {
   // iPhones and iPads only make sound after a tap: the first tap anywhere gets the chime ready.
   document.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
   const t = current();
-  if (t && C.timerState(t, Date.now()) === 'up' && Date.now() - C.timerEnds(t) >= 2 * 60000) markSeen(t.id);
+  // A clock that ran out long ago is old news: 2 minutes on a grown-up's phone, 12 hours on her device.
+  if (t && C.timerState(t, Date.now()) === 'up' && Date.now() - C.timerEnds(t) >= (isGrownup() ? 2 * 60000 : 12 * 3600000)) markSeen(t.id);
   paintTimer();
   setInterval(paintTimer, 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paintTimer(); });
