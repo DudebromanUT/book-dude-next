@@ -38,6 +38,7 @@ ASSETS = [
     'styles.css',
     'core.js',
     'dude.js',
+    'crew.js',
     'pets.js',
     *sorted('app/' + p.name for p in (DOCS / 'app').glob('*.js')),
     'catalog.js',

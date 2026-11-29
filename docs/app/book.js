@@ -224,7 +224,7 @@ async function setStatus(status) {
     const got = screenStatus(rewardPoints()).books.find(x => x.id === id);
     const plus = got ? ' +' + got.minutes + ' minutes of screen time!' : '';
     const askQuiz = r.earnedPoints === null && C.reward(state.settings.reward).school === null;
-    toast(askQuiz ? 'You finished it!' + plus + ' (The Dude is doing a happy sock dance.) After the AR quiz, ' + (hasCode() ? 'a grown-up adds your points below.' : 'add your points below.')
+    toast(askQuiz ? 'You finished it!' + plus + ' (Bobby Joe is doing his happy strut.) After the AR quiz, ' + (hasCode() ? 'a grown-up adds your points below.' : 'add your points below.')
       : 'You finished it!' + plus + ' (Happy sock dance.)');
   }
 }

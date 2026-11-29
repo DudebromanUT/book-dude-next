@@ -1,7 +1,8 @@
-/* What the Dude says on screen: his speech bubble, the P.S. under it, and the About the Dude story (which ends with
- * COBOL's history file, from cobol.js). The Dude's words themselves are in docs/dude.js. */
+/* What the crew says on screen: the speech bubble on Explore (the crew takes turns, the Dude now and then), the P.S.
+ * under it (signed by whoever's job it is), and "Meet the crew" (the crew, the rules, COBOL's history file from
+ * cobol.js, and the Dude's whole story one tap away). The words are in docs/crew.js and docs/dude.js. */
 
-import { C, UI_KEY, $, esc, fmtNum, plural, DUDE, fill, pick } from './util.js';
+import { C, UI_KEY, $, esc, fmtNum, plural, DUDE, CREW, fill, pick } from './util.js';
 import { icon } from './icons.js';
 import { BOOKS, BY_ID } from './books.js';
 import { state, saveSetting } from './state.js';
@@ -72,54 +73,132 @@ function shelfJoke() {
   return pool.length ? showLine(deck, pick(pool)) : null;
 }
 
-// The P.S. under his line: book money waiting, points to spend, screen time waiting (on a weekend), a quiz to enter,
-// nearly there, or the book she's reading.
+// The P.S. under the line: book money waiting, points to spend, screen time waiting (on a weekend), a quiz to enter,
+// nearly there, or the book she's reading. Whoever's job it is signs it: { text, who }, or '' for none.
 export function psLine() {
-  const ps = DUDE.ps || {};
-  const has = key => Array.isArray(ps[key]) && ps[key].length;
+  const owner = key => CREW.find(c => c.ps && Array.isArray(c.ps[key]) && c.ps[key].length) || null;
+  const has = key => !!owner(key);
+  const say = (key, vars) => { const c = owner(key); return { text: fill(pick(c.ps[key]), vars), who: c.id }; };
   const cfg = C.reward(state.settings.reward);
   const total = rewardPoints();
   const spent = C.choices(total, cfg);
   const money = C.rewardStatus(spent.jarPoints, cfg);
-  if (cfg.on && money.owed && has('owed')) return fill(pick(ps.owed), { prize: rewardLabel(cfg) });
-  if (spent.open && has('choose')) return fill(pick(ps.choose), { points: fmtNum(spent.open * 10), minutes: cfg.minutes });
+  if (cfg.on && money.owed && has('owed')) return say('owed', { prize: rewardLabel(cfg) });
+  if (spent.open && has('choose')) return say('choose', { points: fmtNum(spent.open * 10), minutes: cfg.minutes });
   const weekend = [0, 5, 6].includes(new Date().getDay());
   const minutes = cfg.screen && weekend ? screenStatus(total).owed : 0;
-  if (minutes && has('minutes')) return fill(pick(ps.minutes), { minutes: plural(minutes, 'minute') });
+  if (minutes && has('minutes')) return say('minutes', { minutes: plural(minutes, 'minute') });
   const mine = Object.keys(state.records).filter(id => BY_ID.has(id)).map(id => [BY_ID.get(id), state.records[id]]);
   const newest = (x, y) => (y[1].updatedAt || '').localeCompare(x[1].updatedAt || '');
   const quiz = mine.filter(([, r]) => r.status === 'finished' && r.earnedPoints === null && r.quizScore === null && r.finishedDate && Date.now() - Date.parse(r.finishedDate) < 21 * 864e5).sort(newest)[0];
   const quizKey = hasCode() && has('quizGrownup') ? 'quizGrownup' : 'quiz';
-  if (quiz && has(quizKey)) return fill(pick(ps[quizKey]), { title: quiz[0].title });
+  if (quiz && has(quizKey)) return say(quizKey, { title: quiz[0].title });
   // Close to the next choice, or (with only the jar on) to the next payout.
   const toGo = cfg.on && !cfg.screen ? money.toGo : spent.toGo;
-  if ((cfg.on || cfg.screen) && total > 0 && toGo <= (cfg.on && !cfg.screen ? Math.max(5, cfg.every * 0.15) : 3) && has('close')) return fill(pick(ps.close), { toGo: fmtNum(toGo) });
+  if ((cfg.on || cfg.screen) && total > 0 && toGo <= (cfg.on && !cfg.screen ? Math.max(5, cfg.every * 0.15) : 3) && has('close')) return say('close', { toGo: fmtNum(toGo) });
   const reading = mine.filter(([, r]) => r.status === 'reading').sort(newest)[0];
   if (reading) {
     const p = reading[1].progress || 0;
     const key = p ? 'reading' : 'readingStart';
-    if (has(key)) return fill(pick(ps[key]), { title: reading[0].title, p });
+    if (has(key)) return say(key, { title: reading[0].title, p });
   }
   return '';
 }
 
+// Who's who. The Dude is the crew list's last entry; the others with lines take turns in the bubble.
+const DUDE_ID = 'dude';
+const crewById = id => CREW.find(c => c.id === id) || null;
+const crewName = c => (c ? fill(c.name) : 'The Dude');
+const TALKERS = CREW.filter(c => c.id !== DUDE_ID && Array.isArray(c.lines) && c.lines.length);
+
+function shuffled(list) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+const loadJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (e) { return fallback; } };
+const saveJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked: the next launch reshuffles */ } };
+
+// Who talks next: every crew member with lines once and the Dude twice, shuffled, so the crew does most of the
+// talking. Nobody talks twice in a row, and the deal is saved between launches, like the lines.
+const SPEAKERS_KEY = UI_KEY + ':speakers';
+function nextSpeaker() {
+  const ids = TALKERS.map(c => c.id).concat(DUDE_ID, DUDE_ID);
+  let deck = loadJson(SPEAKERS_KEY, null);
+  const fits = deck && Array.isArray(deck.order) && deck.order.length === ids.length && deck.order.every(id => ids.includes(id));
+  if (!fits || deck.pos >= deck.order.length) {
+    const last = deck && Array.isArray(deck.order) ? deck.order[deck.order.length - 1] : '';
+    const order = shuffled(ids);
+    for (let i = 0; i < order.length; i++) {
+      const before = i ? order[i - 1] : last;
+      if (order[i] !== before) continue;
+      const j = order.findIndex((id, k) => k > i && id !== before && (i + 1 >= order.length || k !== i + 1 || id !== order[i + 1]));
+      if (j > i) [order[i], order[j]] = [order[j], order[i]];
+    }
+    deck = { order, pos: 0 };
+  }
+  const id = deck.order[deck.pos];
+  deck.pos += 1;
+  saveJson(SPEAKERS_KEY, deck);
+  return id;
+}
+
+// A crew member's next line: each one's own shuffled deck, so she hears all of them before any repeats.
+const CREW_LINES_KEY = UI_KEY + ':crew-lines';
+function crewLine(c) {
+  const decks = loadJson(CREW_LINES_KEY, {});
+  let d = decks[c.id];
+  if (!d || d.n !== c.lines.length || !Array.isArray(d.order) || d.pos >= d.order.length) {
+    const last = d && Array.isArray(d.order) ? d.order[d.order.length - 1] : -1;
+    const order = shuffled(c.lines.map((_, i) => i));
+    if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+    d = { n: c.lines.length, order, pos: 0 };
+  }
+  const index = d.order[d.pos];
+  d.pos += 1;
+  decks[c.id] = d;
+  saveJson(CREW_LINES_KEY, decks);
+  return { text: c.lines[index] || c.lines[0], title: '', who: c.id };
+}
+
+function nextLine() {
+  const who = TALKERS.length ? nextSpeaker() : DUDE_ID;
+  const c = who === DUDE_ID ? null : crewById(who);
+  return c ? crewLine(c) : (Math.random() < 0.3 && shelfJoke()) || nextDeckLine();
+}
+
 // A fresh line every time the app opens or comes back after a while.
 export function newDudeLine() {
-  state.dudeLine = (Math.random() < 0.3 && shelfJoke()) || nextDeckLine();
+  state.dudeLine = nextLine();
   state.dudePs = psLine();
+}
+
+// A crew member's picture: their photo or drawing (face), else their drawing in docs/pets.js (art).
+export function faceHtml(c, cls) {
+  const more = cls ? ' ' + cls : '';
+  const art = !c.face && c.art && window.BookPets && window.BookPets.art[c.art];
+  if (art) return '<span class="face art critter-' + esc(c.art) + more + '" aria-hidden="true">' + art + '</span>';
+  if (!c.face) return '';
+  return '<span class="face' + (/\.webp$/.test(c.face) ? ' contain' : '') + more + '" aria-hidden="true"><img src="' + esc(c.face) + '" alt="" width="64" height="64" loading="lazy"></span>';
 }
 
 export function dudeHtml() {
   if (!state.dudeLine) newDudeLine();
   const line = state.dudeLine;
+  const who = line.who && line.who !== DUDE_ID ? crewById(line.who) : null;
   const text = fill(line.text);
   const b = bookByTitle(line.title);
-  return '<section class="dude" aria-label="The Dude">' +
-    '<button type="button" class="dude-avatar" data-act="story" aria-label="About the Dude"><img src="img/dude-face.jpg" alt="" width="60" height="60"></button>' +
-    '<div class="bubble" aria-live="polite"><span class="who">The Dude says</span>' +
+  const ps = state.dudePs && typeof state.dudePs === 'object' ? state.dudePs : null;
+  const signer = ps && crewById(ps.who);
+  return '<section class="dude" aria-label="The Reading Room crew">' +
+    '<button type="button" class="dude-avatar" data-act="story" aria-label="Meet the crew"><img src="img/dude-face.jpg" alt="" width="60" height="60"></button>' +
+    '<div class="bubble" aria-live="polite"><span class="who">' + (who ? faceHtml(who, 'tiny') : '') + esc(crewName(who)) + ' says</span>' +
       '<button type="button" class="line" data-act="next-saying" title="Tap for another">' + esc(text) + '</button>' +
       (b ? '<button type="button" class="bubble-link" data-act="open" data-id="' + esc(b.book_id) + '">' + icon('book') + esc(b.title) + '</button>' : '') +
-      (state.dudePs ? '<p class="ps">' + esc(state.dudePs) + '</p>' : '') + aiButtonsHtml() +
+      (ps ? '<p class="ps">P.S. from <b>' + esc(crewName(signer)) + '</b>: ' + esc(ps.text) + '</p>' : '') + aiButtonsHtml() +
     '</div></section>';
 }
 
@@ -132,32 +211,31 @@ export function refreshBubble(pop) {
 
 // Story text is escaped first; **double asterisks** then mark the Dude's vocabulary words in bold.
 const rich = t => esc(fill(t)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-function crewFace(c) {
-  const art = c.art && window.BookPets && window.BookPets.art[c.art];
-  if (art) return '<span class="face art critter-' + esc(c.art) + '">' + art + '</span>';
-  return '<span class="face' + (/\.webp$/.test(c.img) ? ' contain' : '') + '"><img src="' + esc(c.img) + '" alt="" width="64" height="64" loading="lazy"></span>';
+function sectionHtml(sec) {
+  let html = sec.heading ? '<h2>' + esc(fill(sec.heading)) + '</h2>' : '';
+  if (sec.paragraphs) html += sec.paragraphs.map(p => '<p>' + rich(p) + '</p>').join('');
+  if (sec.chips) html += '<ul class="careers">' + sec.chips.map(c => '<li>' + esc(fill(c)) + '</li>').join('') + '</ul>';
+  if (sec.words) html += '<ul class="careers words">' + sec.words.map(w => '<li>' + esc(fill(w)) + '</li>').join('') + '</ul>';
+  if (sec.more) html += sec.more.map(p => '<p>' + rich(p) + '</p>').join('');
+  if (sec.list) {
+    const tag = sec.ordered ? 'ol' : 'ul';
+    html += '<' + tag + ' class="rules">' + sec.list.map(li => '<li>' + rich(li) + '</li>').join('') + '</' + tag + '>';
+  }
+  return '<section>' + html + '</section>';
 }
 function storyHtml() {
-  const sections = DUDE.story.map(sec => {
-    let html = sec.heading ? '<h2>' + esc(fill(sec.heading)) + '</h2>' : '';
-    if (sec.paragraphs) html += sec.paragraphs.map(p => '<p>' + rich(p) + '</p>').join('');
-    if (sec.chips) html += '<ul class="careers">' + sec.chips.map(c => '<li>' + esc(fill(c)) + '</li>').join('') + '</ul>';
-    if (sec.words) html += '<ul class="careers words">' + sec.words.map(w => '<li>' + esc(fill(w)) + '</li>').join('') + '</ul>';
-    if (sec.more) html += sec.more.map(p => '<p>' + rich(p) + '</p>').join('');
-    if (sec.crew) {
-      html += '<ul class="crew">' + sec.crew.map(c => '<li>' + crewFace(c) +
-        '<div><b>' + esc(fill(c.name)) + '</b><span class="txt">' + rich(c.text) + '</span></div></li>').join('') + '</ul>';
-    }
-    if (sec.list) {
-      const tag = sec.ordered ? 'ol' : 'ul';
-      html += '<' + tag + ' class="rules">' + sec.list.map(li => '<li>' + rich(li) + '</li>').join('') + '</' + tag + '>';
-    }
-    return '<section>' + html + '</section>';
-  }).join('');
-  return sheetBar('About the Dude') + '<div class="sheet-body story">' +
+  const crew = CREW.map(c => '<li>' + faceHtml(c) + '<div><b>' + esc(crewName(c) + (c.title ? ', ' + c.title : '')) + '</b>' +
+    (c.about ? '<span class="txt">' + rich(c.about) + '</span>' : '') + '</div></li>').join('');
+  const rules = DUDE.rules.length ? sectionHtml({ heading: 'The Rules of the Reading Room', ordered: true, list: DUDE.rules }) : '';
+  return sheetBar('Meet the crew') + '<div class="sheet-body story">' +
     '<figure class="story-figure"><img src="img/dude.jpg" width="642" height="723" alt="The Dude in a bathrobe and sunglasses, holding a carton of milk"></figure>' +
-    '<div class="story-title"><h1>About the Dude</h1><p>Scientist, explorer, war hero, jazz fanatic, former fairy</p></div>' +
-    '<div class="story-body">' + sections + '<p class="signoff">' + esc(fill(DUDE.signoff)) + '</p>' + storySectionHtml() + '</div>' +
+    '<div class="story-title"><h1>Meet the crew</h1><p>The friends who run the Reading Room</p></div>' +
+    '<div class="story-body">' +
+      '<section class="crew-intro">' + (DUDE.crewIntro ? '<p>' + rich(DUDE.crewIntro) + '</p>' : '') + '<ul class="crew">' + crew + '</ul></section>' +
+      rules + storySectionHtml() +
+      '<details class="long-story"><summary>The Dude’s whole story</summary>' + DUDE.story.map(sectionHtml).join('') +
+        '<p class="signoff">' + esc(fill(DUDE.signoff)) + '</p></details>' +
+    '</div>' +
     '<div class="row-actions"><button type="button" class="btn primary" data-act="close-sheet">Let’s read</button></div></div>';
 }
 
@@ -172,7 +250,7 @@ export function openStory() {
 export const actions = {
   story: () => openStory(),
   'next-saying': () => {
-    state.dudeLine = nextDeckLine();
+    state.dudeLine = nextLine();
     refreshBubble(true);
   }
 };
