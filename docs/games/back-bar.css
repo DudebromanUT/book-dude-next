@@ -1,0 +1,24 @@
+/* The way back to Book Dude from the pages outside the app (the games and the Fig-o-Clock): the same pill, in the same
+ * place, top left, on every one of them. It wears the app's Emerald colors and its own type, so it looks the same
+ * whatever the page around it looks like; each page keeps its own look everywhere else. Markup:
+ *   <nav class="bd-bar" aria-label="Book Dude"><a class="bd-back" href="../../#games" aria-label="Back to Book Dude">
+ *     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Book Dude</a></nav> */
+.bd-bar {
+  display: flex; align-items: center; min-height: 60px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 12px) 8px calc(env(safe-area-inset-left, 0px) + 12px);
+}
+.bd-back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px;
+  border: 1.5px solid #A9CBBB; background: #FFFFFF; color: #0A6646;
+  box-shadow: 0 1px 2px rgb(10 50 35 / .12), 0 4px 12px rgb(10 50 35 / .12);
+  font: 700 16px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.bd-back svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.bd-back:focus-visible { outline: 3px solid #0E7A55; outline-offset: 2px; }
+.bd-back:active { transform: translateY(1px); }
+@media (prefers-color-scheme: dark) {
+  .bd-back { border-color: #2F4C3E; background: #13241C; color: #74E2B5; box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 12px rgb(0 0 0 / .35); }
+  .bd-back:focus-visible { outline-color: #4FD6A0; }
+}
+@media (prefers-reduced-motion: reduce) { .bd-back:active { transform: none; } }

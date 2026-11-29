@@ -88,7 +88,14 @@ if (ARCADE.player) prof.player = ARCADE.player;
 const save = () => { ARCADE.set('profile', prof); ARCADE.set('records', records); };
 const L = () => T[prof.lang] || T.en;
 const playerName = () => prof.player.trim() || L().playerDefault;
-const starStr = n => '<b>' + '★'.repeat(n) + '</b>' + '★'.repeat(3 - n);
+const starStr = n => '<span class="sr-only">' + (prof.lang === 'es' ? n + ' de 3 estrellas' : n + ' of 3 stars') + '</span>' +
+  '<span aria-hidden="true"><b>' + '★'.repeat(n) + '</b>' + '☆'.repeat(3 - n) + '</span>';
+// Motion that isn't the game itself (the leaping Maple on the menu) holds still when the device asks for less motion.
+const LESS_MOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+const stillNow = () => (LESS_MOTION && LESS_MOTION.matches ? 1.7 : now);
+// For screen readers, which can't see the canvas: the level's start, its time every 15 seconds and at 10, and how it went.
+let lastSaid = -1;
+function say(text) { const s = document.getElementById('srStatus'); if (s && text) s.textContent = text; }
 
 /* ============================== AUDIO ============================== */
 let ac, noiseBuf;
@@ -1407,7 +1414,7 @@ function resizeHero() {
 }
 function drawHero() {
   if ($('menu').hidden) return;
-  const c = hx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = hx, now = stillNow(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gy = heroH * 0.74;
   const sk = c.createLinearGradient(0, 0, 0, gy); sk.addColorStop(0, '#8FCBEF'); sk.addColorStop(1, '#DDF0F8'); c.fillStyle = sk; c.fillRect(0, 0, heroW, heroH);
   mountains(c, gy - 30, heroW, '#8DA2C4', '#FFFFFF', 7);
@@ -1459,6 +1466,13 @@ function setHud() {
   $('hudTime').textContent = cur.hudTime ? cur.hudTime() : Math.max(0, Math.ceil(cur.dur - cur.t));
   $('hudScore').textContent = cur.hudScore();
   $('mute').textContent = muted ? 'OFF' : 'SND';
+  if (state === 'play' && !cur.hudTime) {
+    const left = Math.max(0, Math.ceil(cur.dur - cur.t));
+    if (left !== lastSaid && left > 0 && (left % 15 === 0 || left === 10)) {
+      lastSaid = left;
+      say((prof.lang === 'es' ? left + ' segundos. ' : left + ' seconds left. ') + cur.hudScore());
+    }
+  }
 }
 
 function measureHud() { const r = $('hud').getBoundingClientRect(); hudB = (r.bottom || 70) / S; }
@@ -1479,7 +1493,8 @@ function startLevel() {
   pops = []; parts = []; mud = [];
   cur.init();
   $('intro').hidden = true; $('end').hidden = true;
-  state = 'play'; endShown = false;
+  state = 'play'; endShown = false; lastSaid = -1;
+  say(L().lv[cur.id].name + '. ' + (cur.hudTime ? '' : Math.ceil(cur.dur) + (prof.lang === 'es' ? ' segundos.' : ' seconds.')));
   try { actx().resume && ac.resume(); } catch (e) {}
   sfx.bark();
 }
@@ -1498,6 +1513,7 @@ function showEnd() {
   $('nextBtn').textContent = last ? t.allDone : t.next;
   $('retryBtn').textContent = t.retry; $('levelsBtn').textContent = t.levels;
   $('end').hidden = false;
+  say(r.title + '. ' + r.stat);
 }
 function toMenu() {
   state = 'menu'; cur = null;

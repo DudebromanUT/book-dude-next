@@ -44,6 +44,7 @@ ASSETS = [
     'history.json',
     'manifest.webmanifest',
     'games/arcade.js',
+    'games/back-bar.css',
     *sorted(str(p.relative_to(DOCS)).replace('\\', '/') for p in (DOCS / 'games').glob('*/**/*') if p.is_file() and p.suffix != '.md'),
     'img/dude.jpg',
     'img/dude-face.jpg',

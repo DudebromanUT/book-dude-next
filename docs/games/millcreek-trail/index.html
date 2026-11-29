@@ -8,12 +8,12 @@
 <meta name="theme-color" content="#1a120c">
 <title>The Millcreek Trail</title>
 <link rel="icon" href="../../icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="../back-bar.css">
 <link rel="stylesheet" href="game.css">
 <script src="../arcade.js" defer></script>
 <script src="game.js" defer></script>
 </head>
-<body><main>
-<a class="home" href="../../#games">&larr; Book Dude</a>
+<body><nav class="bd-bar" aria-label="Book Dude"><a class="bd-back" href="../../#games" aria-label="Back to Book Dude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Book Dude</a></nav><main>
 <h1>The Millcreek Trail</h1>
 <div class="scene-wrap"><canvas id="scene" width="320" height="150" aria-label="Trail scene"></canvas><div id="huntBtns" hidden><button type="button" id="reloadBtn" class="hunt-btn small">Reload</button><button type="button" id="fireBtn" class="hunt-btn fire">Fire</button></div></div>
 <div id="panel" aria-live="polite"></div>

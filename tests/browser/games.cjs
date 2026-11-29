@@ -92,7 +92,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     step('level ok');
     // A better score, saved the way the game saves one, and the way back to Book Dude.
     await p.evaluate(() => { const a = window.BookDudeArcade.open('maple-madness'); const r = a.get('records'); r.Maddy.chase = { stars: 3, score: 41 }; a.set('records', r); });
-    await Promise.all([p.waitForNavigation(), p.click('#homeLink')]);
+    await Promise.all([p.waitForNavigation(), p.click('#menu .bd-bar a.bd-back')]);
     await p.waitForSelector('.game-card');
     assert.match(clean(await p.textContent('.game-card')), /7 stars of 12 so far\./, 'the best on each level: 3 + 3 + 1');
     // The old standalone scores are taken once: clearing a score here doesn't bring the old one back.

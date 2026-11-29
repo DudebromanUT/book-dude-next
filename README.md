@@ -77,10 +77,14 @@ code in `game.js` and its two fonts shipped in the app, so it loads nothing from
   first, then the higher score. Only your own family is on it for now; widening it to every invited family later is
   a change to one database function.
 - **Scores from the old Maple Madness site** on a device come along the first time the game opens here.
+- **The way back.** Every page outside the app (each game and the Fig-o-Clock) has the same back bar at the top
+  left: a Book Dude pill in the app's Emerald colors, from `docs/games/back-bar.css` (the markup is at the top of
+  that file). Each page keeps its own look everywhere else, follows dark mode (the Millcreek Trail is always dark,
+  like an old school computer) and holds its decorative motion still when the device asks for less motion.
 - **Adding a game:** make `docs/games/<name>/` with its page, have it load `../arcade.js` and ask
   `window.BookDudeArcade.open('<name>')` for its player and its place to save (the file explains it in a few lines),
-  keep scores as `{ player: { level: { stars, score } } }`, and add one line to `GAMES` in `docs/app/games.js`.
-  `python3 scripts/build.py` picks the files up for offline use.
+  keep scores as `{ player: { level: { stars, score } } }`, put the back bar at the top of its page, and add one
+  line to `GAMES` in `docs/app/games.js`. `python3 scripts/build.py` picks the files up for offline use.
 
 Each family's records live in a Supabase project (free plan), with rules that keep every family's data to itself.
 `supabase/README.md` explains the setup, who can see what, and how people get in; `supabase/001_foundation.sql` is the

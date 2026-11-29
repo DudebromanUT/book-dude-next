@@ -13,6 +13,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var q = new URLSearchParams(location.hash.slice(1));
+  var DARK_MODE = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   // pose=still (no blinking) or pose=yawn (mid-yawn): only for drawing the pictures the alerts carry (scripts/fig-pictures.cjs).
   var pose = q.get('pose');
   var name = (q.get('n') || 'Maddy').replace(/[^A-Za-z .'-]/g, '').slice(0, 30) || 'Maddy';
@@ -182,8 +183,9 @@
     var droop = asleep ? 1 : 1 - frac;
     head.setAttribute('transform', 'translate(0 ' + (droop * 14).toFixed(1) + ') rotate(' + (droop * 12).toFixed(1) + ' 100 120)');
     svg.setAttribute('class', asleep ? 'asleep' : st === 'paused' ? 'paused' : frac < .4 ? 'sleepy' : '');
-    // The sky goes from morning to night.
+    // The sky goes from morning to night; on a device set to dark mode it starts at dusk.
     var night = asleep ? 1 : 1 - frac;
+    if (DARK_MODE && DARK_MODE.matches) night = .7 + .3 * night;
     document.body.classList.toggle('night', night > .62);
     document.body.style.setProperty('--sky-top', mix('#FFE6A3', '#16203F', night));
     document.body.style.setProperty('--sky-bottom', mix('#FFF6DE', '#3A3567', night));

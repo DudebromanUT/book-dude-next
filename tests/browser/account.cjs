@@ -366,7 +366,7 @@ async function until(what, check, ms) {
       assert.equal(await p.isHidden('#inPlayer'), true, 'whoever is signed in is the player: no name to type');
       // A score saved the way the game saves one after a level.
       await p.evaluate(r => { window.BookDudeArcade.open('maple-madness').set('records', r); }, { [name]: records });
-      await Promise.all([p.waitForNavigation(), p.click('#homeLink')]);
+      await Promise.all([p.waitForNavigation(), p.click('#menu .bd-bar a.bd-back')]);
       await ready(p);
     };
     const boardText = async p => { await p.$eval('.tab[data-tab="games"]', e => e.click()); await p.waitForSelector('.board', { timeout: 15000 }); return clean(await p.textContent('#scoreboard')); };
