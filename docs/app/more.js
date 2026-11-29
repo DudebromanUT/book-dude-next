@@ -12,6 +12,7 @@ import { coversItem } from './offline.js';
 import { accountPanelHtml } from './account.js';
 import { guideButtonHtml } from './guide.js';
 import { activeKid, activeKidName } from './cloud.js';
+import { APP_VERSION } from './version.js';
 
 const ACCENTS = { leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
 
@@ -30,6 +31,7 @@ export function renderMore() {
   const total = Object.keys(state.records).filter(id => !C.isExam(id) && !C.isBlank(state.records[id])).length;
   const withPoints = CATALOG_BOOKS.filter(b => b._points !== null).length;
   const added = Object.keys(state.custom).length;
+  const fromHistory = Object.keys(state.custom).filter(id => id.startsWith('mine:ar-')).length;
   const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   const offline = {
     ready: ['ok', 'Ready offline', 'The app and book list are saved on this device.'],
@@ -76,10 +78,12 @@ export function renderMore() {
           item('', 'Saved on this device', 'Clearing website data or deleting the app removes your journal. Save backups now and then.')) +
         coversItem(item) +
         (standalone ? item('ok', 'Installed', 'Running from the Home Screen.') : item('', 'Running in the browser', 'For the best experience, add the app to your Home Screen: tap Share, then Add to Home Screen. The Home Screen app keeps its own separate journal.')) +
+        item('', 'App version ' + APP_VERSION, 'A new version switches over by itself the next time the app opens.') +
       '</ul></section>' +
       '<section class="panel"><h2>About the books</h2><p class="lead">' + plural(CATALOG_BOOKS.length, 'book') + ' from Newbery, Beehive, Printz, Pulitzer, Carnegie, National Book Award, and classics lists. ' +
         withPoints + ' have AR details from a checked source; the other ' + (CATALOG_BOOKS.length - withPoints) + ' are not verified yet, and a blank never means zero.' +
-        (added ? ' You added ' + plural(added, 'more book') + ' yourself.' : '') + '</p>' +
+        (fromHistory ? ' Your AR reading history adds ' + plural(fromHistory, 'more book') + (added > fromHistory ? ', and you added ' + plural(added - fromHistory, 'book') + ' yourself.' : '.') :
+          added ? ' You added ' + plural(added, 'more book') + ' yourself.' : '') + '</p>' +
         '<p class="hint">Always confirm the quiz and edition with your school before counting points. Amazon and Open Library ratings were collected in October 2026; the original list’s scores came with the list and their source was never confirmed. Each book shows where its information came from.</p></section>' +
       '<section class="panel"><h2>Privacy</h2><p class="lead">No ads, and nothing goes to anyone outside the family. Book Dude keeps a simple record of how it’s used, for the family’s grown-ups: which screens and buttons, for how long, and searches, never notes, chats or anything else typed. On a device that isn’t signed in, nothing you write leaves it unless you save a backup file or share something yourself. Signed in to a family account, a reader’s shelves, notes, points and settings are also kept in that account, where only their own family can read them, and the record of how it’s used goes there too, where only the grown-ups can read it. Sharing opens Messages, Mail, or another app with the message filled in, so you see it before it sends. Links to book sources open other websites. Covers for books from her reading history load from Open Library while online, which sees only which cover is asked for. Find the cover, on a book you added, sends that book’s title and author to Open Library’s search.</p></section>' +
     '</div></div>';
