@@ -64,6 +64,9 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(clean(await p.textContent('#main')), /Games\s*Maple’s Big Day\s*Poop Patrol, Catch Fig, Garden Duty and Tug of War.*No stars yet\. 4 levels to play\.\s*Play.*Scores are kept on this device\./);
 
     step('tab ok');
+    // FIG lives on its own site: its card opens it there.
+    assert.deepEqual(await p.$$eval('.game-elsewhere', c => c.map(e => [e.querySelector('h2').textContent, e.querySelector('a.btn').getAttribute('href')])),
+      [['FIG: The Welsh Terrier of Doom', 'https://dudebromanut.github.io/fig/']]);
     // The game's own page.
     await Promise.all([p.waitForNavigation(), p.click('.game-card a.btn')]);
     await p.waitForSelector('#levels .lvl');
