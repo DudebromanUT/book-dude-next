@@ -371,7 +371,7 @@ export const actions = {
     await saveReward({ given: C.reward(state.settings.reward).given + n });
     const clock = await cashIn(n);
     renderProgress();
-    toast(plural(n, 'minute') + ' of screen time cashed in. ' + (clock || 'The Dude recommends stretching first.') + ' On the Switch? Add them in Nintendo’s Parental Controls app too.');
+    toast(plural(n, 'minute') + ' of screen time cashed in. ' + (clock || fill('{cat} recommends stretching first.')) + ' On the Switch? Add them in Nintendo’s Parental Controls app too.');
   },
   'given-minus': guard(async () => { const cfg = C.reward(state.settings.reward); await saveReward({ given: Math.max(0, cfg.given - 30) }); renderMore(); }),
   'given-plus': guard(async () => { const cfg = C.reward(state.settings.reward); await saveReward({ given: cfg.given + 30 }); renderMore(); }),

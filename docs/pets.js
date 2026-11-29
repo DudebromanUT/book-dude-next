@@ -1,4 +1,6 @@
-/* The Reading Room's visiting pets: one small pet per visit wanders along the bottom of the screen. Tap it to hear from it. */
+/* The Reading Room's visiting pets: one small pet per visit wanders along the bottom of the screen. Tap it to hear from it.
+ * Who visits, their names, how they move and what they say come from the crew list in docs/crew.js; the drawings
+ * (ART) are here. */
 (function () {
   'use strict';
 
@@ -120,16 +122,19 @@
     '<circle cx="21.5" cy="31" r="2" fill="#E8A9C5" opacity=".7"/><circle cx="42.5" cy="31" r="2" fill="#E8A9C5" opacity=".7"/>' +
     '</svg>';
 
-  const PETS = {
-    // BB is a hand drawing (docs/img/bb.webp), so BB waddles instead of stepping and never flips around.
-    bb: { img: 'img/bb.webp', w: 152, h: 210, size: 68, speed: 34, kind: 'blanket', sink: 0 },
-    bobby: { art: 'bobby', size: 64, speed: 48, kind: 'secretary bird' },
-    maple: { art: 'maple', size: 54, speed: 64, kind: 'Welsh terrier' },
-    fig: { art: 'fig', size: 50, speed: 44, kind: 'gray tabby' },
-    hawk: { art: 'hawk', size: 52, speed: 170, kind: 'red-tailed hawk', flies: true },
-    gerald: { art: 'gerald', size: 56, speed: 30, kind: 'octopus' }
-  };
-  const ORDER = ['bb', 'bobby', 'maple', 'fig', 'hawk', 'gerald'];
+  // Every crew member with `visits` takes a turn, in the crew list's order. One walks as its drawing here (art), or as
+  // a picture (walk, else its face), which waddles instead of stepping and never flips around.
+  const CREW = (Array.isArray(window.BOOK_CREW) ? window.BOOK_CREW : []).filter(c => c && c.id && c.visits);
+  const PETS = {};
+  CREW.forEach(c => {
+    const v = c.visits;
+    const drawn = !!(c.art && ART[c.art]);
+    const look = c.walk || (drawn ? null : c.face ? { img: c.face, w: v.size, h: v.size } : null);
+    if (!look && !drawn) return;
+    PETS[c.id] = Object.assign({ size: v.size, speed: v.speed, kind: c.kind || 'friend', flies: !!v.flies },
+      v.sink === undefined ? {} : { sink: v.sink }, look ? { img: look.img, w: look.w, h: look.h } : { art: c.art });
+  });
+  const ORDER = Object.keys(PETS);
   const KEY = 'book-dude-next:pet';
 
   let layer = null, el = null, bubble = null, pet = null, id = '';
@@ -278,10 +283,11 @@
   }
 
   function start(opts) {
-    if (running) return;
+    if (running || !ORDER.length) return;
     opts = opts || {};
     names = { dog: opts.dog || 'Maple', cat: opts.cat || 'Fig' };
-    lines = opts.lines || {};
+    lines = {};
+    CREW.forEach(c => { lines[c.id] = { name: c.name || '', lines: Array.isArray(c.lines) ? c.lines : [] }; });
     id = nextPet();
     pet = PETS[id];
     running = true;

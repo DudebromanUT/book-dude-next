@@ -1,6 +1,7 @@
 /* The More tab: her name and color, the visiting pets, book money settings, backups, and how this device is doing. */
 
-import { C, $$, esc, plural, fmtDay, localDay, DUDE, fill } from './util.js';
+import { C, $$, esc, plural, fmtDay, localDay, DUDE, CREW, fill } from './util.js';
+import { faceHtml } from './dude-talk.js';
 import { icon } from './icons.js';
 import { CATALOG_BOOKS } from './books.js';
 import { state, saveSetting } from './state.js';
@@ -16,13 +17,13 @@ import { APP_VERSION } from './version.js';
 
 const ACCENTS = { emerald: 'Emerald', leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
 
-// One of the Reading Room's pets wanders by each time the app opens (docs/pets.js).
+// One of the Reading Room's pets wanders by each time the app opens (docs/pets.js, with the crew from docs/crew.js).
 export function startPets() {
-  if (state.settings.pets && window.BookPets) window.BookPets.start({ dog: DUDE.dog, cat: DUDE.cat, lines: DUDE.pets });
+  if (state.settings.pets && window.BookPets) window.BookPets.start({ dog: DUDE.dog, cat: DUDE.cat });
 }
 function petsHint() {
   const P = window.BookPets;
-  const names = (P ? P.pets : []).map(id => (DUDE.pets[id] && DUDE.pets[id].name ? fill(DUDE.pets[id].name) : 'the ' + (P.kinds[id] || 'pet')));
+  const names = (P ? P.pets : []).map(id => { const c = CREW.find(x => x.id === id); return c ? fill(c.name) : 'the ' + (P.kinds[id] || 'pet'); });
   const list = names.length > 1 ? names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1] : names.join('') || 'The pets';
   return list.charAt(0).toUpperCase() + list.slice(1) + ' take turns visiting, one each time the app opens. Tap one to hear from it.';
 }
@@ -48,9 +49,9 @@ export function renderMore() {
     guideButtonHtml() +
     '<div class="settings-grid">' +
     '<div>' +
-      '<section class="panel meet"><span class="face"><img src="img/dude-face.jpg" alt="" width="96" height="96"></span><div><h2>About the Dude</h2>' +
-        '<p class="lead">Scientist, explorer, war hero, jazz fanatic and former fairy. Mostly, a reader. Real name: unknown.</p>' +
-        '<div class="row-actions"><button type="button" class="btn small primary" data-act="story">Read about the Dude</button></div></div></section>' +
+      '<section class="panel meet"><span class="faces">' + CREW.filter(c => c.id !== 'dude').slice(0, 6).map(c => faceHtml(c, 'mini')).join('') + '</span><div><h2>The crew</h2>' +
+        '<p class="lead">The crew runs the Reading Room: spelling, games, points, the clock, the search, and a little mischief. The Dude handles the cardigans.</p>' +
+        '<div class="row-actions"><button type="button" class="btn small primary" data-act="story">Meet the crew</button></div></div></section>' +
       accountPanelHtml() +
       '<section class="panel"><h2>Make it yours</h2><div class="stack">' +
         '<label class="field"><span>Your name</span><input id="reader-name" class="input" type="text" maxlength="40" autocomplete="given-name" placeholder="What should the app call you?" value="' + esc(state.settings.readerName) + '"></label>' +

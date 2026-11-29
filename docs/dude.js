@@ -1,6 +1,7 @@
 /*
- * The Dude: the crew's names, the daily sayings, the story in "Meet the Dude",
- * and the jokes on the Book Money Jar.
+ * The Dude: the dog's and cat's names, his sayings and book jokes, "Meet the crew" (its welcome, the rules, and his
+ * whole story one tap away), and the jokes on the Book Money Jar. The crew themselves (who they are, what they say,
+ * who signs each P.S., who visits) are in docs/crew.js.
  * Edit freely, then run `python3 scripts/build.py` so installed apps pick up the change.
  *
  * Placeholders: {dog} and {cat} become the names below. Jar and fact lines can also use
@@ -152,19 +153,22 @@ window.BOOK_DUDE = {
     'Restart': ['Chase forgets everything in Restart and has to figure out who he was. I do that every morning before breakfast.']
   },
 
-  // A "P.S." under the Dude's line about her own books and rewards. {title}, {p}, {toGo}, and {prize} are filled in.
-  ps: {
-    owed: ['P.S. Book money is waiting: {prize}. Go tell a grown-up before {dog} spends it on socks.', 'P.S. You have book money waiting! ({prize}.) The Dude is already putting on his bookstore robe.'],
-    quiz: ['P.S. You finished {title}! Take the AR quiz and add your points on its page. {cat} will supervise.', 'P.S. {title}: finished. Quiz: not yet. The Dude is tapping his sock impatiently.'],
-    quizGrownup: ['P.S. You finished {title}! After the AR quiz, bring a grown-up to add your points. {cat} will supervise.', 'P.S. {title}: finished. Quiz: not yet. When it is, a grown-up adds the points. The Dude is tapping his sock impatiently.'],
-    choose: ['P.S. You have {points} points to spend on the Progress tab. Money or {minutes} minutes for every 10? {cat} votes minutes. {dog} votes dog treats.', 'P.S. {points} points are waiting for you to decide: money or minutes? The Dude can’t decide either. He is still deciding about lunch.'],
-    close: ['P.S. Only {toGo} more points until your next reward. {dog} can smell it from here.', 'P.S. {toGo} more points and something good happens. {cat} has never been this awake.'],
-    reading: ['P.S. You’re {p}% through {title}. {cat} is saving your spot. By sitting on it.', 'P.S. {title}, {p}% done. {dog} wants to know how it ends. {dog} can’t read, so you’ll have to explain.', 'P.S. {p}% through {title}. The Dude would like a full report. Spoilers allowed.'],
-    minutes: ['P.S. You have {minutes} of screen time saved up, and it is the weekend. Go find a grown-up before {dog} spends it all on squirrel videos.', 'P.S. Weekend report: {minutes} of screen time in the bank. The Dude suggests stretching first. He pulled a hamstring once watching a documentary about moss.'],
-    readingStart: ['P.S. How’s {title} going? Give it ten pages. That’s the rule.', 'P.S. {title} is on your Reading shelf. It misses you. Books get lonely.']
-  },
 
-  // About the Dude. **double asterisks** make a word bold; "chips" and "words" show as tags; "more" follows the chips.
+  // The top of "Meet the crew", above the crew list (docs/crew.js), the rules and COBOL's file. His whole story
+  // (story, below) waits one tap away.
+  crewIntro: 'The crew runs the Reading Room, and almost everybody has a job. Tap the Dude on Explore any time to come back here.',
+  // The Rules of the Reading Room, in order.
+  rules: [
+    "Safety is no accident.",
+    "Books on this list are there for a reason. Figure out why. Do not give up on them.",
+    "If {cat} is asleep on a book, that is your next book.",
+    "Write things down. Favorite lines, funny parts, words you did not know. That is what My notes is for.",
+    "Try something new. A new author, a new kind of story, a book that looks too big. You do not know yet whether you love it.",
+    "AR points are nice. Stories are better. (Points are still nice. Especially the book money kind.)"
+  ],
+
+  // The Dude's whole story, one tap away in "Meet the crew". **double asterisks** make a word bold; "chips" and
+  // "words" show as tags; "more" follows the chips.
   story: [
     {
       "heading": "Meet the Dude",
@@ -277,58 +281,6 @@ window.BOOK_DUDE = {
       ]
     },
     {
-      "heading": "The Crew",
-      "crew": [
-        {
-          "img": "img/dog.jpg",
-          "name": "{dog}, Gamemaster",
-          "text": "Welsh terrier, Reading Room edition. {dog} runs the Games tab and has played every game in it more times than anybody. Sometimes {dog} brings back a sock. {dog} has 212 socks. Nobody knows whose."
-        },
-        {
-          "img": "img/cat.jpg",
-          "name": "{cat}, Head of Naps",
-          "text": "Tabby cat, also the Reading Room edition. {cat} runs the screen-time clock and the breaks, and only sleeps on very good books, so when you cannot decide what to read, tap Ask {cat}."
-        },
-        {
-          "art": "bobby",
-          "name": "Bobby Joe, Head of Points",
-          "text": "Secretary bird, so of course Bobby Joe keeps the books: every point, the jar and the ledger. Stomps on bad math on sight."
-        },
-        {
-          "art": "hawk",
-          "name": "Reddy, Head of Lookout",
-          "text": "Red tailed hawk. Type what you are looking for in the search box and Reddy spots it from high above the rooftops, new books first. Provides dramatic screeches on request, and occasionally when nobody requested them."
-        },
-        {
-          "img": "img/bb.webp",
-          "name": "BB, Head of Spelling",
-          "text": "Birdie Blanky, a sentient blanket, and the boss of Spelling BB. Please do not put BB in the washing machine."
-        },
-        {
-          "art": "gerald",
-          "name": "Gerald, Head of Mischief",
-          "text": "Octopus. Eight arms, three hearts, no respect for other people’s sunglasses."
-        },
-        {
-          "img": "img/dude-face.jpg",
-          "name": "The Dude, Head of Cardigans",
-          "text": "Loses his sunglasses about nine times a day. They are usually on his head."
-        }
-      ]
-    },
-    {
-      "heading": "The Rules of the Reading Room",
-      "ordered": true,
-      "list": [
-        "Safety is no accident.",
-        "Books on this list are there for a reason. Figure out why. Do not give up on them.",
-        "If {cat} is asleep on a book, that is your next book.",
-        "Write things down. Favorite lines, funny parts, words you did not know. That is what My notes is for.",
-        "Try something new. A new author, a new kind of story, a book that looks too big. You do not know yet whether you love it.",
-        "AR points are nice. Stories are better. (Points are still nice. Especially the book money kind.)"
-      ]
-    },
-    {
       "heading": "The Dude’s Word Hoard",
       "paragraphs": [
         "The Dude has a confession: he is **sesquipedalian**. Look it up. Every word in bold here is one the Dude thinks you should meet, and so is every ologist on his list. Write your favorites in My notes. Extra glory if you use flatulence at the dinner table. (The Dude did not tell you to do that.)"
@@ -376,70 +328,6 @@ window.BOOK_DUDE = {
 
   // The visiting pets: one comes by each time the app opens, in turn. Tap a pet to hear a line.
   // A blank name makes the pet go by what it is (for example "Red-tailed hawk").
-  pets: {
-    bb: { name: 'BB', lines: [
-      'Hi, I’m BB. I’m a blanket. My job is keeping you cozy while you read. I am extremely good at my job.',
-      'Best reading spot: under me. Second-best reading spot: also under me.',
-      'I’ve been practicing math. 10 + 2 = 12. Next I’m learning long division. Then long books.',
-      'I brought a pencil in case you want to write something in My notes.',
-      'Blanket + flashlight + book = the best fort ever invented.',
-      'If a book gets scary, I’m right here. You can pull me up to your nose.',
-      'My bows are green. {cat} keeps trying to untie them.',
-      'Sometimes I’m a cape. Don’t tell the Dude.',
-      'I’m the official blanket of the Reading Room. There was an election. I was the only one running.'
-    ] },
-    bobby: { name: 'Bobby Joe', lines: [
-      'People say secretary birds got their name because our head feathers look like old quill pens. I have never once answered a phone.',
-      'I walk about 20 miles a day. You could read a whole chapter in that time. Maybe two.',
-      'Yes, I can fly. I just prefer to strut. Have you seen these legs?',
-      'These are real eyelashes. Thank you for noticing.',
-      'I stomp on snakes. Also on cliffhangers. Mostly snakes.',
-      'It looks like you’re trying to read a book. Would you like help? Just kidding. You’ve got this.',
-      'Charlotte wrote words in a web. I’d write words with my head feathers, but I don’t have thumbs. Neither does Charlotte.',
-      'Bobby Joe’s reading tip: when a chapter ends on a cliffhanger, read the next one standing up. Very dramatic.'
-    ] },
-    maple: { name: '{dog}', lines: [
-      'Woof. (That means: read the part with the dog again.)',
-      'Welsh terriers were bred to chase foxes out of holes. I chase plot twists.',
-      'Because of Winn-Dixie is my favorite book. Winn-Dixie is a very good dog. So am I. Just saying.',
-      'If you read out loud, I will listen. If you drop a snack, I will listen harder.',
-      'I would like to report that {cat} is asleep on your book again.',
-      'Shiloh is about a kid who would do anything for a dog. I support this message.',
-      'Ginger Pye is a dog who goes missing and comes home. I also come home. Usually right at dinnertime.',
-      'I buried a bookmark in the yard. Now the yard knows where it left off.'
-    ] },
-    fig: { name: '{cat}', lines: [
-      'I’m not asleep on this book. I’m saving your place.',
-      'The rule about me napping on your next book? I wrote that one.',
-      'I knocked your bookmark off the table. You’re welcome.',
-      'Gray stripes. Green eyes. Zero apologies.',
-      'The best reading spot is wherever you were just sitting.',
-      'Mrs. Frisby and the Rats of NIMH sounds like a delicious book. I mean delightful. Delightful.',
-      'Millions of Cats is a true story. Mostly about me.',
-      'The stripes are for speed. The naps are for balance.'
-    ] },
-    hawk: { name: 'Reddy', lines: [
-      'They call me Reddy. Partly because of my tail. Mostly because I’m always ready for the next chapter.',
-      'Kee-eeee-arrr! When an eagle screams in a movie, that’s really a red-tailed hawk like me. Real eagles sound like squeaky toys.',
-      'I can spot a mouse from 100 feet up. I can spot an unfinished chapter from 200.',
-      'In My Side of the Mountain, Sam trains a falcon named Frightful. Falcons are fine. Hawks have red tails. Just pointing that out.',
-      'Brian in Hatchet could have used a hawk’s eyes. They see about eight times better than yours.',
-      'I like sitting up high and looking at everything. That’s why libraries have tall shelves.',
-      'Bobby Joe walks everywhere. I think that’s adorable.',
-      'Fly through the next chapter. That’s what I’d do.',
-      'My tail is red, my eyes are sharp, and my reading list is long.'
-    ] },
-    gerald: { name: 'Gerald', lines: [
-      'Hi, I’m Gerald. Eight arms means I can hold eight books at once. I’m reading all of them. Slowly.',
-      'Octopuses have three hearts. All three of mine are for mysteries.',
-      'Everyone says I need a tank. What I need is a bookshelf.',
-      'When something startles me, I squirt ink. That’s how I write my book reports.',
-      'An octopus can taste with its arms. This book tastes like an adventure.',
-      'Head of Mischief, reporting. Today’s mischief: hiding {dog}’s ball inside a really good book.',
-      'I can change color to match anything. Right now I’m matching this page.',
-      'Somebody’s sunglasses went missing. I have eight arms and no idea what you’re talking about.'
-    ] }
-  },
 
   // What the Dude says about her star rating (1 to 5).
   ratings: ['{cat} wouldn’t even nap on it.', 'Meh. {dog} would chew it.', 'Pretty good.', 'Loved it!', 'Dude-level amazing!'],
@@ -448,12 +336,12 @@ window.BOOK_DUDE = {
   jar: [
     [0, 'The jar is empty. {dog} sniffed it twice to be sure. {dog} believes in you.'],
     [0.01, 'A few points are rattling around in there. {cat} opened one eye.'],
-    [0.25, 'A quarter full! The Dude did a small, dignified sock wiggle.'],
+    [0.25, 'A quarter full! Bobby Joe did a small, dignified strut.'],
     [0.5, 'Halfway! {dog} is wagging so hard the whole back half of {dog} is wagging.'],
     [0.75, 'Three-quarters! The Dude is looking for his bookstore robe.'],
     [0.9, 'Only {toGo} points to go. The jar is shaking. (That might be {dog}.)']
   ],
-  jarFull: 'BOOK MONEY! You earned {prize}. Go tell a grown-up. The Dude says: wear good socks to the bookstore.',
+  jarFull: 'BOOK MONEY! You earned {prize}. Go tell a grown-up. Bobby Joe already wrote it in the ledger.',
 
   // Silly ways to measure her all-time points. One shows each day.
   facts: [
