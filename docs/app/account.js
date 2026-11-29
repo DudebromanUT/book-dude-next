@@ -5,7 +5,8 @@
  * on the device, and starting fresh is the simple way to never show one reader's under another's name. */
 
 import { $, esc, plural } from './util.js';
-import { db, leaveAccount } from './state.js';
+import { state, db, leaveAccount } from './state.js';
+import { markCarry } from './backup.js';
 import { confirmBox, toast, showBox, showConfirm } from './page.js';
 import { account, activeKid, activeKidName, readerSignIn, grownupSignIn, grownupSignUp, signOut, openKid, createKid, setKidPassword, signOutKid, createInvite, refreshMe } from './cloud.js';
 import { syncLine, syncNow } from './sync.js';
@@ -183,7 +184,12 @@ export const submits = {
     if (!username || !password) { fail(form, 'Type your username and your password.'); return; }
     busy(form, true);
     const r = await readerSignIn(username, password);
-    if (r.ok) { location.reload(); return; }
+    if (r.ok) {
+      // Books this device kept of its own may need to come along: asked once hers are here (backup.js, offerCarry).
+      if (Object.keys(state.records).length || Object.keys(state.custom).length) markCarry(activeKid());
+      location.reload();
+      return;
+    }
     fail(form, r.why === 'no' ? 'That username or password isn’t right.' : r.why === 'locked' ? lockedText(r.until) : WHY[r.why] || WHY.setup);
   },
   'acct-grownup': async form => {

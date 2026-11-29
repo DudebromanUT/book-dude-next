@@ -266,6 +266,12 @@ async function until(what, check, ms) {
     assert.equal(await errorText(pad.p), 'That username or password isn’t right.');
     await pad.p.fill('#acct-password', 'maple-123');
     await reloaded(pad.p, () => submit(pad.p, 'acct-reader'));
+    // The iPad's own Holes (the reading history that comes with the app stays out): asked once, and left here.
+    await pad.p.waitForSelector('#confirm[open] [data-act="carry-no"]', { timeout: 10000 });
+    assert.match(clean(await pad.p.$eval('#confirm', e => e.innerText)), /^Bring this iPad’s books along\? This iPad has books of its own from before Mia signed in\. Bringing them into her account adds: 1 book new to Mia’s account/);
+    await shot(pad.p, '4a-bring-books-along');
+    await pad.p.click('#confirm [data-act="carry-no"]');
+    await says(pad.p, 'This device’s own books stay where they are.');
     assert.deepEqual([(await rec(pad.p, 'hatchet--gary-paulsen')).note, (await rec(pad.p, 'hatchet--gary-paulsen')).rating], ['Brian and the hatchet.', 5], 'her book came down');
     assert.equal(await rec(pad.p, 'holes--louis-sachar'), null, 'the iPad\'s own book is not hers');
     assert.match(await more(pad.p), /Signed in as Mia\. Mia’s books are saved on this device and in the family account\./);
@@ -457,6 +463,8 @@ async function until(what, check, ms) {
     await pad.p.click('[data-act="acct-reader"]');
     await pad.p.fill('#acct-username', 'MIA'); await pad.p.fill('#acct-password', 'newfig-100');
     await reloaded(pad.p, () => submit(pad.p, 'acct-reader'));
+    await pad.p.waitForSelector('#confirm[open] [data-act="carry-no"]', { timeout: 10000 });
+    await pad.p.click('#confirm [data-act="carry-no"]');
     assert.equal((await rec(pad.p, 'hatchet--gary-paulsen')).note, 'Dad fixed a typo.');
     assert.equal((await rec(pad.p, 'frindle--andrew-clements')).status, 'reading');
 
@@ -511,7 +519,57 @@ async function until(what, check, ms) {
     assert.deepEqual(await counts(fresh.p), moved, 'a new device gets everything, more than one page of it');
     assert.equal((await rec(fresh.p, 'hatchet--gary-paulsen')).note, 'Dad fixed a typo.');
     assert.match(clean(await fresh.p.textContent('.kicker')), /, Mia$/);
+    await sleep(1500);
+    assert.equal(await fresh.p.$('#confirm[open]'), null, 'a device with only the reading history that comes with the app has nothing to bring along');
     await fresh.ctx.close();
+
+    /* ---- Her old iPad, used before it was signed in, brings its own books along ---- */
+    const old = await device('iPad (gen 7)');
+    await ready(old.p);
+    await until('the built-in reading history on the old iPad', async () => (await counts(old.p)).records > 600, 20000);
+    // Done only on this iPad: The Wild Robot, a book she added, piano today, COBOL's chat turned off, and another color.
+    // Its Hatchet is older than hers.
+    await save(old.p, 'the-wild-robot--peter-brown', { status: 'finished', finishedDate: '2026-11-20', note: 'Read on the old iPad.' });
+    await old.p.evaluate(async () => {
+      const s = await import('/book-dude-next/app/state.js'), C = window.ReadingCore, now = new Date().toISOString();
+      await s.db.putBooks([C.customBook({ id: 'mine:fig-and-the-missing-sock', title: 'Fig and the Missing Sock', author: 'Maddy', createdAt: now, updatedAt: now })]);
+      await s.db.putRecords([C.entry({ id: 'mine:fig-and-the-missing-sock', status: 'reading', updatedAt: now }),
+        Object.assign({}, s.state.records['hatchet--gary-paulsen'], { note: 'The old iPad’s note.', updatedAt: '2026-11-01T00:00:00.000Z' })]);
+      await s.saveSetting('piano', { [new Date().toLocaleDateString('en-CA')]: 2 });
+      await s.saveSetting('dudeChat', false);
+      await s.saveSetting('accent', 'plum');
+    });
+    assert.equal(item(MIA, 'setting', 'dudeChat'), null, 'her account has no word on COBOL\'s chat yet');
+    assert.equal(item(MIA, 'setting', 'accent').data.v, 'teal', 'but it has her color');
+    await more(old.p);
+    await old.p.click('[data-act="acct-reader"]');
+    await old.p.fill('#acct-username', 'mia'); await old.p.fill('#acct-password', 'newfig-100');
+    await reloaded(old.p, () => submit(old.p, 'acct-reader'));
+    await old.p.waitForSelector('#confirm[open] [data-act="carry-yes"]', { timeout: 10000 });
+    const offer = clean(await old.p.$eval('#confirm', e => e.innerText));
+    for (const line of ['2 books new to Mia’s account', '1 left as they are (the account has the same or newer)', '1 book she added, new to the account', 'Piano check-offs for 1 day'])
+      assert.ok(offer.includes(line), 'the offer says: ' + line + ' (it said: ' + offer + ')');
+    assert.match(offer, /\d+ settings? the account doesn’t have yet/);
+    await reloaded(old.p, () => old.p.click('#confirm [data-act="carry-yes"]'));
+    await says(old.p, 'Brought along 2 books from this iPad.');
+    assert.equal((await rec(old.p, 'the-wild-robot--peter-brown')).note, 'Read on the old iPad.');
+    assert.equal((await rec(old.p, 'hatchet--gary-paulsen')).note, 'Dad fixed a typo.', 'her newer Hatchet stays');
+    assert.equal(await old.p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.custom['mine:fig-and-the-missing-sock'].title), 'Fig and the Missing Sock');
+    assert.equal(await old.p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.dudeChat), false, 'a setting her account didn\'t have came along');
+    assert.equal(await old.p.evaluate(() => document.documentElement.dataset.accent), 'teal', 'one it had stays as it was');
+    await until('the old iPad\'s books in the account', () => {
+      const robot = item(MIA, 'record', 'the-wild-robot--peter-brown'), sock = item(MIA, 'book', 'mine:fig-and-the-missing-sock');
+      return robot && robot.data.note === 'Read on the old iPad.' && sock && !sock.deleted;
+    }, 20000);
+    assert.equal(item(MIA, 'record', 'hatchet--gary-paulsen').data.note, 'Dad fixed a typo.');
+    await until('the piano and COBOL\'s chat in the account', () => item(MIA, 'setting', 'piano') && item(MIA, 'setting', 'dudeChat'), 20000);
+    assert.equal(item(MIA, 'setting', 'dudeChat').data.v, false);
+    assert.equal(item(MIA, 'setting', 'accent').data.v, 'teal');
+    // Asked once: the next start has nothing to ask.
+    await old.p.reload(); await ready(old.p);
+    await sleep(1500);
+    assert.equal(await old.p.$('#confirm[open]'), null, 'not asked again');
+    await old.ctx.close();
 
     /* ---- Another family, invited by the admin, sees none of it ---- */
     await more(dad.p);
@@ -557,7 +615,8 @@ async function until(what, check, ms) {
 
     assert.deepStrictEqual(errors, []);
     console.log('A grown-up joins with an invite code and adds a reader; she signs in on her own device; changes travel both ways, wait offline, and the newest wins; ' +
-      'signing out removes her copy and never touches a device\'s own books; a restored backup moves into her account and onto a new device; another family sees nothing.');
+      'signing out removes her copy and never touches a device\'s own books; a restored backup moves into her account and onto a new device; a device\'s own books come along ' +
+      'when she signs in on it, if a grown-up says so; another family sees nothing.');
   } finally {
     await browser.close();
     server.close();
