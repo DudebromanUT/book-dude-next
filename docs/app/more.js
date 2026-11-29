@@ -14,7 +14,7 @@ import { guideButtonHtml } from './guide.js';
 import { activeKid, activeKidName } from './cloud.js';
 import { APP_VERSION } from './version.js';
 
-const ACCENTS = { leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
+const ACCENTS = { emerald: 'Emerald', leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
 
 // One of the Reading Room's pets wanders by each time the app opens (docs/pets.js).
 export function startPets() {
@@ -90,7 +90,7 @@ export function renderMore() {
 }
 
 export function applyAccent() {
-  document.documentElement.dataset.accent = state.settings.accent || 'leather';
+  document.documentElement.dataset.accent = state.settings.accent || 'emerald';
 }
 
 export const actions = {

@@ -1,4 +1,5 @@
-/* Book Dude: the Reading Room. Late-afternoon library light, old leather, brass, and a well-loved rug. */
+/* Book Dude: the Reading Room, in Maddy's favorite green. Emerald and mint, cool morning light, a little gold, and the
+ * old wooden shelves. (Until Nov 2026 it was leather and brass; Leather is still one of her color choices.) */
 
 :root {
   --serif: "Iowan Old Style", ui-serif, "New York", "Palatino Linotype", Georgia, serif;
@@ -6,17 +7,17 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --round: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
 
-  --bg: #F4EADB;
-  --bg-2: #EBDDC7;
-  --surface: #FFF9EF;
-  --surface-2: #F2E6D3;
-  --ink: #2A1D15;
-  --ink-2: #57443A;
-  --muted: #6A5949;
-  --line: #E5D5BC;
-  --line-strong: #D2BC9A;
-  --shadow: 0 1px 2px rgb(70 40 15 / .08), 0 8px 22px rgb(70 40 15 / .10);
-  --shadow-lg: 0 12px 44px rgb(40 22 8 / .28);
+  --bg: #EEF6F2;
+  --bg-2: #DDEDE5;
+  --surface: #FFFFFF;
+  --surface-2: #EAF4EF;
+  --ink: #0E241A;
+  --ink-2: #2F4D3F;
+  --muted: #476052;
+  --line: #D0E4DA;
+  --line-strong: #A9CBBB;
+  --shadow: 0 1px 2px rgb(10 50 35 / .08), 0 8px 22px rgb(10 50 35 / .10);
+  --shadow-lg: 0 12px 44px rgb(6 30 20 / .28);
 
   --coral: #B8402F;
   --coral-soft: #F6DED6;
@@ -25,7 +26,7 @@
   --plum: #6E4C8F;
   --plum-soft: #ECE3F3;
   --slate: #6F6A63;
-  --slate-soft: #E8E2DA;
+  --slate-soft: #E1E8E4;
   --warn-bg: #FBEBC8;
   --warn-ink: #6B4507;
   --danger: #A8362A;
@@ -34,8 +35,8 @@
   --wood-light: #A8744A;
   --wood: #7C4B2B;
   --wood-dark: #4F2D18;
-  --glow: rgb(255 186 104 / .42);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --glow: rgb(130 225 190 / .4);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .14 0 0 0 0 .26 0 0 0 0 .16 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   --radius: 16px;
   --tabbar-h: 64px;
@@ -47,8 +48,9 @@
   color-scheme: light dark;
 }
 
-/* Accent colors the reader can pick in More. Leather is the Dude's armchair. */
-:root, [data-accent="leather"] { --accent: #8C4A26; --accent-ink: #FFF8F0; --accent-soft: #F2DFCF; --accent-text: #7A3D1D; }
+/* Accent colors the reader can pick in Settings. Emerald is the default, Maddy's favorite; Leather is the Dude's armchair. */
+:root, [data-accent="emerald"] { --accent: #0E7A55; --accent-ink: #FFFFFF; --accent-soft: #D3EFE3; --accent-text: #0A6646; }
+[data-accent="leather"] { --accent: #8C4A26; --accent-ink: #FFF8F0; --accent-soft: #F2DFCF; --accent-text: #7A3D1D; }
 [data-accent="rug"] { --accent: #A8352B; --accent-ink: #FFF8F0; --accent-soft: #F6DCD6; --accent-text: #932A20; }
 [data-accent="brass"] { --accent: #8E610E; --accent-ink: #FFF8EC; --accent-soft: #F5E7C6; --accent-text: #7A520A; }
 [data-accent="ivy"] { --accent: #47683A; --accent-ink: #FFFFFF; --accent-soft: #E2ECD9; --accent-text: #3B5830; }
@@ -64,15 +66,15 @@
 /* Evening in the Reading Room: lamp light on dark wood. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15100C;
-    --bg-2: #1B140F;
-    --surface: #221913;
-    --surface-2: #2C2119;
-    --ink: #F3E6D2;
-    --ink-2: #D3C1A8;
-    --muted: #A8927A;
-    --line: #3A2B20;
-    --line-strong: #4D3A2B;
+    --bg: #0A1410;
+    --bg-2: #0E1A15;
+    --surface: #13241C;
+    --surface-2: #1A2E25;
+    --ink: #E3F4EC;
+    --ink-2: #BCD8CB;
+    --muted: #86A898;
+    --line: #21382D;
+    --line-strong: #2F4C3E;
     --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 8px 22px rgb(0 0 0 / .3);
     --shadow-lg: 0 12px 44px rgb(0 0 0 / .55);
     --coral: #F08872;
@@ -82,16 +84,17 @@
     --plum: #BBA0E2;
     --plum-soft: #30243F;
     --slate: #B2A99D;
-    --slate-soft: #302820;
+    --slate-soft: #25302A;
     --warn-bg: #3B2E16;
     --warn-ink: #F3D89B;
     --danger: #FF9C86;
     --wood-light: #6E4529;
     --wood: #4E2F1A;
     --wood-dark: #2E1A0D;
-    --glow: rgb(255 160 80 / .12);
+    --glow: rgb(80 220 170 / .10);
   }
-  :root, [data-accent="leather"] { --accent: #E0A070; --accent-ink: #2A1408; --accent-soft: #3C2719; --accent-text: #EDB487; }
+  :root, [data-accent="emerald"] { --accent: #4FD6A0; --accent-ink: #04231A; --accent-soft: #153A2C; --accent-text: #74E2B5; }
+  [data-accent="leather"] { --accent: #E0A070; --accent-ink: #2A1408; --accent-soft: #3C2719; --accent-text: #EDB487; }
   [data-accent="rug"] { --accent: #F08A7A; --accent-ink: #2E0E09; --accent-soft: #43201B; --accent-text: #F6A497; }
   [data-accent="brass"] { --accent: #E8BC5C; --accent-ink: #2A1C04; --accent-soft: #3A2D16; --accent-text: #F0CB7B; }
   [data-accent="ivy"] { --accent: #A3C98A; --accent-ink: #13230C; --accent-soft: #26341E; --accent-text: #B7D7A2; }
@@ -612,9 +615,10 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .confirm-body ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 
 /* ---------- Settings ---------- */
-.accents { display: grid; grid-template-columns: repeat(4, 44px); gap: 10px 12px; }
+.accents { display: grid; grid-template-columns: repeat(5, 44px); gap: 10px 12px; }
 .accents button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line-strong); background-image: var(--grain); }
 .accents button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.accents [data-accent="emerald"] { background-color: #0E7A55; }
 .accents [data-accent="leather"] { background-color: #8C4A26; }
 .accents [data-accent="rug"] { background-color: #A8352B; }
 .accents [data-accent="brass"] { background-color: #B8841F; }
@@ -623,7 +627,7 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .accents [data-accent="navy"] { background-color: #2D4470; }
 .accents [data-accent="plum"] { background-color: #7448A8; }
 .accents [data-accent="berry"] { background-color: #B83B6E; }
-@media (min-width: 520px) { .accents { grid-template-columns: repeat(8, 44px); gap: 8px; } }
+@media (min-width: 600px) { .accents { grid-template-columns: repeat(9, 44px); gap: 8px; } }
 .status-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .status-list li { display: flex; gap: 12px; align-items: flex-start; }
 .status-list .ico { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); }
