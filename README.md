@@ -150,7 +150,7 @@ A file opened from the iOS Files preview is not a reliable installation method. 
 
 ## Privacy and storage
 
-The app uses IndexedDB for personal records. The service worker caches only the application, the public catalog, and the cover pictures. There are no analytics, remote fonts, remote cover-image requests (covers are files on the same site), or personal-data upload APIs. **Find it at the library** is an ordinary link: it sends a book's title and author's last name to the library catalog only when she taps it. **Share** hands a message to the iPad's share sheet only when she taps it; she picks the app and the person and sends it herself. Who she can message is set on the iPad in Screen Time (Communication Limits). A strict Content Security Policy blocks scripts and styles from anywhere else.
+The app uses IndexedDB for personal records. The service worker caches only the application, the public catalog, and the cover pictures. There are no outside analytics, remote fonts, remote cover-image requests (covers are files on the same site), or personal-data upload APIs. The app keeps its own usage record for the family's grown-ups (`docs/app/usage.js`): screens, taps, Explore searches, activities and the screen-time clock, never notes, chats or anything else typed. It goes only to the family's own account (`supabase/004_usage.sql`), where only the grown-ups can read it, and stays on a device that isn't signed in. **Find it at the library** is an ordinary link: it sends a book's title and author's last name to the library catalog only when she taps it. **Share** hands a message to the iPad's share sheet only when she taps it; she picks the app and the person and sends it herself. Who she can message is set on the iPad in Screen Time (Communication Limits). A strict Content Security Policy blocks scripts and styles from anywhere else.
 
 Local data is not encrypted by this application. Anyone with access to the unlocked device/browser can see it. Database names are separated by site path, but browsers isolate storage by **origin**, not repository: other trusted code hosted under the same `dudebromanut.github.io` origin can access origin storage. Use a dedicated domain if you later host untrusted apps on that origin.
 
@@ -243,6 +243,7 @@ In `docs/app/`:
 | Toasts, confetti, and the sheet and confirm boxes | `page.js` |
 | Shared helpers and icons | `util.js`, `icons.js` |
 | How taps, typing, and forms reach the right file | `events.js` |
+| The usage record for the grown-ups: what is noted, kept on the device, and sent to the family account | `usage.js` |
 
 Each file lists what it uses from the others at the top (`import`). A button's HTML names what it does (`data-act="fav"`), and the same file's `actions` list holds that name and its code; typing, changed fields, and form submits work the same way (`inputs`, `changes`, `submits`). `events.js` gathers those lists, so adding a button or a field touches only the file that draws it. `scripts/build.py` adds every file in `docs/app` to the offline list automatically; a new file needs an `import` from a file that is already used.
 

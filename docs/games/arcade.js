@@ -54,9 +54,36 @@
     if (profile && typeof profile === 'object' && (profile.lang === 'en' || profile.lang === 'es')) write(prefix + game + ':profile', { lang: profile.lang });
   }
 
+  // Usage tracking (docs/app/usage.js): playing a game is an activity. Its start and end wait in the app's queue on
+  // this device, and the app sends them with the rest. Nothing a player types is recorded.
+  var USAGE = 'reading-room:ui:' + BASE + ':usage';
+  function note(game, data) {
+    try {
+      var bytes = new Uint8Array(15), eid = 'u';
+      crypto.getRandomValues(bytes);
+      for (var i = 0; i < bytes.length; i++) eid += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(bytes[i] % 36);
+      var q = read(USAGE);
+      if (!Array.isArray(q)) q = [];
+      q.push({ eid: eid, kind: 'activity', name: 'game:' + game, at: new Date().toISOString(), data: data });
+      write(USAGE, q.slice(-2000));
+    } catch (e) { /* the record is a courtesy: the game never waits on it */ }
+  }
+  var tracked = {};
+  function track(game) {
+    if (tracked[game]) return;
+    tracked[game] = true;
+    var since = 0;
+    var start = function () { if (!since) { since = Date.now(); note(game, { phase: 'start' }); } };
+    var stop = function () { if (since) { note(game, { phase: 'end', seconds: Math.round((Date.now() - since) / 1000) }); since = 0; } };
+    start();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') stop(); else start(); });
+    window.addEventListener('pagehide', stop);
+  }
+
   window.BookDudeArcade = {
     open: function (game) {
       moveIn(game);
+      track(game);
       return {
         player: player,
         // who is playing: 'reader', 'grownup' (playing as themselves), or 'device' (not signed in)

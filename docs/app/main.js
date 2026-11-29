@@ -25,6 +25,7 @@ import { account, activeKid, activeKidName, takeNotice } from './cloud.js';
 import { firstPull, startSync, checkAccount } from './sync.js';
 import { mirrorArcade, mirrorSpelling } from './games.js';
 import { startTimer } from './timer.js';
+import { startUsage, noteProblem } from './usage.js';
 
 async function start() {
   $('#app-version').textContent = 'App version ' + APP_VERSION;
@@ -77,6 +78,7 @@ async function start() {
   if (Object.keys(first).length) saveSetting('reward', C.reward(Object.assign({}, state.settings.reward, first)));
   applyAccent();
   if (!loaded.ok) {
+    noteProblem('storage');
     const warn = $('#storage-warning');
     warn.textContent = 'This browser is not letting the app save (Private Browsing can do this). Changes will be lost when you close it.';
     warn.hidden = false;
@@ -86,6 +88,7 @@ async function start() {
   state.tab = TABS.includes(initial) ? initial : 'explore';
   newDudeLine();
   render();
+  startUsage();
   // A shared book (?book=...) opens right away, instead of the welcome story; the address then goes back to normal.
   const shared = new URLSearchParams(location.search).get('book');
   if (shared !== null) history.replaceState(null, '', location.pathname + location.hash);

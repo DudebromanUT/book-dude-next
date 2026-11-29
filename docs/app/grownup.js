@@ -9,6 +9,7 @@ import { confirmBox, toast, showBox, showConfirm } from './page.js';
 import { saveReward } from './money.js';
 import { renderMore } from './more.js';
 import { isGrownup } from './cloud.js';
+import { askedFor, noteTask } from './usage.js';
 
 // Once typed, the passcode stays open for 5 minutes after the last grown-up change, so a grown-up can do several in a row.
 const OPEN_FOR = 5 * 60 * 1000;
@@ -25,8 +26,9 @@ export function keepOpen() { if (hasCode()) openUntil = Date.now() + OPEN_FOR; }
 
 // Runs fn now if there's no passcode or it was typed in the last 5 minutes; otherwise asks for it first.
 export function asGrownup(fn) {
-  if (isOpen()) { keepOpen(); fn(); return; }
-  pending = fn;
+  const job = askedFor();   // the tap that asked, for the usage record
+  if (isOpen()) { keepOpen(); noteTask(job, isGrownup() ? 'signed-in' : hasCode() ? 'passcode-open' : 'no-passcode'); fn(); return; }
+  pending = () => { noteTask(job, 'passcode'); fn(); };
   showBox('Grown-up passcode',
     '<form class="stack" data-form="passcode" novalidate>' +
       codeField('passcode', 'Type the 4-digit passcode') +

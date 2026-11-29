@@ -25,6 +25,7 @@ import { rewardPoints, pointsNews } from './money.js';
 import { post, chatOn, mine, sendReport } from './dude-ai.js';
 import { linkOk, syncSchool } from './school.js';
 import { ARTICLES, RETIRED } from './library.js';
+import { noteScreen, noteQuiz } from './usage.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The Library and its tests (the articles are in library.js).
@@ -313,6 +314,7 @@ const BODIES = { menu: menuBody, chat: chatBody, library: libraryBody, article: 
 function draw(focus) {
   const box = $('.cobol-view', main);
   if (state.tab !== 'cobol' || !box) return;
+  noteScreen('cobol:' + screen);
   if (screen === 'grownup') { box.innerHTML = grownupBody(); return; }
   box.innerHTML = frame(BODIES[screen]());
   const log = $('.t-log', box);
@@ -432,6 +434,7 @@ async function grade(form) {
   }
   const missed = picked.map((p, i) => (p === 0 ? -1 : i)).filter(i => i >= 0);
   const right = t.questions.length - missed.length;
+  noteQuiz(a.id, right, t.outOf, right >= t.pass);
   const already = earned(examId(a));
   const won = right >= t.pass && !already;
   result = { right, missed, earned: won, already };
