@@ -12,6 +12,7 @@ const MIGRATION = path.join(__dirname, '..', 'supabase', '001_foundation.sql');
 const SCORES = path.join(__dirname, '..', 'supabase', '002_scores.sql');
 const BUTTON = path.join(__dirname, '..', 'supabase', '003_timer_button.sql');
 const USAGE = path.join(__dirname, '..', 'supabase', '004_usage.sql');
+const NOTES = path.join(__dirname, '..', 'supabase', '005_gift_notes.sql');
 const STUB = path.join(__dirname, 'db', 'supabase-stub.sql');
 const DB = 'bookdude_test_' + process.pid;
 
@@ -63,12 +64,13 @@ if (!BASE) {
     r = psql(DB, ['-f', SCORES]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', BUTTON]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', USAGE]); assert.ok(r.ok, r.err);
+    r = psql(DB, ['-f', NOTES]); assert.ok(r.ok, r.err);
   });
   test.after(() => { psql('postgres', ['-c', 'drop database if exists ' + DB + ' with (force)']); });
 
   test('the script can be run again without changing or losing anything', () => {
     assert.equal(changed('owner', 'insert into public.families (name) values (\'Keep me\')'), 1);
-    for (const file of [MIGRATION, SCORES, BUTTON, USAGE]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
+    for (const file of [MIGRATION, SCORES, BUTTON, USAGE, NOTES]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
     assert.equal(rows('owner', 'select name from public.families').length, 1);
     assert.equal(changed('owner', 'delete from public.families'), 1);
   });
@@ -93,7 +95,13 @@ if (!BASE) {
     assert.deepEqual(can('anon', 'tables'), []);
     assert.deepEqual(can('authenticated', 'functions'), ['create_invite', 'create_kid', 'grownup_family', 'invite_ok', 'is_admin', 'kid_sign_in', 'kid_sign_out',
       'me', 'my_family', 'my_kids', 'ping', 'reset_grownup', 'save_scores', 'save_usage', 'scoreboard', 'set_kid_password', 'sign_out_kid', 'timer_button']);
-    assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT', 'usage_events:SELECT']);
+    assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'gift_notes:DELETE,SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT', 'usage_events:SELECT']);
+    // Gift notes: a new note names only the reader, the gift and its words, and a change can only change the words.
+    const cols = priv => rows('owner', 'select a.attname as name from pg_attribute a where a.attrelid = \'public.gift_notes\'::regclass and a.attnum > 0 and not a.attisdropped ' +
+      'and has_column_privilege(\'authenticated\', a.attrelid, a.attnum, ' + lit(priv) + ') order by a.attnum').map(r => r.name);
+    assert.deepEqual(cols('INSERT'), ['kid_id', 'gift_id', 'note']);
+    assert.deepEqual(cols('UPDATE'), ['note']);
+    assert.deepEqual(rows('owner', 'select 1 from pg_attribute a where a.attrelid = \'public.gift_notes\'::regclass and a.attnum > 0 and (has_column_privilege(\'anon\', a.attrelid, a.attnum, \'SELECT\') or has_column_privilege(\'anon\', a.attrelid, a.attnum, \'INSERT\'))'), []);
     // Every table has its rules switched on, and every function that runs with the owner's rights pins where it looks things up.
     assert.deepEqual(rows('owner', 'select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in (\'public\', \'bookdude\') and c.relkind = \'r\' and not c.relrowsecurity'), []);
     assert.deepEqual(rows('owner', 'select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in (\'public\', \'bookdude\') and p.prosecdef and not coalesce(p.proconfig, \'{}\') @> array[\'search_path=""\']'), []);
@@ -598,5 +606,81 @@ if (!BASE) {
     assert.equal(get('owner', 'bookdude.owner_remove_family(\'Others\')'), 'Removed.');
     assert.equal(rows('owner', 'select 1 from public.usage_events where family_id = ' + lit(P.others)).length, 0);
     assert.ok(rows('owner', 'select 1 from public.usage_events where family_id = ' + lit(P.trackers)).length > 0);
+  });
+  // Gift notes (supabase/005_gift_notes.sql). A fresh cast: the Givers (grown-ups Gus and Gwen, reader Pip) and the
+  // Neighbors (grown-up Ned, reader Nia).
+  const note = (kid, gift, words) => 'insert into public.gift_notes (kid_id, gift_id, note) values (' + [lit(kid), lit(gift), lit(words)].join(', ') + ')';
+
+  test('gift notes: only her family\'s grown-ups read them; each grown-up signs, changes and removes only their own; her devices and other families get nothing', () => {
+    P.gus = signup('gus@example.com', ownerInvite('Givers'), 'Gus').id;
+    P.gwen = signup('gwen@example.com', rpc(P.gus, 'create_invite(admin => true)').code, 'Gwen').id;
+    P.ned = signup('ned@example.com', ownerInvite('Neighbors'), 'Ned').id;
+    P.pip = rpc(P.gus, 'create_kid(\'Pip\', \'pip\', \'sparrow-11\')').kid.id;
+    P.nia = rpc(P.ned, 'create_kid(\'Nia\', \'nia\', \'heron-2222\')').kid.id;
+    P.pipPad = device(); P.niaPad = device();
+    assert.equal(rpc(P.pipPad, 'kid_sign_in(\'pip\', \'sparrow-11\')').ok, true);
+    assert.equal(rpc(P.niaPad, 'kid_sign_in(\'nia\', \'heron-2222\')').ok, true);
+    const notes = who => rows(who, 'select kid_id, gift_id, note, grownup_id from public.gift_notes order by gift_id');
+
+    // Gus writes why he gave Pip a gift. It is signed as Gus, and the spaces around the words go.
+    assert.equal(changed(P.gus, note(P.pip, 'gift0001', '  Raked the leaves without being asked  ')), 1);
+    const gus = [{ kid_id: P.pip, gift_id: 'gift0001', note: 'Raked the leaves without being asked', grownup_id: P.gus }];
+    // Both of Pip's grown-ups read it. Her iPad, the other family, its reader's device and a visitor see nothing.
+    assert.deepEqual(notes(P.gus), gus);
+    assert.deepEqual(notes(P.gwen), gus);
+    for (const who of [P.pipPad, P.ned, P.niaPad, device()]) assert.deepEqual(notes(who), []);
+    refused('anon', 'select * from public.gift_notes', /permission denied/);
+    refused('anon', note(P.pip, 'gift0009', 'x'), /permission denied/);
+
+    // Her iPad can't add a note, or change or remove one. Neither can the other family, about her or anyone.
+    refused(P.pipPad, note(P.pip, 'gift0002', 'I was the best'), /row-level security/);
+    refused(P.ned, note(P.pip, 'gift0003', 'x'), /row-level security/);
+    refused(P.niaPad, note(P.nia, 'gift0004', 'x'), /row-level security/);
+    for (const who of [P.pipPad, P.ned, P.niaPad]) {
+      assert.equal(changed(who, 'update public.gift_notes set note = \'changed\''), 0);
+      assert.equal(changed(who, 'delete from public.gift_notes'), 0);
+    }
+    // A grown-up can't sign a note as someone else, and Gwen can't change or remove Gus's.
+    refused(P.gwen, 'insert into public.gift_notes (kid_id, gift_id, note, grownup_id) values (' + [lit(P.pip), '\'gift0005\'', '\'x\'', lit(P.gus)].join(', ') + ')', /permission denied/);
+    assert.equal(changed(P.gwen, 'update public.gift_notes set note = \'mine now\''), 0);
+    assert.equal(changed(P.gwen, 'delete from public.gift_notes'), 0);
+    assert.deepEqual(notes(P.gus), gus);
+
+    // Gus changes his words, and only his words: the reader, the gift and the signature stay.
+    assert.equal(changed(P.gus, 'update public.gift_notes set note = \'Raked all the leaves\' where gift_id = \'gift0001\''), 1);
+    assert.equal(notes(P.gwen)[0].note, 'Raked all the leaves');
+    for (const col of ['kid_id = ' + lit(P.nia), 'gift_id = \'gift0099\'', 'grownup_id = ' + lit(P.gwen), 'created_at = now() - interval \'1 day\''])
+      refused(P.gus, 'update public.gift_notes set ' + col, /permission denied/);
+    const when = rows('owner', 'select created_at < updated_at as later from public.gift_notes where gift_id = \'gift0001\'')[0];
+    assert.equal(when.later, true, 'a change keeps when the note was written and stamps when it changed');
+
+    // One note a gift; a note has words, at most 500 letters; a gift id looks like the app's own.
+    refused(P.gwen, note(P.pip, 'gift0001', 'Another note'), /duplicate key/);
+    refused(P.gus, note(P.pip, 'gift0006', '   '), /check constraint/);
+    refused(P.gus, note(P.pip, 'gift0007', 'x'.repeat(501)), /check constraint/);
+    refused(P.gus, note(P.pip, 'Not An Id', 'x'), /check constraint/);
+    assert.equal(changed(P.gwen, note(P.pip, 'gift0008', 'x'.repeat(500))), 1);
+
+    // Running the script again keeps every note.
+    const r = psql(DB, ['-f', NOTES]); assert.ok(r.ok, r.err);
+    assert.equal(notes(P.gus).length, 2);
+
+    // At most 5,000 notes for one reader; another reader is not affected.
+    run('owner', 'set local session_replication_role = replica; insert into public.gift_notes (kid_id, gift_id, note) select ' + lit(P.pip) +
+      ', \'bulk\' || lpad(g::text, 6, \'0\'), \'x\' from generate_series(1, 4997) g');
+    assert.equal(changed(P.gus, note(P.pip, 'gift0010', 'The 5,000th')), 1);
+    refused(P.gus, note(P.pip, 'gift0011', 'One too many'), /too many gift notes/);
+    assert.equal(changed(P.ned, note(P.nia, 'gift0012', 'Fine')), 1);
+    run('owner', 'delete from public.gift_notes where gift_id like \'bulk%\'');
+
+    // Gus removes his own note; Gwen's stays.
+    assert.equal(changed(P.gus, 'delete from public.gift_notes where gift_id = \'gift0010\''), 1);
+    assert.deepEqual(notes(P.gus).map(n => [n.gift_id, n.grownup_id]), [['gift0001', P.gus], ['gift0008', P.gwen]]);
+    // A grown-up's removed sign-in keeps their notes, unsigned; removing a reader removes hers, and only hers.
+    run('owner', 'delete from auth.users where id = ' + lit(P.gwen));
+    assert.deepEqual(notes(P.gus).map(n => [n.gift_id, n.grownup_id]), [['gift0001', P.gus], ['gift0008', null]]);
+    run('owner', 'delete from public.kids where id = ' + lit(P.pip));
+    assert.deepEqual(notes(P.gus), []);
+    assert.equal(notes(P.ned).length, 1);
   });
 }

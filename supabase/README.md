@@ -20,6 +20,10 @@ this repo, a chat or the app.
   a grown-up calls to add them. Her device can add events about her but never read them; only her family's grown-ups
   can read them. Events are kept 18 months. Run it after `001_foundation.sql`. Until it has been run, the app keeps
   its events on the device.
+- `005_gift_notes.sql`: the grown-ups' notes on gifts. One table with one note per gift of minutes or money: why it was
+  given, for her grown-ups only. The gift itself (who it is from, how much, and a message only if a grown-up shares
+  one) is saved with her other things, which her devices download, so the note can't be. Run it after
+  `001_foundation.sql`. Until it has been run, the app keeps each note on the grown-up's phone.
 - `usage-queries.sql`: questions to ask that record in the SQL Editor, one query each and none of them changes
   anything: her searches, searches that found nothing, the first thing she starts after opening the app, time's up,
   how long grown-up jobs take, minutes per activity, her screens, and problems. The Test reader is always left out.
@@ -67,6 +71,8 @@ try-out');` removes that family and everything in it afterwards.
 - Nobody, from the website: passwords and invite codes. Only fingerprints are stored, in tables with no access at all.
 - Usage events: added by a reader's device (about her only) or a grown-up (about their own family only), read only by
   that family's grown-ups, and never changed or deleted from the website.
+- Gift notes: read only by the grown-ups of her family. A grown-up adds them only about their own readers, always
+  signed as themselves, and can change the words of or remove only their own. Her devices can't touch them.
 
 `tests/db.test.cjs` proves these on a scratch Postgres (two families, grown-ups, readers, devices and a stranger), and
 the **Checks** GitHub Action runs it on every push.
