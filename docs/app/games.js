@@ -28,6 +28,13 @@ export const GAMES = [
     levels: [['trip', 'The trip to Millcreek']] }
 ];
 
+// Games that live on their own site: a card that opens them, with their own scores and leaderboard.
+export const ELSEWHERE = [
+  { id: 'fig', title: 'FIG', href: 'https://dudebromanut.github.io/FIG/',
+    blurb: 'Fig frees a house full of flies, mice and spiders from the Gloom with love beams. Maple is what happens when smart stops working. Hold the iPad sideways.',
+    note: 'Opens on its own page, with its own family leaderboard.' }
+];
+
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
@@ -155,7 +162,9 @@ export function renderGames() {
       return '<section class="panel game-card"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
         '<p class="hint">' + (who.name ? 'Playing as ' + esc(who.name) + '. ' : '') + (got ? plural(got, 'star') + ' of ' + of + ' so far.' : 'No stars yet. ' + plural(g.levels.length, 'level') + ' to play.') + '</p></div>' +
         '<div class="row-actions"><a class="btn primary" href="' + esc(g.href) + '">Play</a></div></section>';
-    }).join('') + '</div>' + boardHtml(who) +
+    }).join('') + ELSEWHERE.map(g => '<section class="panel game-card game-elsewhere"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
+        '<p class="hint">' + esc(g.note) + '</p></div>' +
+        '<div class="row-actions"><a class="btn primary" href="' + esc(g.href) + '" rel="noopener">Play</a></div></section>').join('') + '</div>' + boardHtml(who) +
     '<p class="hint game-note">' + (who.kind === 'device' ? 'Scores are kept on this device. Sign in under Settings to keep scores in the family account and play against your family.'
       : esc(who.name) + '’s scores are saved to the family account, so they are on every device ' + esc(who.name) + ' plays on.') + '</p>';
   if (who.kind !== 'device' && boardFor !== who.key) loadBoard(who).then(() => { if (state.tab === 'games') renderGames(); });
