@@ -36,8 +36,6 @@ b{color:var(--acc);font-weight:400}
 .epi{margin-top:12px;color:var(--dim)}
 .over{color:var(--bad)}.ok{color:var(--acc)}
 .hp-good{background:var(--grass)}.hp-mid{background:var(--acc)}.hp-bad{background:var(--bad)}
-.home{display:inline-block;color:var(--dim);text-decoration:none;font-size:20px;min-height:44px;line-height:44px}
-.home:hover,.home:focus-visible{color:var(--acc)}
 .scene-wrap{position:relative}
 #huntBtns{position:absolute;inset:auto 10px 10px 10px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
 #huntBtns[hidden]{display:none}

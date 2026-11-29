@@ -19,6 +19,9 @@
     --greenD: #1F7A40;
     --gold: #E8C04A;
     --sky: #9FD3F0;
+    --panel: #FFFFFF;
+    --tanD: #B37739;
+    --starOff: #A48A60;
     --display: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
     --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
@@ -30,6 +33,8 @@
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   #c { position: fixed; inset: 0; display: block; touch-action: none; }
+  /* For screen readers: how the level stands (the canvas can't say). */
+  .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* in-game bar */
   .hud {
@@ -37,6 +42,8 @@
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 0;
     display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
     pointer-events: none;
+    /* The bar over the game keeps its daytime colors at night too: the game world is a sunny day. */
+    --ink: #2A2421; --card: #FFF8EC; color: var(--ink); color-scheme: light;
   }
   .hud > * { pointer-events: auto; }
   .hud-mid { text-align: center; pointer-events: none; }
@@ -48,7 +55,7 @@
     border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .icon-btn {
-    min-width: 40px; height: 40px; padding: 0 10px; border-radius: 20px;
+    min-width: 44px; height: 44px; padding: 0 10px; border-radius: 22px;
     border: 2px solid var(--ink); background: var(--card); color: var(--ink);
     font: 800 12px var(--body); letter-spacing: .04em; cursor: pointer;
     box-shadow: 0 3px 0 var(--ink);
@@ -73,40 +80,40 @@
   .kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
   h1, h2 { font-family: var(--display); font-weight: 800; margin: 0; line-height: .95; text-wrap: balance; }
   h1 { font-size: clamp(40px, 12vw, 56px); color: var(--ink); }
-  h1 em { font-style: normal; color: var(--tan); }
+  h1 em { font-style: normal; color: var(--tanD); }
   h2 { font-size: 32px; }
   #hero { width: 100%; height: 170px; display: block; border-radius: 16px; border: 2px solid var(--ink); background: #BFE3F5; }
   .field { display: grid; gap: 6px; }
   .field label { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
   .field input {
-    font: 700 16px var(--body); color: var(--ink); background: #fff;
+    font: 700 16px var(--body); color: var(--ink); background: var(--panel);
     border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; box-sizing: border-box;
     -webkit-user-select: text; user-select: text;
   }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font: 800 13px var(--body); padding: 6px 12px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  .chip { display: inline-flex; align-items: center; min-height: 44px; font: 800 13px var(--body); padding: 6px 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--ink); color: var(--card); }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
-  .seg button { font: 800 13px var(--body); padding: 8px 14px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+  .seg button { min-height: 44px; font: 800 13px var(--body); padding: 8px 14px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
 
   .levels { display: grid; gap: 10px; }
   .lvl {
     display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
     text-align: left; width: 100%;
-    background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 10px 12px;
+    background: var(--panel); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 12px;
     box-shadow: 0 3px 0 var(--ink); cursor: pointer; color: var(--ink); font-family: var(--body);
   }
   .lvl:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
   .lvl .num {
     width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--tan); color: #fff; font: 800 22px var(--display); border: 2px solid var(--ink);
+    background: #B37739; color: #fff; font: 800 22px var(--display); border: 2px solid var(--ink);
   }
   .lvl .nm { font: 800 19px/1.1 var(--display); }
   .lvl .pl { font-size: 12px; font-weight: 700; color: var(--soft); }
   .lvl .top { font-size: 12px; font-weight: 700; color: var(--greenD); }
-  .stars { font-size: 20px; letter-spacing: 1px; color: #D8CDBB; white-space: nowrap; }
+  .stars { font-size: 20px; letter-spacing: 1px; color: var(--starOff); white-space: nowrap; }
   .stars b { color: var(--gold); font-weight: 400; text-shadow: 0 1px 0 #A8801C; }
   .how { margin: 0; font-size: 15px; line-height: 1.5; max-width: 60ch; }
   .play {
@@ -115,14 +122,23 @@
     padding: 9px 22px; cursor: pointer; box-shadow: 0 5px 0 var(--ink);
   }
   .play:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-  .ghost { font: 800 14px var(--body); background: transparent; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
-  .bigstars { font-size: 46px; letter-spacing: 6px; color: #D8CDBB; line-height: 1; }
+  .ghost { min-height: 44px; font: 800 14px var(--body); background: transparent; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+  .bigstars { font-size: 46px; letter-spacing: 6px; color: var(--starOff); line-height: 1; }
   .bigstars b { color: var(--gold); font-weight: 400; text-shadow: 0 2px 0 #A8801C; }
   .stat { font-size: 15px; font-weight: 700; line-height: 1.5; margin: 0; }
   .fam { font-size: 13px; color: var(--soft); margin: 0; }
   .foot { font-size: 12px; color: var(--soft); margin: 0; }
-  .banner-new { align-self: flex-start; background: var(--gold); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 13px; }
+  .banner-new { align-self: flex-start; background: var(--gold); color: #2A2421; border: 2px solid var(--ink); border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 13px; }
 
-/* Inside Book Dude: the way back, and the player's name when the reader is signed in. */
-.home-link { display: inline-block; margin: 2px 0 10px; font: 700 14px var(--body); color: var(--greenD); text-decoration: none; }
+/* Inside Book Dude: the way back (the shared bar, games/back-bar.css, on top of the menu), and the player's name when
+   the reader is signed in. */
+#menu { flex-direction: column; justify-content: flex-start; align-items: center; padding-top: 0; }
+#menu > .bd-bar { align-self: stretch; padding-left: 0; padding-right: 0; }
 .player-fixed { font: 800 18px var(--display); color: var(--ink); margin: 0 0 4px; }
+
+/* At night: the menus and cards go dark, and the sunny game world dims a little. */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ink: #F4EDE3; --soft: #CDBFAE; --card: #231E1A; --panel: #2E2722; --line: #463B31; --tanD: #E2B077; --greenD: #7BD08F; --starOff: #A8997F; }
+  #c, #hero { filter: brightness(.86); }
+  .overlay.dim { background: rgba(0, 0, 0, .45); }
+}

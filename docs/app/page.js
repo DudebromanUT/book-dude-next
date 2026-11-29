@@ -37,7 +37,7 @@ export function celebrate() {
 }
 
 export function sheetBar(title) {
-  return '<div class="sheet-bar"><span class="grab" aria-hidden="true"></span><p class="visually-hidden" id="sheet-title">' + esc(title) + '</p>' +
+  return '<div class="sheet-bar"><p class="visually-hidden" id="sheet-title">' + esc(title) + '</p>' +
     '<span></span><button type="button" class="icon-btn" data-act="close-sheet" aria-label="Close">' + icon('x') + '</button></div>';
 }
 
@@ -47,7 +47,7 @@ export function closeSheet() {
 
 // A small box over the page: a title, a close button, and whatever goes inside.
 export function showBox(title, bodyHtml) {
-  confirmBox.innerHTML = '<div class="sheet-bar"><span class="grab" aria-hidden="true"></span><h2 id="confirm-title">' + esc(title) + '</h2>' +
+  confirmBox.innerHTML = '<div class="sheet-bar"><h2 id="confirm-title">' + esc(title) + '</h2>' +
     '<button type="button" class="icon-btn" data-act="close-confirm" aria-label="Close">' + icon('x') + '</button></div>' +
     '<div class="confirm-body">' + bodyHtml + '</div>';
   confirmBox.onOk = null;

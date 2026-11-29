@@ -1,7 +1,7 @@
 /* Fig-o-Clock: the screen-time countdown the texts link to. The sky goes from morning to night as time runs out. */
 :root {
   --sky-top: #FFE6A3; --sky-bottom: #FFF6DE; --ink: #2A1F17; --muted: #6E5E50; --card: rgba(255, 255, 255, .72);
-  --bar: #E0A030; color-scheme: light;
+  --bar: #E0A030; color-scheme: light dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -11,7 +11,7 @@ body {
   transition: background 2s;
 }
 body.night { --ink: #F3EEE6; --muted: #C9C2D6; --card: rgba(20, 24, 48, .55); }
-.wrap { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px 32px; text-align: center; }
+.wrap { max-width: 520px; margin: 0 auto; padding: 0 16px 32px; text-align: center; }
 .kicker { margin: 0; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 h1 { margin: 2px 0 6px; font-size: 2rem; }
 .stage { width: min(78vw, 340px); margin: 0 auto; }
@@ -33,8 +33,6 @@ h1 { margin: 2px 0 6px; font-size: 2rem; }
 body.night .ctl { background: #FFF6DE; color: #2A1F17; }
 body.night .ctl.resume { background: #6FCB8B; color: #12261A; }
 .ctl-msg { margin: 8px 0 0; min-height: 1.2em; font-weight: 600; }
-.foot { margin: 22px 0 0; font-size: .9rem; }
-.foot a { color: inherit; }
 
 /* Fig's moving parts */
 #fig .zzz text { font: 800 22px -apple-system, sans-serif; fill: #FFFFFF; opacity: 0; }

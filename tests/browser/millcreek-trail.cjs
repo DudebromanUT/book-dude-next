@@ -279,7 +279,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.ok(saved[0].Dadam.trip.score > 0);
     assert.equal(saved[1][0].n, 'Dadam');
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'trail-finish.png') });
-    await Promise.all([p.waitForNavigation(), p.click('a.home')]);
+    await Promise.all([p.waitForNavigation(), p.click('.bd-bar a.bd-back')]);
     await p.waitForSelector('.game-card');
     assert.match(await p.$$eval('.game-card', els => els.find(e => /Millcreek Trail/.test(e.textContent)).textContent.replace(/\s+/g, ' ')), /3 stars of 3/);
 

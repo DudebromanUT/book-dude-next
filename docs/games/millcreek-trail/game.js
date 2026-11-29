@@ -573,6 +573,7 @@ function drawValley(){
     if(who('blanket')){rect(112,116,8,10,'#6a72c8');rect(113,118,2,2,'#fff');rect(117,118,2,2,'#fff')}}
   g.font='13px VT323, monospace';g.textAlign='left';const t='SALT LAKE VALLEY';const w=g.measureText(t).width+12;g.fillStyle='rgba(26,18,12,.7)';g.fillRect(6,HH-20,w,15);g.fillStyle='#f0a030';g.fillText(t,12,HH-9);
 }
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(S&&S.going)off+=dt*40;if(mode==='hunt')drawHunt(dt);else if(mode==='tomb')drawTomb();else if(mode==='sight'&&S&&S.sightNow)drawSight(S.sightNow);else if(mode==='photo'&&S&&S.photoNow)drawPhoto(S.photoNow);else if(mode==='end'&&S&&S.over)drawValley();else drawTrail();requestAnimationFrame(frame)}
+const LESS_MOTION=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(S&&S.going&&!(LESS_MOTION&&LESS_MOTION.matches))off+=dt*40;if(mode==='hunt')drawHunt(dt);else if(mode==='tomb')drawTomb();else if(mode==='sight'&&S&&S.sightNow)drawSight(S.sightNow);else if(mode==='photo'&&S&&S.photoNow)drawPhoto(S.photoNow);else if(mode==='end'&&S&&S.over)drawValley();else drawTrail();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 setup();

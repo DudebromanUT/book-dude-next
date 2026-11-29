@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#9FD3F0">
 <title>Maple's Big Day</title>
 <link rel="icon" href="../../icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="../back-bar.css">
 <link rel="stylesheet" href="game.css">
 <script src="../arcade.js" defer></script>
 <script src="game.js" defer></script>
@@ -18,6 +19,7 @@
 
 
 <canvas id="c" aria-label="Maple's Big Day game area"></canvas>
+<p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
 
 <div class="hud" id="hud" hidden>
   <button class="icon-btn" id="exitBtn" aria-label="Back to levels">&#x2715;</button>
@@ -26,8 +28,8 @@
 </div>
 
 <div class="overlay dim" id="menu">
+  <nav class="bd-bar" aria-label="Book Dude"><a class="bd-back" href="../../#games" aria-label="Back to Book Dude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Book Dude</a></nav>
   <div class="card">
-    <a class="home-link" id="homeLink" href="../../#games">&larr; Book Dude</a>
     <div class="kicker" id="mKicker">Millcreek, Utah</div>
     <h1 id="mTitle">Maple's <em>Big Day</em></h1>
     <canvas id="hero" aria-label="Maple leaping across the grass"></canvas>

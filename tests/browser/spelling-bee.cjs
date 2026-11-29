@@ -87,7 +87,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(home, /Spelling points so far: 14\. 10 more gems on One Bee for 1 more point\./);
     assert.match(home, /School spelling bee: January 10\. 45 days to go!/);
     assert.match(home, /One Bee\s*140 of 150 gems/);
-    assert.equal(await p.getAttribute('#back', 'href'), '../../#games');
+    assert.equal(await p.getAttribute('.bd-bar a.bd-back', 'href'), '../../#games', 'the shared way back, top left');
     assert.equal(await p.isVisible('#askBJ'), false);
 
     // A practice round, typing: the ten words without gems come up.
@@ -162,7 +162,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     else await p.click('#home2');
 
     // Back in Book Dude: the gems are hers, and the points count.
-    await Promise.all([p.waitForNavigation(), p.click('#back')]);
+    await Promise.all([p.waitForNavigation(), p.click('.bd-bar a.bd-back')]);
     await p.waitForSelector('.game-card');
     await p.waitForFunction(() => /Spelling BB: /.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
     const after = await p.evaluate(async () => (await import('/book-dude-next/app/money.js')).rewardPoints());
