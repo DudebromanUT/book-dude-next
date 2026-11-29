@@ -28,7 +28,7 @@ export const state = {
   limit: PAGE,
   records: {},
   custom: {},
-  settings: { goals: {}, readerName: '', accent: 'leather', lastExportAt: '', storySeen: false, reward: C.reward({}), pets: true, schoolLink: '', schoolSeen: [], dudeChat: true, reportAt: '', thinkReplies: {}, arcade: {}, spelling: C.spelling({}), timer: null, alerts: null },
+  settings: { goals: {}, readerName: '', accent: 'emerald', lastExportAt: '', storySeen: false, reward: C.reward({}), pets: true, schoolLink: '', schoolSeen: [], dudeChat: true, reportAt: '', thinkReplies: {}, arcade: {}, spelling: C.spelling({}), timer: null, alerts: null },
   dudeLine: null,
   dudePs: '',
   offline: 'checking',

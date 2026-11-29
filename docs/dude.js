@@ -190,7 +190,7 @@ window.BOOK_DUDE = {
         "High overhead, a red tailed hawk circled once and let out a magnificent screech. That was Reddy. If you have ever heard an eagle scream in a movie, you were actually hearing a red tailed hawk, because real bald eagles sound a lot like squeaky toys. (True. Look it up.) Reddy does all of the Reading Room’s dramatic sound effects and is very proud of it.",
         "Bobby Joe led them down a **labyrinthine** street to a tall, crooked, creaky house with one light on at the very top. A man in a bathrobe leaned out the window, sunglasses on top of his head, a carton of milk in one hand. He sniffed the air and raised an eyebrow.",
         "“Ah,” he said. “Taco night? Excellent. The new staff.”",
-        "The Dude says what Maddy made that night was technically a **tesseract**, like the ones in A Wrinkle in Time, only with beans. So the copy {dog} became Head of Fetching, and the copy {cat} became Head of Naps. The Dude believes the two {cat}s share one nap across both universes, which is why both of them are always asleep.",
+        "The Dude says what Maddy made that night was technically a **tesseract**, like the ones in A Wrinkle in Time, only with beans. So the copy {dog} became the Gamemaster, and the copy {cat} became Head of Naps. The Dude believes the two {cat}s share one nap across both universes, which is why both of them are always asleep.",
         "Maddy, for the record, still says it was the cat."
       ]
     },
@@ -281,28 +281,28 @@ window.BOOK_DUDE = {
       "crew": [
         {
           "img": "img/dog.jpg",
-          "name": "{dog}, Head of Fetching",
-          "text": "Welsh terrier, Reading Room edition. Type what you are looking for in the search box and off {dog} goes. Sometimes {dog} brings back a sock. {dog} has 212 socks. Nobody knows whose."
+          "name": "{dog}, Gamemaster",
+          "text": "Welsh terrier, Reading Room edition. {dog} runs the Games tab and has played every game in it more times than anybody. Sometimes {dog} brings back a sock. {dog} has 212 socks. Nobody knows whose."
         },
         {
           "img": "img/cat.jpg",
           "name": "{cat}, Head of Naps",
-          "text": "Tabby cat, also the Reading Room edition. {cat} only sleeps on very good books, so when you cannot decide what to read, tap Ask {cat}."
+          "text": "Tabby cat, also the Reading Room edition. {cat} runs the screen-time clock and the breaks, and only sleeps on very good books, so when you cannot decide what to read, tap Ask {cat}."
         },
         {
           "art": "bobby",
-          "name": "Bobby Joe, Head of Spelling",
-          "text": "Secretary bird. Stomps typos on sight."
+          "name": "Bobby Joe, Head of Points",
+          "text": "Secretary bird, so of course Bobby Joe keeps the books: every point, the jar and the ledger. Stomps on bad math on sight."
         },
         {
           "art": "hawk",
           "name": "Reddy, Head of Lookout",
-          "text": "Red tailed hawk. Can spot a lost book from high above the rooftops. Provides dramatic screeches on request, and occasionally when nobody requested them."
+          "text": "Red tailed hawk. Type what you are looking for in the search box and Reddy spots it from high above the rooftops, new books first. Provides dramatic screeches on request, and occasionally when nobody requested them."
         },
         {
           "img": "img/bb.webp",
-          "name": "BB, Head of Coziness",
-          "text": "Birdie Blanky, a sentient blanket. Please do not put BB in the washing machine."
+          "name": "BB, Head of Spelling",
+          "text": "Birdie Blanky, a sentient blanket, and the boss of Spelling BB. Please do not put BB in the washing machine."
         },
         {
           "art": "gerald",
@@ -362,7 +362,7 @@ window.BOOK_DUDE = {
         "sesquipedalian"
       ],
       "more": [
-        "Most of the books the Dude mentions in this story are waiting on the Reading Room shelves. Type one into the search box and see if {dog} can fetch it."
+        "Most of the books the Dude mentions in this story are waiting on the Reading Room shelves. Type one into the search box and see if Reddy can spot it."
       ]
     },
     {

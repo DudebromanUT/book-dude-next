@@ -49,8 +49,11 @@ const offlineVersion = p => p.evaluate(async () => (await caches.keys()).filter(
     await p.click('.story .btn[data-act="close-sheet"]');
     await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1500);
 
-    // The version, in small print at the top.
-    assert.equal(await p.textContent('#app-version'), 'App version ' + VERSION);
+    // The version, under Settings → This device (no longer in small print on every screen).
+    assert.equal(await p.$('#app-version'), null);
+    await p.click('.tab[data-tab="more"]');
+    await p.waitForFunction(v => [...document.querySelectorAll('.status-list b')].some(b => b.textContent === 'App version ' + v), VERSION);
+    await p.click('.tab[data-tab="explore"]');
     assert.match(VERSION, /^(0[1-9]|1[0-2])\.\d{2}(\.\d{2})?$/);
     const first = await offlineVersion(p);
 
@@ -77,7 +80,7 @@ const offlineVersion = p => p.evaluate(async () => (await caches.keys()).filter(
     await sleep(1000);
     assert.equal(await offlineVersion(p), first + '-b');
     assert.deepStrictEqual(errors, []);
-    console.log('App version ' + VERSION + ' shows; a ready update switches over when the app opens, and waits for the banner later.');
+    console.log('App version ' + VERSION + ' shows in Settings; a ready update switches over when the app opens, and waits for the banner later.');
   } finally {
     await browser.close();
     server.close();

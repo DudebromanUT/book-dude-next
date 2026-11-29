@@ -105,7 +105,7 @@ export function paintTimer() {
   const grown = isGrownup();
   const key = [st, t.id, t.minutes, t.start, lv, grown, grown ? Math.min(15, bank()) : 0].join('|');
   if (key !== built) {
-    box.className = 'banner timer ' + st + (lv ? ' warn' : '') + (grown && st !== 'up' ? ' grown' : '');
+    box.className = 'banner timer ' + st + (lv ? ' warn' : '');
     box.innerHTML = stripHtml(t, st, now);
     box.hidden = false;
     built = key;

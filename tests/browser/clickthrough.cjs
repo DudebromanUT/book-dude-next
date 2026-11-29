@@ -346,7 +346,7 @@ async function clickThrough(BASE) {
   // ---- More: her name and color, the pets, book money, backups.
   await click('.tab[data-tab="more"]', 400);
   // Covers save in the background at their own pace (tests/covers.test.cjs covers that), so that line is left out.
-  note('more', (await text('#main')).replace(/ (?:Saving book covers…|Book covers saved).*?(?= Running in the browser| Installed)/, ''));
+  note('more', (await text('#main')).replace(/ (?:Saving book covers…|Book covers saved).*?(?= Running in the browser| Installed)/, '').replace(/App version [\d.]+/, 'App version (this release)'));
   await openSheet('[data-act="guide"]');
   note('guide', await sheet());
   await click('#sheet .row-actions [data-act="close-sheet"]', 300);
