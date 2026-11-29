@@ -455,14 +455,18 @@
    * The screen-time clock, one for the family: a grown-up cashing in minutes starts it, and every signed-in device shows
    * the same countdown. { id, minutes (all the minutes cashed in for this run of the clock), start (when it last
    * started counting, ms, or 0 while paused), used (ms counted before that), stopped (a grown-up ended it early),
-   * at (when it was last changed) }. null when there is no clock, or what was saved isn't one.
+   * at (when it was last changed) }, plus gift (how many of the minutes were a grown-up's gift, not from her bank)
+   * when there are any. null when there is no clock, or what was saved isn't one.
    */
   const MINUTE = 60000;
   function timer(o) {
     if (!isPlain(o) || typeof o.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(o.id)) return null;
     const minutes = Number(o.minutes), start = Number(o.start) || 0, used = Number(o.used) || 0;
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || start < 0 || !(used >= 0) || used > minutes * MINUTE) return null;
-    return { id: o.id, minutes, start, used, stopped: o.stopped === true, at: typeof o.at === 'string' ? o.at : '' };
+    const out = { id: o.id, minutes, start, used, stopped: o.stopped === true, at: typeof o.at === 'string' ? o.at : '' };
+    // A clock with no gift minutes is saved exactly as before gifts existed.
+    if (Number.isInteger(o.gift) && o.gift > 0) out.gift = Math.min(o.gift, minutes);
+    return out;
   }
   /** Milliseconds left on the clock at `now`. */
   function timerLeft(o, now) {
@@ -488,28 +492,96 @@
     return t && t.start && !t.stopped ? t.start + t.minutes * MINUTE - t.used : 0;
   }
   /**
-   * The clock after a grown-up does something at `now`: 'cash' (add `minutes`, starting a new clock when none is
-   * going), 'pause', 'resume' or 'stop'. `id` names a new clock. For 'stop', `back` is the whole minutes not used,
-   * which go back to her bank.
+   * The clock after a grown-up does something at `now`: 'cash' (add `minutes` from her bank, starting a new clock when
+   * none is going), 'gift' (the same, but the minutes are a gift and don't come from her bank), 'pause', 'resume' or
+   * 'stop'. `id` names a new clock. For 'stop', `back` is the whole minutes of her own not used, which go back to her
+   * bank, and `giftLeft` the whole gift minutes not used, which end with the clock: gift minutes count down first, so
+   * a gift never costs her own.
    */
   function timerDo(o, what, now, minutes, id) {
     const t = timer(o), at = new Date(now).toISOString(), st = timerState(t, now, 0);
     const going = st === 'running' || st === 'paused';
-    if (what === 'cash') {
+    if (what === 'cash' || what === 'gift') {
       const n = Math.floor(Number(minutes));
       if (!(n >= 1)) return { timer: t, back: 0 };
-      if (!going) return { timer: timer({ id, minutes: Math.min(1440, n), start: now, used: 0, at }), back: 0 };
-      return { timer: Object.assign({}, t, { minutes: Math.min(1440, t.minutes + n), at }), back: 0 };
+      const total = Math.min(1440, (going ? t.minutes : 0) + n);
+      if (what === 'gift') {
+        const gift = (going ? t.gift || 0 : 0) + total - (going ? t.minutes : 0);
+        return { timer: timer(going ? Object.assign({}, t, { minutes: total, gift, at }) : { id, minutes: total, gift, start: now, used: 0, at }), back: 0 };
+      }
+      if (!going) return { timer: timer({ id, minutes: total, start: now, used: 0, at }), back: 0 };
+      return { timer: Object.assign({}, t, { minutes: total, at }), back: 0 };
     }
     if (!going) return { timer: t, back: 0 };
     const used = t.minutes * MINUTE - timerLeft(t, now);
     if (what === 'pause' && st === 'running') return { timer: Object.assign({}, t, { start: 0, used, at }), back: 0 };
     if (what === 'resume' && st === 'paused') return { timer: Object.assign({}, t, { start: now, at }), back: 0 };
     if (what === 'stop') {
-      const back = Math.floor(timerLeft(t, now) / MINUTE);
-      return { timer: Object.assign({}, t, { start: 0, used, stopped: true, at }), back };
+      const left = Math.floor(timerLeft(t, now) / MINUTE), back = Math.max(0, Math.min(left, t.minutes - (t.gift || 0)));
+      return { timer: Object.assign({}, t, { start: 0, used, stopped: true, at }), back, giftLeft: left - back };
     }
     return { timer: t, back: 0 };
+  }
+
+  /**
+   * A gift from a grown-up, for being good: minutes of screen time (they go on the clock right away, apart from her
+   * bank) or money, or both. { id, at (when it was given), from (who she sees it is from, like "Dad"), minutes,
+   * dollars }, plus by (the grown-up's sign-in) when known, say (a message for her, only when a grown-up shares one)
+   * and undone (when a grown-up took it back: it then counts for nothing and she no longer sees it). Why a grown-up gave
+   * it is never here: that note is for grown-ups only and stays in the family account (supabase/005_gift_notes.sql).
+   * null when it isn't a gift.
+   */
+  const GIFT_MAX = 500;
+  const GIFT_ID = /^[a-z0-9]{4,24}$/, SIGN_IN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const iso = v => (stamp(v) ? new Date(Date.parse(stamp(v))).toISOString() : '');
+  const oneLine = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  function gift(o) {
+    if (!isPlain(o) || typeof o.id !== 'string' || !GIFT_ID.test(o.id)) return null;
+    const at = iso(o.at), from = oneLine(o.from, 40);
+    const minutes = Number.isInteger(o.minutes) && o.minutes >= 1 && o.minutes <= 1440 ? o.minutes : 0;
+    const d = amount(o.dollars, 1000), dollars = typeof d === 'number' && d > 0 ? round(d) : 0;
+    if (!at || !from || !(minutes || dollars)) return null;
+    const out = { id: o.id, at, from, minutes, dollars };
+    if (typeof o.by === 'string' && SIGN_IN.test(o.by)) out.by = o.by;
+    const say = oneLine(o.say, 140), undone = iso(o.undone);
+    if (say) out.say = say;
+    if (undone) out.undone = undone;
+    return out;
+  }
+  const newestFirst = (x, y) => y.at.localeCompare(x.at) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+  /** Her gifts, checked: newest first, each id once (the first copy), at most GIFT_MAX. */
+  function gifts(list) {
+    const out = new Map();
+    for (const o of Array.isArray(list) ? list.slice(0, GIFT_MAX * 2) : []) {
+      const g = gift(o);
+      if (g && !out.has(g.id)) out.set(g.id, g);
+    }
+    return Array.from(out.values()).sort(newestFirst).slice(0, GIFT_MAX);
+  }
+  /**
+   * Two copies of her gifts put together (this device's and the account's), so a gift given on one grown-up's phone
+   * and another given on the other's at the same moment both stay. Taking a gift back is final: a copy that says so
+   * wins, the earliest one if both do. The same either way round.
+   */
+  function giftMerge(a, b) {
+    const out = new Map();
+    for (const g of gifts(a).concat(gifts(b))) {
+      const had = out.get(g.id);
+      const better = !had || (g.undone && !had.undone) || (g.undone && had.undone && g.undone < had.undone) ||
+        (!g.undone === !had.undone && g.undone === had.undone && JSON.stringify(g) > JSON.stringify(had));
+      if (better) out.set(g.id, g);
+    }
+    return Array.from(out.values()).sort(newestFirst).slice(0, GIFT_MAX);
+  }
+  /** The minutes and dollars given as gifts at or after `since` and before `until` (ms, either left out), and how many gifts, not counting any taken back. */
+  function giftTotals(list, since, until) {
+    let minutes = 0, dollars = 0, count = 0;
+    for (const g of gifts(list)) {
+      const t = Date.parse(g.at);
+      if (g.undone || (since && t < since) || (until && t >= until)) continue;
+      minutes += g.minutes; dollars += g.dollars; count++;
+    }
+    return { minutes, dollars: round(dollars), count };
   }
   /**
    * Where the screen-time alerts go: two private ntfy.sh topics, `grown` (the grown-ups' phones) and `kid` (her iPad),
@@ -921,7 +993,7 @@
   // The settings that travel with a reader between her devices, the school quiz link among them (so a grown-up
   // pastes it once, not on every device; it is as private as her password). The others belong to one device: when a
   // backup was last saved, when the weekly numbers were last sent, and how far this device has read the account.
-  const SYNCED_SETTINGS = ['goals', 'readerName', 'accent', 'storySeen', 'pets', 'reward', 'schoolSeen', 'schoolLink', 'dudeChat', 'thinkReplies', 'arcade', 'payoutTold', 'arTrack', 'piano', 'spelling', 'timer', 'alerts'];
+  const SYNCED_SETTINGS = ['goals', 'readerName', 'accent', 'storySeen', 'pets', 'reward', 'schoolSeen', 'schoolLink', 'dudeChat', 'thinkReplies', 'arcade', 'payoutTold', 'arTrack', 'piano', 'spelling', 'timer', 'alerts', 'gifts'];
 
   /**
    * One saved thing as the account stores it. `kind` is 'record' (a book's journal entry), 'book' (a book she added)
@@ -995,7 +1067,7 @@
   }
 
   return {
-    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
+    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
     schoolQuizzes, findBook, readNextCandidates
