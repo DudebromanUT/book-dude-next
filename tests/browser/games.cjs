@@ -66,7 +66,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     step('tab ok');
     // FIG lives on its own site: its card opens it there.
     assert.deepEqual(await p.$$eval('.game-elsewhere', c => c.map(e => [e.querySelector('h2').textContent, e.querySelector('a.btn').getAttribute('href')])),
-      [['FIG: The Welsh Terrier of Doom', 'https://dudebromanut.github.io/FIG/']]);
+      [['FIG', 'https://dudebromanut.github.io/FIG/']]);
     // The game's own page.
     await Promise.all([p.waitForNavigation(), p.click('.game-card a.btn')]);
     await p.waitForSelector('#levels .lvl');

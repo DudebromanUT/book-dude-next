@@ -30,7 +30,7 @@ export const GAMES = [
 
 // Games that live on their own site: a card that opens them, with their own scores and leaderboard.
 export const ELSEWHERE = [
-  { id: 'fig', title: 'FIG: The Welsh Terrier of Doom', href: 'https://dudebromanut.github.io/FIG/',
+  { id: 'fig', title: 'FIG', href: 'https://dudebromanut.github.io/FIG/',
     blurb: 'Fig frees a house full of flies, mice and spiders from the Gloom with love beams. Maple is what happens when smart stops working. Hold the iPad sideways.',
     note: 'Opens on its own page, with its own family leaderboard.' }
 ];
