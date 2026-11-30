@@ -1182,3 +1182,29 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .check-table tr.head th, .check-table tr.head td { color: var(--ink); border-bottom-width: 2px; }
 .check-recent { margin: 6px 0 12px; padding-left: 18px; font-size: .9rem; }
 .check-recent li { margin-bottom: 4px; }
+
+/* Today, the first screen on a grown-up's phone (today.js): a short card for each part, sized to fit one phone screen. */
+.today-head { align-items: center; margin: 0 0 12px; }
+.today-head h1 { font-size: clamp(1.75rem, 6vw, 2.1rem); }
+.today-seen { margin-top: 3px; }
+.panel.today-card { padding: 12px 14px; }
+.panel.today-card + .panel.today-card { margin-top: 10px; }
+.today-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 6px;
+  font-family: var(--sans); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.panel .today-h { font-size: .76rem; margin-bottom: 6px; }
+.today-h small { font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: right; }
+.today-bank { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.today-bank b { font-family: var(--serif); font-size: 2.1rem; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.today-bank span { color: var(--ink-2); font-weight: 600; }
+.today-clock { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-weight: 700; color: var(--accent-text); }
+.today-clock svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.today-buttons { display: flex; gap: 8px; margin-top: 12px; }
+.today-buttons .btn { flex: 1 1 0; min-height: 44px; padding: 0 8px; border-radius: 10px; }
+.today-lines { list-style: none; margin: 0; padding: 0; }
+.today-lines li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 36px; padding: 3px 0; border-top: 1px solid var(--line); }
+.today-lines li:first-child { border-top: 0; }
+.today-lines li > svg { width: 20px; height: 20px; fill: none; stroke: var(--accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.today-lines .what { min-width: 0; font-weight: 600; font-size: .93rem; line-height: 1.25; }
+.today-lines .what small { display: block; font-weight: 500; font-size: .8rem; color: var(--muted); }
+.today-lines .n { font-weight: 700; font-size: .9rem; color: var(--ink-2); white-space: nowrap; }
+.today-lines .btn { white-space: nowrap; }

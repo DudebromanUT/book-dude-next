@@ -10,7 +10,7 @@ import { C, $, esc, today, fmtNum, fmtDay } from './util.js';
 import { state, saveSetting } from './state.js';
 import { confirmBox, toast, showBox } from './page.js';
 import { asGrownup } from './grownup.js';
-import { renderProgress } from './progress.js';
+import { refreshJobs } from './tabs.js';
 
 const track = () => C.arTrack(state.settings.arTrack);
 const n = x => fmtNum(Math.round(x * 100) / 100);
@@ -77,7 +77,7 @@ async function saveMatch(form) {
   } else next.before = t.before;
   await saveSetting('arTrack', C.arTrack(next));
   confirmBox.close();
-  renderProgress();
+  refreshJobs();
   toast('AR points now match the school’s report.');
 }
 

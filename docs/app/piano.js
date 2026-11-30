@@ -7,7 +7,7 @@ import { C, esc, today, fmtNum } from './util.js';
 import { state, saveSetting } from './state.js';
 import { toast } from './page.js';
 import { asGrownup } from './grownup.js';
-import { renderProgress } from './progress.js';
+import { refreshJobs } from './tabs.js';
 
 const STEP = C.PIANO_STEP;
 const dayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -45,7 +45,7 @@ async function change(k, by) {
   const n = Math.max(0, Math.min(96, (p[k] || 0) + by));
   if (n) p[k] = n; else delete p[k];
   await saveSetting('piano', p);
-  renderProgress();
+  refreshJobs();
   const wk = C.pianoWeek(p, today());
   toast(by < 0 ? 'Took back 15 minutes of piano.' : wk.met ? 'Piano done for the week! Weekend screen time is unlocked.' : '+15 minutes of piano. ' + (wk.goal - wk.minutes) + ' to go this week.');
 }
