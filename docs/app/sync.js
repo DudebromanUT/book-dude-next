@@ -114,7 +114,7 @@ async function push() {
 async function take(rows, last, markFull) {
   const waiting = new Map((await db.outbox()).map(e => [e.key, e.at]));
   const put = { records: [], dropRecords: [], books: [], dropBooks: [], settings: {}, dropOutbox: [], rev: last, fullAt: markFull };
-  let books = false, settings = false, any = false, better = null, betterSpell = null;
+  let books = false, settings = false, any = false, better = null, betterSpell = null, betterGifts = null;
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   for (const row of rows) {
     const v = C.cloudValue(row);
@@ -133,6 +133,13 @@ async function take(rows, last, markFull) {
       const both = C.spellMerge(state.settings.spelling, v.value);
       if (!same(both, C.spelling(state.settings.spelling))) { put.settings.spelling = both; settings = any = true; }
       if (!same(both, C.spelling(v.value))) betterSpell = both;
+      continue;
+    }
+    // Gifts the same way: one given on each grown-up's phone at once both stay, and taking one back is final.
+    if (key === 'setting:gifts') {
+      const both = C.giftMerge(state.settings.gifts, v.value);
+      if (!same(both, C.gifts(state.settings.gifts))) { put.settings.gifts = both; settings = any = true; }
+      if (!same(both, C.gifts(v.value))) betterGifts = both;
       continue;
     }
     if (!C.cloudWins(row.client_at, waiting.get(key))) continue;
@@ -162,6 +169,7 @@ async function take(rows, last, markFull) {
   if (books) rebuildBooks(state.custom);
   if (better) await saveSetting('arcade', better);
   if (betterSpell) await saveSetting('spelling', betterSpell);
+  if (betterGifts) await saveSetting('gifts', betterGifts);
   return any;
 }
 

@@ -1,7 +1,7 @@
 /* Book money and screen time: the jar and the screen-time card on the Progress tab, the grown-up settings on the More
  * tab, and her school AR total. */
 
-import { C, $, esc, today, fmtNum, plural, fmtDay, DUDE, fill, dayOfYear } from './util.js';
+import { C, $, esc, today, fmtNum, plural, fmtDay, localDay, DUDE, fill, dayOfYear } from './util.js';
 import { icon } from './icons.js';
 import { BOOKS, BY_ID } from './books.js';
 import { state, saveSetting } from './state.js';
@@ -94,6 +94,14 @@ function factLine(total) {
   return fill(DUDE.facts[dayOfYear() % DUDE.facts.length], vars);
 }
 
+// Money gifts from her grown-ups in the last 60 days, in Bobby Joe's ledger (gifts.js), newest first.
+function giftsTally() {
+  const list = C.gifts(state.settings.gifts).filter(g => g.dollars && !g.undone && Date.now() - Date.parse(g.at) < 60 * 864e5);
+  if (!list.length) return '';
+  return '<p class="jar-tally jar-gifts">Gifts in the ledger: ' + list.slice(0, 3).map(g => esc(money(g.dollars) + ' from ' + g.from + ' (' + fmtDay(localDay(g.at)) + ')')).join(', ') +
+    (list.length > 3 ? ' and more' : '') + '</p>';
+}
+
 export function jarHtml(total) {
   const cfg = C.reward(state.settings.reward);
   if (!cfg.on) return '';
@@ -127,6 +135,7 @@ export function jarHtml(total) {
       '<button type="button" class="btn small" data-act="reward-given">' + (st.money ? 'Grown-up: mark as deposited' : 'Grown-up: mark one as given') + '</button></div>' : '') +
     '<div class="jar-foot">' +
       '<p class="jar-fact">' + esc(factLine(total)) + '</p>' +
+      giftsTally() +
       '<p class="jar-tally">' + fmtNum(total) + counted + (jarPoints !== total ? ' · ' + fmtNum(jarPoints) + ' in the jar' : '') + (st.money
         ? ' = ' + money(st.totalMoney) + ' · payouts earned: ' + st.earned + (cfg.paid ? ', deposited: ' + cfg.paid : '')
         : ' · rewards earned: ' + st.earned + (cfg.paid ? ', given: ' + cfg.paid : '')) + (school ? '' : homeText()) + '</p>' +

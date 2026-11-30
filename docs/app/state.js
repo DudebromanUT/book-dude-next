@@ -279,7 +279,10 @@ const TAKE = {
   // The family's screen-time clock (core.js timer): the newest change wins, like the other settings.
   timer: v => { state.settings.timer = C.timer(v); },
   // Where the screen-time alerts go (two ntfy topics), shared by the family's devices.
-  alerts: v => { state.settings.alerts = C.alerts(v); }
+  alerts: v => { state.settings.alerts = C.alerts(v); },
+  // Gifts from her grown-ups (gifts.js): a copy from the account is put together with this one, so a gift given on each
+  // grown-up's phone at once both stay (core.js giftMerge).
+  gifts: v => { state.settings.gifts = C.giftMerge(state.settings.gifts, v); }
 };
 export function takeSettings(s) {
   for (const key of Object.keys(TAKE)) if (Object.prototype.hasOwnProperty.call(s, key)) TAKE[key](s[key]);

@@ -1,7 +1,10 @@
 /* Today, on a grown-up's phone: Book Dude opens there and the tab bar swaps Settings for Today; it shows her bank and
  * the clock, what she did today (from her things in the family account and from the usage record her devices send),
  * and what's waiting; its jobs (piano, a deposit, cashing in, the AR report) work from it and redraw it, not Progress;
- * the gear opens Settings; it says so when the account can't be reached; and her own device never shows Today.
+ * gifts of minutes and money go out with who they're from and a note for the grown-ups, and a money gift can be taken
+ * back; stopping a clock with gift minutes sends only her own back to her bank; the gear opens Settings; it says so
+ * when the account can't be reached; and her own device never shows Today, but shows her gifts: who the clock's gift
+ * minutes are from, Bobby Joe telling her about each gift once, and money gifts in his ledger.
  * The family account's API is played by this test, with her things and her usage record made up below.
  *
  *   Run:  node tests/browser/today.cjs
@@ -33,6 +36,10 @@ function serve() {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (test, what, ms = 8000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (await test()) return;
+  throw new Error('Waited too long for ' + what);
+};
 const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
 // Saturday afternoon in Millcreek: cash-in is open, and her piano week is done.
@@ -72,8 +79,20 @@ const EVENTS = [
   { kind: 'tap', name: 'tab-progress', at: at('14:52'), data: { screen: 'tab:explore' } }
 ];
 
-// The family account's API, played: her things, her usage record, who is signed in, and saves that always work.
-function handle(method, url, who, net) {
+// What her iPad has besides: a gift of 30 minutes from Dad two minutes ago, on the clock now, and $5 from Mom earlier,
+// with the reason Mom chose to show her.
+const HERS = [
+  set('gifts', [{ id: 'gift0001', at: at('14:58'), from: 'Dad', minutes: 30, dollars: 0 },
+    { id: 'gift0002', at: at('14:40'), from: 'Mom', minutes: 0, dollars: 5, say: 'Helped carry the groceries' }]),
+  set('timer', { id: 'gift0001', minutes: 30, gift: 30, start: NOW.getTime() - 2 * 60000, used: 0, stopped: false, at: at('14:58') })
+].map((row, i) => Object.assign(row, { rev: ITEMS.length + i + 1 }));
+
+// The grown-ups' notes on her gifts, as the account's gift_notes table keeps them.
+const NOTES = [];
+
+// The family account's API, played: her things, her usage record, the gift notes, who is signed in, and saves that
+// always work (each saved row is kept in net.saved, to see what went up).
+function handle(method, url, who, net, body) {
   const u = new URL(url);
   if (u.pathname === '/rest/v1/rpc/me') {
     const kid = { id: KID, name: 'Maddy', username: 'maddy' };
@@ -82,9 +101,15 @@ function handle(method, url, who, net) {
   }
   if (u.pathname === '/rest/v1/items' && method === 'GET') {
     const after = Number((u.searchParams.get('rev') || 'gt.0').replace(/^gt\./, ''));
-    return ITEMS.filter(r => r.rev > after);
+    return (who === 'pad' ? ITEMS.concat(HERS) : ITEMS).filter(r => r.rev > after);
   }
-  if (u.pathname === '/rest/v1/items' || u.pathname.startsWith('/rest/v1/rpc/')) return { ok: true };
+  if (u.pathname === '/rest/v1/items' && method === 'POST') { for (const row of [].concat(JSON.parse(body || '[]'))) net.saved.push(row); return { ok: true }; }
+  if (u.pathname.startsWith('/rest/v1/rpc/')) return { ok: true };
+  if (u.pathname === '/rest/v1/gift_notes') {
+    assert.equal(who, 'dad', 'only a grown-up asks for gift notes');
+    if (method === 'GET') return NOTES.filter(n => 'eq.' + n.kid_id === u.searchParams.get('kid_id')).map(n => ({ gift_id: n.gift_id, note: n.note, grownup_id: n.grownup_id }));
+    if (method === 'POST') { const b = JSON.parse(body); NOTES.push(Object.assign({ grownup_id: DAD }, b)); return 201; }
+  }
   if (u.pathname === '/rest/v1/usage_events' && method === 'GET') {
     if (net.usage === 'down') return 500;
     assert.equal(u.searchParams.get('kid_id'), 'eq.' + KID);
@@ -107,14 +132,15 @@ function handle(method, url, who, net) {
     // A device signed in to the family account: Dad's phone, or her iPad.
     const device = async (who, opts) => {
       const ctx = await browser.newContext(Object.assign({ ...devices[who === 'dad' ? 'iPhone 13' : 'iPad (gen 7)'], timezoneId: 'America/Denver', serviceWorkers: 'block' }, opts));
-      const net = { usage: 'up', calls: [] };
+      const net = { usage: 'up', calls: [], saved: [] };
       await ctx.route(SUPA + '/**', route => {
         const req = route.request();
         const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
         if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
         net.calls.push(req.method() + ' ' + new URL(req.url()).pathname);
-        const out = handle(req.method(), req.url(), who, net);
+        const out = handle(req.method(), req.url(), who, net, req.postData());
         const status = typeof out === 'number' ? out : req.method() === 'POST' && /\/items$/.test(new URL(req.url()).pathname) ? 201 : 200;
+        if (status === 201 && typeof out === 'number') return route.fulfill({ status, headers: cors, body: '' });
         return route.fulfill({ status, headers: cors, contentType: 'application/json', body: typeof out === 'number' ? '{"message":"no"}' : JSON.stringify(out) });
       });
       const account = who === 'dad'
@@ -148,7 +174,7 @@ function handle(method, url, who, net) {
     assert.equal(await text(p, '#today-seen'), 'Sat, Nov 28 · Maddy’s iPad, last used 8 min ago');
 
     // Screen time: the same 30 minutes Progress shows, and cash-in is open.
-    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Cash-in is open 30 minutes in her bank Cash in');
+    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Cash-in is open 30 minutes in her bank Cash in Gift 30 Gift 60');
     // What she did: from her things (Hatchet finished with its quiz, four spelling words, Wonder started) and from her
     // iPad's record (COBOL, a book's page, her search, and 10 minutes in Book Dude in all). Hatchet's page isn't said twice.
     assert.equal(await cardOf(p, 'today-did'), 'WHAT SHE DID 10 min in Book Dude Finished Hatchet AR quiz: Hatchet +5 pts Spelling BB: 4 new words Started Wonder ' +
@@ -178,7 +204,7 @@ function handle(method, url, who, net) {
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"]');
     await p.click('#confirm [data-act="minutes-give"][data-min="15"]');
     await says(p, '15 minutes of screen time cashed in.');
-    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 15 min left, until 3:15 PM Cash in');
+    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 15 min left, until 3:15 PM Cash in Gift 30 Gift 60');
     assert.ok(await p.$('#screen-timer:not([hidden])'), 'the clock line shows at the top too');
 
     // The AR report opens the same box as on Progress.
@@ -199,6 +225,79 @@ function handle(method, url, who, net) {
     assert.equal(await tabs(p), 'today explore shelves progress* cobol games');
     await p.goto(BASE + '#today');
     await p.waitForSelector('.today-head');
+    assert.equal(await cardOf(p, 'today-gifts'), 'GIFTS THIS WEEK Give a gift Minutes or money, with a note for you two Give…');
+
+    /* ---- Gifts ---- */
+    // Gift 30, from the screen-time card: who it's from is asked for, then the note goes to the grown-ups' table only.
+    await p.click('.today-buttons [data-act="gift-open"][data-kind="30"]');
+    await p.waitForSelector('#confirm[open] form[data-form="gift"]');
+    assert.equal(await p.$eval('#confirm input[name="kind"]:checked', e => e.value), '30');
+    assert.equal(await p.$('#confirm input[name="from"]:checked'), null, 'the first time, nobody is picked');
+    assert.equal(await p.isVisible('#gift-dollars'), false, 'no amount for minutes');
+    await p.click('#confirm button[type="submit"]');
+    assert.equal(await text(p, '#gift-error'), 'Who is it from?');
+    await p.check('#confirm input[name="from"][value="Dad"]');
+    await p.fill('#gift-note', 'Read to Maple without being asked');
+    await p.click('#confirm button[type="submit"]');
+    await says(p, '30 minutes from Dad, on the clock now.');
+    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 45 min left, until 3:45 PM Cash in Gift 30 Gift 60',
+      'her bank stays at 15: the gift came on top');
+    assert.match(await text(p, '#timer-sub'), /until 3:45 PM · a gift from Dad/);
+    await p.waitForFunction(() => /Read to Maple/.test(document.querySelector('#today-gifts').closest('section').innerText), null, { timeout: 8000 });
+    assert.equal(await cardOf(p, 'today-gifts'), 'GIFTS THIS WEEK 30 min 30 min from Dad, today “Read to Maple without being asked” Give a gift Minutes or money, with a note for you two Give…');
+    await until(() => NOTES.length === 1, 'the note in the grown-ups’ table');
+    assert.deepEqual(NOTES.map(n => [n.kid_id, n.note, n.grownup_id]), [[KID, 'Read to Maple without being asked', DAD]]);
+    const sent = () => { const g = dad.net.saved.filter(r => r.kind === 'setting' && r.id === 'gifts').pop(); return g ? g.data.v : []; };
+    await until(() => sent().length === 1, 'the gift in her things');
+    assert.deepEqual(Object.keys(sent()[0]).sort(), ['at', 'by', 'dollars', 'from', 'id', 'minutes'], 'no note and no reason in her things');
+    assert.deepEqual([sent()[0].from, sent()[0].minutes, sent()[0].by], ['Dad', 30, DAD]);
+    const clock = dad.net.saved.filter(r => r.kind === 'setting' && r.id === 'timer').pop().data.v;
+    assert.deepEqual([clock.minutes, clock.gift], [45, 30]);
+
+    // Money, a minute later, from Give…: this phone remembers Dad, Mom gives $5, and she gets to see why.
+    await p.clock.setFixedTime(new Date(NOW.getTime() + 60000));
+    await p.click('.today-lines [data-act="gift-open"]');
+    await p.waitForSelector('#confirm[open] form[data-form="gift"]');
+    assert.equal(await p.$eval('#confirm input[name="from"]:checked', e => e.value), 'Dad', 'this phone remembers who it usually is');
+    await p.check('#confirm input[name="kind"][value="money"]');
+    assert.equal(await p.isVisible('#gift-dollars'), true);
+    await p.fill('#gift-dollars', 'lots');
+    await p.check('#confirm input[name="from"][value="Mom"]');
+    await p.click('#confirm button[type="submit"]');
+    assert.equal(await text(p, '#gift-error'), 'How much money? Up to $1,000.');
+    await p.fill('#gift-dollars', '$5');
+    await p.check('#gift-share');
+    await p.click('#confirm button[type="submit"]');
+    assert.equal(await text(p, '#gift-error'), 'Write why, to show her.');
+    await p.fill('#gift-note', 'Helped carry the groceries');
+    await shot(p, 'gift-box');
+    await p.click('#confirm button[type="submit"]');
+    await says(p, '$5 from Mom, in Bobby Joe’s ledger.');
+    await p.waitForFunction(() => /groceries/.test(document.querySelector('#today-gifts').closest('section').innerText), null, { timeout: 8000 });
+    assert.equal(await cardOf(p, 'today-gifts'), 'GIFTS THIS WEEK 30 min and $5 $5 from Mom, today “Helped carry the groceries” · she sees why Undo ' +
+      '30 min from Dad, today “Read to Maple without being asked” Give a gift Minutes or money, with a note for you two Give…');
+    await until(() => sent().length === 2, 'the money gift in her things');
+    assert.deepEqual([sent()[0].from, sent()[0].dollars, sent()[0].say], ['Mom', 5, 'Helped carry the groceries'], 'the reason she may see');
+    await shot(p, 'today-gifts');
+
+    // Mom changes her mind: the money gift is taken back, and goes from the card.
+    await p.click('[data-act="gift-undo"]');
+    await p.waitForSelector('#confirm[open]');
+    assert.match(clean(await p.$eval('#confirm', e => e.innerText)), /Take back this gift\? \$5 from Mom\. Maddy won’t see it any more/);
+    await p.click('#confirm [data-act="confirm-ok"]');
+    await says(p, 'Taken back.');
+    assert.doesNotMatch(await cardOf(p, 'today-gifts'), /\$5 from Mom/);
+    await until(() => sent().some(g => g.dollars === 5 && g.undone), 'taken back in her things');
+
+    // Stopping the clock a minute in: the gift minutes went first, so all 15 of hers go back to her bank, and the 29 gift
+    // minutes left end with it.
+    await p.click('#screen-timer [data-act="timer-stop"]');
+    await p.waitForSelector('#confirm[open]');
+    assert.match(clean(await p.$eval('#confirm', e => e.innerText)),
+      /The 15 minutes of hers not used yet go back to her bank for later\. The 29 gift minutes not used end with the clock\./);
+    await p.click('#confirm [data-act="confirm-ok"]');
+    await says(p, 'Stopped. 15 minutes went back to her bank. The 29 gift minutes not used ended with it.');
+    assert.match(await cardOf(p, 'today-screen'), /^SCREEN TIME Cash-in is open 30 minutes in her bank/);
 
     // Dark, for the pictures.
     if (process.env.SHOTS) {
@@ -224,6 +323,21 @@ function handle(method, url, who, net) {
     assert.equal(await pad.p.$('.today-head'), null);
     assert.equal(await tabs(pad.p), 'explore* shelves progress cobol games more', 'her tabs, as before');
     assert.ok(!pad.net.calls.includes('GET /rest/v1/usage_events'), 'her iPad never asks for the usage record');
+    // Her gifts: the clock's gift minutes say who they're from, and Bobby Joe tells her about each gift once, newest first.
+    await pad.p.waitForSelector('#timer-sub');
+    assert.equal(await text(pad.p, '#timer-sub'), 'until 3:28 PM · a gift from Dad');
+    const ps = async () => clean(await pad.p.$eval('.bubble .ps', e => e.innerText).catch(() => ''));
+    assert.match(await ps(), /^P\.S\. from Bobby Joe: (Dad gave you 30 minutes of screen time!|A gift from Dad: 30 minutes of screen time\.)/);
+    assert.doesNotMatch(await ps(), /says it’s for/, 'Dad shared no reason');
+    await pad.p.reload(); await pad.p.waitForSelector('.view-head');
+    assert.match(await ps(), /^P\.S\. from Bobby Joe: (Mom gave you \$5!|A gift from Mom: \$5\.).* Mom says it’s for this: “Helped carry the groceries”$/);
+    await pad.p.reload(); await pad.p.waitForSelector('.view-head');
+    assert.doesNotMatch(await ps(), /gave you|A gift from/, 'each gift is told once');
+    await pad.p.click('.tab[data-tab="progress"]');
+    await pad.p.waitForSelector('.jar-gifts');
+    assert.equal(await text(pad.p, '.jar-gifts'), 'Gifts in the ledger: $5 from Mom (Nov 28, 2026)');
+    await shot(pad.p, 'her-gifts');
+    assert.ok(!pad.net.calls.some(c => c.endsWith('/gift_notes')), 'her iPad never asks for the gift notes');
 
     assert.deepEqual(errors, []);
     console.log('Today: all checks passed.');

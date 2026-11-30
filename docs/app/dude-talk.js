@@ -11,6 +11,8 @@ import { rewardLabel, rewardPoints, screenStatus } from './money.js';
 import { hasCode } from './grownup.js';
 import { aiButtonsHtml } from './dude-ai.js';
 import { storySectionHtml } from './cobol.js';
+import { isGrownup } from './cloud.js';
+import { giftWords } from './gifts.js';
 
 // Every line the Dude can say: his one-liners plus jokes tied to books in the catalog.
 const DUDE_KEY = UI_KEY + ':dude';
@@ -75,10 +77,26 @@ function shelfJoke() {
 
 // The P.S. under the line: book money waiting, points to spend, screen time waiting (on a weekend), a quiz to enter,
 // nearly there, or the book she's reading. Whoever's job it is signs it: { text, who }, or '' for none.
+// A gift from a grown-up in the last week that this device hasn't told her about yet, now counted as told. Only on her
+// own devices: a grown-up's phone has Today for that.
+const TOLD_KEY = UI_KEY + ':gifts-told';
+function untoldGift() {
+  if (isGrownup()) return null;
+  let told;
+  try { told = JSON.parse(localStorage.getItem(TOLD_KEY)) || []; } catch (e) { told = []; }
+  if (!Array.isArray(told)) told = [];
+  const g = C.gifts(state.settings.gifts).find(x => !x.undone && Date.now() - Date.parse(x.at) < 7 * 864e5 && !told.includes(x.id));
+  if (g) try { localStorage.setItem(TOLD_KEY, JSON.stringify([g.id].concat(told).slice(0, 100))); } catch (e) { /* told again next time */ }
+  return g || null;
+}
+
 export function psLine() {
   const owner = key => CREW.find(c => c.ps && Array.isArray(c.ps[key]) && c.ps[key].length) || null;
   const has = key => !!owner(key);
   const say = (key, vars) => { const c = owner(key); return { text: fill(pick(c.ps[key]), vars), who: c.id }; };
+  // A new gift comes first, told once.
+  const gift = has('gift') ? untoldGift() : null;
+  if (gift) return say('gift', { from: gift.from, what: giftWords(gift), why: gift.say ? ' ' + gift.from + ' says it’s for this: “' + gift.say + '”' : '' });
   const cfg = C.reward(state.settings.reward);
   const total = rewardPoints();
   const spent = C.choices(total, cfg);

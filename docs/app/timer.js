@@ -52,10 +52,17 @@ const level = (st, left) => (st !== 'running' || left > WARN * 60000 ? 0 : left 
 const NUDGE = { 5: 'find a good stopping place', 1: 'save and wrap up' };
 const barWidth = (t, now) => (t.minutes ? Math.max(0, Math.min(100, Math.round(1000 * C.timerLeft(t, now) / (t.minutes * 60000)) / 10)) : 0);
 
+// Who the clock's gift minutes are from: the newest gift of minutes in the last day that wasn't taken back.
+function giftFrom(t) {
+  if (!t || !t.gift) return '';
+  const g = C.gifts(state.settings.gifts).find(x => x.minutes && !x.undone && Date.now() - Date.parse(x.at) < 864e5);
+  return g ? 'a gift from ' + g.from : 'a gift';
+}
+
 function words(t, st, now) {
-  const left = C.timerLeft(t, now), lv = level(st, left);
-  if (st === 'paused') return ['Paused', minsLeft(left) + ' min left'];
-  return [minsLeft(left) + ' min left', lv ? NUDGE[lv] : 'until ' + timeText(C.timerEnds(t))];
+  const left = C.timerLeft(t, now), lv = level(st, left), gift = giftFrom(t);
+  if (st === 'paused') return ['Paused', minsLeft(left) + ' min left' + (gift ? ' · ' + gift : '')];
+  return [minsLeft(left) + ' min left', lv ? NUDGE[lv] : 'until ' + timeText(C.timerEnds(t)) + (gift ? ' · ' + gift : '')];
 }
 
 const iconBtn = (act, label, inner, cls) => '<button type="button" class="icon-btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" aria-label="' + esc(label) + '">' + inner + '</button>';
@@ -184,10 +191,10 @@ function timeUp(t, fresh) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Changing the clock: here, in her account (so every device shows it), in her bank when minutes go back, and as an alert.
 
-async function change(what, minutes) {
+async function change(what, minutes, id) {
   const now = Date.now(), before = current();
   const was = C.timerState(before, now, 0);
-  const r = C.timerDo(before, what, now, minutes, newId());
+  const r = C.timerDo(before, what, now, minutes, id || newId());
   if (!r.timer || r.timer.at !== new Date(now).toISOString()) return null;   // nothing to change (it already ran out)
   await saveSetting('timer', r.timer);
   if (r.back) {
@@ -197,9 +204,10 @@ async function change(what, minutes) {
   }
   dismissed = '';
   paintTimer();
-  const event = what === 'cash' ? (was === 'running' || was === 'paused' ? 'add' : 'start') : what;
-  noteClock(event, { minutes: what === 'cash' ? Math.floor(minutes) : 0, back: r.back || 0, source: 'earned' });
-  alertFamily(event, r.timer, what === 'cash' ? Math.floor(minutes) : 0, r.back);
+  const adding = what === 'cash' || what === 'gift';
+  const event = adding ? (was === 'running' || was === 'paused' ? 'add' : 'start') : what;
+  noteClock(event, { minutes: adding ? Math.floor(minutes) : 0, back: r.back || 0, source: what === 'gift' ? 'gift' : 'earned' });
+  alertFamily(event, r.timer, adding ? Math.floor(minutes) : 0, r.back);
   return r;
 }
 
@@ -210,8 +218,11 @@ function alertFamily(event, t, added, back) {
 }
 
 /** A grown-up cashed in `n` minutes: the clock starts (or gets `n` more). Returns a sentence for the toast. */
-export async function cashIn(n) {
-  const r = await change('cash', n);
+export async function cashIn(n) { return clockSays(await change('cash', n), n); }
+/** A grown-up gave her `n` minutes as a gift (gifts.js): the same, but not from her bank. `id` is the gift's. */
+export async function giftIn(n, id) { return clockSays(await change('gift', n, id), n); }
+
+function clockSays(r, n) {
   if (!r) return '';
   const ends = timeText(C.timerEnds(r.timer));
   if (!r.timer.start) return 'Added ' + plural(n, 'minute') + ' to the paused clock.';
@@ -237,11 +248,15 @@ export const actions = {
     toast([plural(n, 'more minute') + ' from her bank.', said, 'On the Switch? Add them in Nintendo’s Parental Controls app too.'].filter(Boolean).join(' '));
   }),
   'timer-stop': () => asGrownup(() => {
-    const left = Math.floor(C.timerLeft(current(), Date.now()) / 60000);
-    showConfirm('Stop screen time?', '<p>' + (left ? 'The ' + plural(left, 'minute') + ' not used yet go back to her bank for later.' : 'There’s less than a minute left anyway.') + '</p>',
+    // Gift minutes count down first and end with the clock; only her own go back to her bank (core.js timerDo).
+    const would = C.timerDo(current(), 'stop', Date.now());
+    const back = would.back || 0, gift = would.giftLeft || 0;
+    showConfirm('Stop screen time?', '<p>' + (back ? 'The ' + plural(back, 'minute') + (gift ? ' of hers' : '') + ' not used yet go back to her bank for later.' : '') +
+      (gift ? (back ? ' ' : '') + 'The ' + plural(gift, 'gift minute') + ' not used end with the clock.' : '') +
+      (back || gift ? '' : 'There’s less than a minute left anyway.') + '</p>',
       'Stop the clock', async () => {
         const r = await change('stop');
-        if (r) toast(r.back ? 'Stopped. ' + plural(r.back, 'minute') + ' went back to her bank.' : 'Stopped.');
+        if (r) toast(['Stopped.', r.back ? plural(r.back, 'minute') + ' went back to her bank.' : '', r.giftLeft ? 'The ' + plural(r.giftLeft, 'gift minute') + ' not used ended with it.' : ''].filter(Boolean).join(' '));
       });
   }),
   'timer-ok': () => { const t = current(); dismissed = t ? t.id : ''; paintTimer(); },

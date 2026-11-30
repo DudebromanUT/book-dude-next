@@ -1208,3 +1208,18 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .today-lines .what small { display: block; font-weight: 500; font-size: .8rem; color: var(--muted); }
 .today-lines .n { font-weight: 700; font-size: .9rem; color: var(--ink-2); white-space: nowrap; }
 .today-lines .btn { white-space: nowrap; }
+.today-buttons .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.today-buttons .btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The gift box (gifts.js): minutes or money and who it's from as chips, the amount only for money. */
+.gift-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.gift-choices.three { grid-template-columns: 1fr 1fr 1.6fr; }
+.gift-choices legend { grid-column: 1 / -1; padding: 0; margin-bottom: 6px; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.gift-choice { position: relative; }
+.gift-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.gift-choice span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 6px; border: 1px solid var(--line-strong);
+  border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 650; font-size: .9rem; text-align: center; }
+.gift-choice input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.gift-choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gift-form:not(:has(input[name="kind"][value="money"]:checked)) .gift-amount { display: none; }
+textarea.input.gift-note { min-height: 64px; }
