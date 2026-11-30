@@ -176,12 +176,12 @@ async function clickThrough(BASE) {
   await p.selectOption('select[data-filter="points"]', 'lt3'); await sleep(300);
   await p.selectOption('select[data-filter="interest"]', 'MG'); await sleep(300);
   note('level+points+interest', await text('#result-count') + ' / ' + await cards(4));
-  await click('#hide-finished', 300);
-  note('hide finished', await text('#active-filters'));
+  await click('#show-finished', 300);
+  note('show finished', await text('#active-filters'));
   await click('[data-act="clear-filter"][data-key="points"]', 300);
   note('cleared points chip', await text('#active-filters') + ' / select=' + await p.inputValue('select[data-filter="points"]'));
   await click('[data-act="reset-filters"]', 300);
-  note('reset filters', await text('#result-count') + ' / ' + await text('#active-filters') + ' / hide=' + await p.isChecked('#hide-finished'));
+  note('reset filters', await text('#result-count') + ' / ' + await text('#active-filters') + ' / show=' + await p.isChecked('#show-finished'));
   await p.selectOption('select[data-filter="ages"]', { index: 2 }); await sleep(300);
   await p.selectOption('select[data-filter="genre"]', { index: 2 }); await sleep(300);
   note('ages+genre', await text('#result-count') + ' / ' + await text('#active-filters'));

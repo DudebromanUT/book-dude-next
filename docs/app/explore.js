@@ -1,4 +1,6 @@
-/* The Explore tab: search, filters, sorting, and the wall of books. */
+/* The Explore tab: search, filters, sorting, and the wall of books. The wall shows books she hasn't finished: the ones
+ * she has (her reading history among them) are on My Shelves, and come back here when she searches or switches on
+ * Show books I finished. */
 
 import { $, $$, esc, plural, fold, collator, DUDE, fill } from './util.js';
 import { icon } from './icons.js';
@@ -25,7 +27,6 @@ function matches(b, words) {
   if (f.interest && (f.interest === 'unknown' ? b.ar_interest : b.ar_interest !== f.interest)) return false;
   if (f.ages && (f.ages === 'unknown' ? b.ages : b.ages !== f.ages)) return false;
   if (f.genre && (f.genre === 'unknown' ? b.genre : b.genre !== f.genre)) return false;
-  if (f.hideFinished) { const r = state.records[b.book_id]; if (r && r.status === 'finished') return false; }
   for (const w of words) if (!b._text.includes(w)) return false;
   return true;
 }
@@ -74,9 +75,16 @@ function relevance(b, words, phrase) {
   return 3;
 }
 
+const finished = b => { const r = state.records[b.book_id]; return !!(r && r.status === 'finished'); };
+// The books on the wall before any filter or search.
+function wall() {
+  return state.filters.showFinished ? BOOKS : BOOKS.filter(b => !finished(b));
+}
+
 function filtered() {
   const words = fold(state.query).replace(/'/g, '').split(/[^a-z0-9]+/).filter(Boolean);
-  const list = BOOKS.filter(b => matches(b, words));
+  // A search looks through every book, finished ones too.
+  const list = (words.length ? BOOKS : wall()).filter(b => matches(b, words));
   const compare = compareBy(state.sort);
   if (!words.length) return list.sort(compare);
   const phrase = words.join(' ');
@@ -86,7 +94,7 @@ function filtered() {
 
 function activeFilterCount() {
   const f = state.filters;
-  return ['level', 'points', 'interest', 'ages', 'genre'].filter(k => f[k]).length + (f.hideFinished ? 1 : 0);
+  return ['level', 'points', 'interest', 'ages', 'genre'].filter(k => f[k]).length + (f.showFinished ? 1 : 0);
 }
 
 function options(list, current, blank) {
@@ -130,9 +138,9 @@ export function renderExplore() {
         select('genre', 'Genre', GENRES.map(g => [g, g]).concat([['unknown', 'Not listed']]), 'Any genre') +
         select('sort', 'Sort by') +
       '</div>' +
-      '<div class="filters-foot"><label class="switch"><input type="checkbox" id="hide-finished"' + (f.hideFinished ? ' checked' : '') + '> Hide books I finished</label>' +
+      '<div class="filters-foot"><label class="switch"><input type="checkbox" id="show-finished"' + (f.showFinished ? ' checked' : '') + '> Show books I finished</label>' +
       '<button type="button" class="btn small ghost" data-act="reset-filters">Reset filters</button></div>' +
-      '<p class="hint">Age and genre are only listed for some books, and are not verified.</p>' +
+      '<p class="hint">Books you finished are on My Shelves, and a search here finds them too. Age and genre are only listed for some books, and are not verified.</p>' +
     '</section>' +
     '<div class="chips" id="active-filters" aria-label="Active filters"></div>' +
     '<div class="toolbar"><span class="count" id="result-count" aria-live="polite"></span><div class="actions">' +
@@ -171,10 +179,12 @@ export function updateResults() {
   const total = lastResults.length;
   noteResults(total);
 
+  // The chips count the wall, and a collection with nothing on it stays out of the way unless it's the one picked.
+  const base = wall();
   const counts = {};
-  for (const b of BOOKS) for (const c of b._colls) counts[c] = (counts[c] || 0) + 1;
-  $('#coll-chips').innerHTML = '<button type="button" class="chip" data-act="collection" data-key="" aria-pressed="' + !f.collection + '">All <span class="n">' + BOOKS.length + '</span></button>' +
-    COLLECTIONS.map(c => '<button type="button" class="chip" data-act="collection" data-key="' + esc(c) + '" aria-pressed="' + (f.collection === c) + '">' + esc(collLabel(c)) + ' <span class="n">' + counts[c] + '</span></button>').join('');
+  for (const b of base) for (const c of b._colls) counts[c] = (counts[c] || 0) + 1;
+  $('#coll-chips').innerHTML = '<button type="button" class="chip" data-act="collection" data-key="" aria-pressed="' + !f.collection + '">All <span class="n">' + base.length + '</span></button>' +
+    COLLECTIONS.filter(c => counts[c] || f.collection === c).map(c => '<button type="button" class="chip" data-act="collection" data-key="' + esc(c) + '" aria-pressed="' + (f.collection === c) + '">' + esc(collLabel(c)) + ' <span class="n">' + counts[c] + '</span></button>').join('');
   revealChip($('#coll-chips'));
 
   const n = activeFilterCount();
@@ -189,13 +199,13 @@ export function updateResults() {
   if (f.interest) chips.push(['interest', f.interest === 'unknown' ? 'Interest: not listed' : INTEREST[f.interest]]);
   if (f.ages) chips.push(['ages', 'Ages: ' + (f.ages === 'unknown' ? 'not listed' : f.ages)]);
   if (f.genre) chips.push(['genre', f.genre === 'unknown' ? 'Genre: not listed' : f.genre]);
-  if (f.hideFinished) chips.push(['hideFinished', 'Hiding finished']);
+  if (f.showFinished) chips.push(['showFinished', 'Including finished']);
   if (state.query.trim()) chips.push(['query', '“' + state.query.trim() + '”']);
   const active = $('#active-filters');
   active.innerHTML = chips.map(([k, text]) => '<button type="button" class="chip removable" data-act="clear-filter" data-key="' + k + '" aria-label="Remove filter ' + esc(text) + '">' + esc(text) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>').join('');
   active.hidden = !chips.length;
 
-  $('#result-count').textContent = total === BOOKS.length ? plural(total, 'book') : plural(total, 'book') + ' found';
+  $('#result-count').textContent = total === base.length ? plural(total, 'book') : plural(total, 'book') + ' found';
 
   if (!total) {
     const q = state.query.trim();
@@ -258,13 +268,13 @@ export const actions = {
     else state.filters[k] = DEFAULT_FILTERS[k];
     const control = $('[data-filter="' + k + '"]');
     if (control) control.value = '';
-    if (k === 'hideFinished') $('#hide-finished').checked = false;
+    if (k === 'showFinished') $('#show-finished').checked = false;
     resetResults();
   },
   'reset-filters': () => {
     state.filters = Object.assign({}, DEFAULT_FILTERS, { collection: state.filters.collection });
     $$('[data-filter]').forEach(s => { if (s.dataset.filter !== 'sort') s.value = ''; });
-    $('#hide-finished').checked = false;
+    $('#show-finished').checked = false;
     resetResults();
   },
   'reset-all': () => { state.filters = Object.assign({}, DEFAULT_FILTERS); state.query = ''; state.limit = PAGE; saveUi(); renderExplore(); },
@@ -301,8 +311,8 @@ export const changes = {
     else state.filters[t.dataset.filter] = t.value;
     resetResults();
   },
-  'hide-finished': t => {
-    state.filters.hideFinished = t.checked;
+  'show-finished': t => {
+    state.filters.showFinished = t.checked;
     resetResults();
   }
 };
