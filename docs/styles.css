@@ -1223,3 +1223,22 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .gift-choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .gift-form:not(:has(input[name="kind"][value="money"]:checked)) .gift-amount { display: none; }
 textarea.input.gift-note { min-height: 64px; }
+
+/* Settings on a grown-up's phone (more.js): setup only, in four groups that open with a tap, each with one plain sentence.
+   The panels inside lose their own card, and a group with one panel lets the group's name stand for the panel's title. */
+.set-group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.set-group + .set-group { margin-top: 10px; }
+.set-group > summary { display: grid; grid-template-columns: minmax(0, 1fr) 20px; column-gap: 12px; align-items: center; min-height: 56px;
+  padding: 14px 16px; cursor: pointer; list-style: none; border-radius: var(--radius); }
+.set-group > summary::-webkit-details-marker { display: none; }
+.set-group > summary::after { content: ""; grid-column: 2; grid-row: 1 / span 2; justify-self: center; width: 9px; height: 9px; margin-top: -5px;
+  border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); transition: transform .2s ease; }
+.set-group[open] > summary::after { margin-top: 5px; transform: rotate(-135deg); }
+.set-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 650; line-height: 1.15; color: var(--ink); }
+.set-line { grid-column: 1; margin-top: 3px; font-size: .86rem; line-height: 1.35; color: var(--muted); }
+.set-body { padding: 0 16px 16px; }
+.set-body > .panel { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.set-body > .panel + .panel { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.set-body > .panel h2 { font-size: 1.02rem; }
+.set-body > .panel:only-child > h2:first-child { display: none; }
+.set-foot { margin-top: 14px; }

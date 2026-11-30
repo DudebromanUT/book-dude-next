@@ -174,7 +174,14 @@ async function until(what, check, ms) {
       return { ctx, p, offline };
     };
     const ready = async p => { await p.waitForSelector('.view-head', { timeout: 15000 }); await sleep(300); if (await p.$('#sheet[open] .story')) { await p.click('.story .btn[data-act="close-sheet"]'); await sleep(300); } };
-    const more = async p => { await p.$eval('.tab[data-tab="more"]', e => e.click()); await p.waitForSelector('#account-panel'); return clean(await p.textContent('#account-panel')); };
+    // Settings, with the family account showing: on a grown-up's phone with a reader open, that's a tap on its group.
+    const more = async p => {
+      await p.$eval('.tab[data-tab="more"]', e => e.click());
+      await p.waitForSelector('#account-panel', { state: 'attached' });
+      if (await p.$('.set-group[data-group="family"]:not([open])')) await p.click('.set-group[data-group="family"] > summary');
+      await p.waitForSelector('#account-panel');
+      return clean(await p.textContent('#account-panel'));
+    };
     // Waits for this exact message to pop up (an earlier one may still be fading).
     const says = async (p, text) => {
       try {
@@ -243,6 +250,9 @@ async function until(what, check, ms) {
     await sleep(3400);
     await shot(dad.p, '3-grown-up-family-area');
     await reloaded(dad.p, () => dad.p.click('[data-act="acct-open"]'));
+    assert.equal(clean(await dad.p.textContent('.kicker')), 'Setup for Mia', 'Settings on a grown-up\'s phone is her setup');
+    await dad.p.$eval('.tab[data-tab="explore"]', e => e.click());
+    await dad.p.waitForFunction(() => !document.querySelector('.set-group'));
     assert.match(clean(await dad.p.textContent('.kicker')), /, Mia$/, 'her name is on the greeting');
     assert.deepEqual(await counts(dad.p), { records: 0, custom: 0 }, 'her Book Dude starts empty: not the phone\'s books, not the built-in history');
     assert.match(await more(dad.p), /This device is showing Mia’s books\./);

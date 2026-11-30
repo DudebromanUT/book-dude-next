@@ -212,10 +212,48 @@ function handle(method, url, who, net, body) {
     await p.waitForSelector('#confirm[open] form[data-form="ar-match"]');
     await p.click('#confirm [data-act="close-confirm"]');
 
-    // The gear opens Settings; the Today tab comes back to Today.
+    /* ---- Settings on a grown-up's phone: setup only ---- */
+    // The gear opens Settings: four groups, shut, each with one plain sentence. Her name, color and pets, meeting the
+    // crew, and the old minutes stepper aren't here.
     await p.click('.today-head [data-act="tab"][data-tab="more"]');
-    await p.waitForSelector('#account-panel');
+    await p.waitForSelector('.set-group');
     assert.equal(await tabs(p), 'today explore shelves progress cobol games', 'Settings shows with no tab lit');
+    const groups = () => p.$$eval('.set-group', ds => ds.map(d => (d.open ? 'open ' : 'shut ') + d.querySelector('summary').innerText.replace(/\s+/g, ' ').trim()));
+    assert.deepEqual(await groups(), [
+      'shut Rewards How her points turn into book money and screen time, and the grown-up passcode.',
+      'shut School Her quiz results from school: the email link and her AR report total.',
+      'shut Alerts A phone alert when the screen-time clock starts, changes and runs out.',
+      'shut Family and this device Who’s signed in, backups, and how this phone is doing.']);
+    assert.equal(await p.$$eval('#reader-name, [data-act="accent"], #pets-on, [data-act="story"], [data-act="given-plus"]', l => l.length), 0);
+    const inGroup = sel => p.$eval(sel, e => e.closest('.set-group').dataset.group);
+    assert.deepEqual([await inGroup('#school-link'), await inGroup('#school-on'), await inGroup('#alerts-panel'), await inGroup('#account-panel'), await inGroup('#restore-file')],
+      ['school', 'school', 'alerts', 'family', 'family']);
+    await shot(p, 'settings-light');
+    // Rewards: Correct her bank, for mistakes, in place of the minutes stepper. A tap takes 15 minutes out (the group
+    // stays open through the redraw, and the account hears), an empty bank can't go lower, and a tap puts them back.
+    await p.click('.set-group[data-group="rewards"] > summary');
+    assert.match(clean(await p.$eval('.set-group[data-group="rewards"] .set-body', e => e.innerText)),
+      /Correct her bank − 15 \+ 30 minutes earned · 15 cashed in · 15 in her bank\. For fixing a mistake, like minutes she used without the clock: each tap moves 15 minutes\./);
+    const given = () => dad.net.saved.filter(r => r.kind === 'setting' && r.id === 'reward').map(r => r.data.v.given).pop();
+    await p.click('[data-act="bank-minus"]');
+    await p.waitForFunction(() => document.querySelector('#screen-bank').textContent === '0');
+    assert.deepEqual((await groups()).map(g => g.split(' ')[0]), ['open', 'shut', 'shut', 'shut']);
+    assert.ok(await p.$('[data-act="bank-minus"][disabled]'), 'an empty bank can’t go lower');
+    await until(async () => given() === 30, 'the bank fix in the account');
+    await p.click('[data-act="bank-plus"]');
+    await p.waitForFunction(() => document.querySelector('#screen-bank').textContent === '15');
+    await until(async () => given() === 15, 'and back again');
+    // The passcode is for her devices: set here, it says this phone never asks, and there's no Lock now.
+    await p.click('.set-group[data-group="rewards"] [data-act="set-code"]');
+    await p.fill('#new-code', '2468'); await p.fill('#new-code-again', '2468');
+    await p.click('#confirm form[data-form="new-code"] button[type="submit"]');
+    await says(p, 'Passcode saved. Grown-up things on her devices now ask for it.');
+    assert.match(clean(await p.$eval('.set-group[data-group="rewards"] .set-body', e => e.innerText)), /stays open for 5 minutes\. A device signed in as a grown-up, like this one, never asks\./);
+    assert.ok(!(await p.$('[data-act="lock-now"]')), 'no Lock now on a grown-up’s phone');
+    // Family: who's signed in, and whose books this phone is showing.
+    await p.click('.set-group[data-group="family"] > summary');
+    assert.match(clean(await p.$eval('#account-panel', e => e.innerText)), /^Family account Signed in as Adam, a grown-up in Home\. This device is showing Maddy’s books\./);
+    // The Today tab comes back to Today.
     await p.click('.tab[data-tab="today"]');
     await p.waitForSelector('.today-head');
     // An address still opens its tab, and Progress tells the same story.

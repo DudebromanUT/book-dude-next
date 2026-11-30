@@ -1,4 +1,5 @@
-/* The More tab: her name and color, the visiting pets, book money settings, backups, and how this device is doing. */
+/* Settings (the More tab): her name and color, the visiting pets, book money settings, backups, and how this device is
+ * doing. On a grown-up's phone, setup only, in four groups (renderSetup below). */
 
 import { C, $$, esc, plural, fmtDay, localDay, DUDE, CREW, fill } from './util.js';
 import { faceHtml } from './dude-talk.js';
@@ -7,12 +8,13 @@ import { CATALOG_BOOKS } from './books.js';
 import { state, saveSetting } from './state.js';
 import { main, toast } from './page.js';
 import { greeting } from './cards.js';
-import { rewardPanelHtml } from './money.js';
+import { rewardPanelHtml, schoolPanelHtml } from './money.js';
 import { alertsPanelHtml } from './alerts.js';
 import { coversItem } from './offline.js';
 import { accountPanelHtml } from './account.js';
 import { guideButtonHtml } from './guide.js';
 import { activeKid, activeKidName } from './cloud.js';
+import { hasToday } from './today.js';
 import { APP_VERSION } from './version.js';
 
 const ACCENTS = { emerald: 'Emerald', leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
@@ -28,12 +30,30 @@ function petsHint() {
   return list.charAt(0).toUpperCase() + list.slice(1) + ' take turns visiting, one each time the app opens. Tap one to hear from it.';
 }
 
-export function renderMore() {
+// What Settings counts up for its panels.
+function facts() {
   const total = Object.keys(state.records).filter(id => !C.isExam(id) && !C.isBlank(state.records[id])).length;
   const withPoints = CATALOG_BOOKS.filter(b => b._points !== null).length;
   const added = Object.keys(state.custom).length;
   const fromHistory = Object.keys(state.custom).filter(id => id.startsWith('mine:ar-')).length;
   const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const reader = activeKid() ? activeKidName() || 'This reader' : '';
+  return { total, withPoints, added, fromHistory, standalone, reader };
+}
+
+function backupsHtml({ total, added, reader }) {
+  return '<section class="panel"><h2>Backups</h2><p class="lead">' + (reader
+    ? esc(reader) + '’s shelves, notes, quiz points, and added books are saved on this device and in the family account. A backup file is an extra copy to keep, and a way to bring books in from another Book Dude.'
+    : 'Your shelves, notes, quiz points, and the books you added are saved only on this device. A backup file lets you move them to a new device or get them back if something goes wrong.') + '</p>' +
+    '<p class="hint">' + (state.settings.lastExportAt ? 'Last backup: ' + esc(fmtDay(localDay(state.settings.lastExportAt))) : 'No backup saved yet.') + ' · ' + plural(total, 'book record') + (added ? ' and ' + plural(added, 'added book') : '') + ' on this device.</p>' +
+    '<div class="row-actions"><button type="button" class="btn primary" data-act="export">' + icon('download') + 'Save a backup</button>' +
+    '<button type="button" class="btn" data-act="restore">' + icon('upload') + 'Restore from backup</button></div>' +
+    '<input type="file" id="restore-file" accept=".json,application/json" hidden>' +
+    '<p class="hint">Restoring adds books from the file and keeps whichever copy of each book was changed most recently. Nothing is deleted. Backup files contain your notes in plain text, so keep them somewhere private.</p>' +
+  '</section>';
+}
+
+function deviceHtml({ standalone, reader }) {
   const offline = {
     ready: ['ok', 'Ready offline', 'The app and book list are saved on this device.'],
     saving: ['', 'Saving for offline…', 'Keep the app open on Wi-Fi for a moment.'],
@@ -41,9 +61,32 @@ export function renderMore() {
     unsupported: ['warn', 'Offline mode is off here', 'Open the published website over https to use the app offline.'],
     failed: ['warn', 'Could not save for offline', 'Open the app again while online.']
   }[state.offline];
-  const reader = activeKid() ? activeKidName() || 'This reader' : '';
   const item = (kind, title, text) => '<li><span class="ico ' + kind + '">' + icon(kind === 'ok' ? 'ok' : kind === 'warn' ? 'alert' : 'info') + '</span><span><b>' + title + '</b>' + (text ? '<br><span class="hint">' + text + '</span>' : '') + '</span></li>';
+  return '<section class="panel"><h2>This device</h2><ul class="status-list">' +
+    item(offline[0], offline[1], offline[2]) +
+    (state.storage === 'memory' ? item('warn', 'Not saving', 'This browser is blocking storage (Private Browsing can do this). Changes will be lost when the app closes.') :
+      state.persisted === true ? item('ok', 'Storage protected', 'This device has agreed to keep your journal.') :
+      reader ? item('ok', 'Saved to the family account', 'This device keeps a copy to work offline. Clearing website data or deleting the app removes only the copy.') :
+      item('', 'Saved on this device', 'Clearing website data or deleting the app removes your journal. Save backups now and then.')) +
+    coversItem(item) +
+    (standalone ? item('ok', 'Installed', 'Running from the Home Screen.') : item('', 'Running in the browser', 'For the best experience, add the app to your Home Screen: tap Share, then Add to Home Screen. The Home Screen app keeps its own separate journal.')) +
+    item('', 'App version ' + APP_VERSION, 'A new version switches over by itself the next time the app opens.') +
+  '</ul></section>';
+}
 
+function aboutHtml({ withPoints, added, fromHistory }) {
+  return '<section class="panel"><h2>About the books</h2><p class="lead">' + plural(CATALOG_BOOKS.length, 'book') + ' from Newbery, Beehive, Printz, Pulitzer, Carnegie, National Book Award, and classics lists. ' +
+    withPoints + ' have AR details from a checked source; the other ' + (CATALOG_BOOKS.length - withPoints) + ' are not verified yet, and a blank never means zero.' +
+    (fromHistory ? ' Your AR reading history adds ' + plural(fromHistory, 'more book') + (added > fromHistory ? ', and you added ' + plural(added - fromHistory, 'book') + ' yourself.' : '.') :
+      added ? ' You added ' + plural(added, 'more book') + ' yourself.' : '') + '</p>' +
+    '<p class="hint">Always confirm the quiz and edition with your school before counting points. Amazon and Open Library ratings were collected in October 2026; the original list’s scores came with the list and their source was never confirmed. Each book shows where its information came from.</p></section>';
+}
+
+const PRIVACY = '<section class="panel"><h2>Privacy</h2><p class="lead">No ads, and nothing goes to anyone outside the family. Book Dude keeps a simple record of how it’s used, for the family’s grown-ups: which screens and buttons, for how long, and searches, never notes, chats or anything else typed. On a device that isn’t signed in, nothing you write leaves it unless you save a backup file or share something yourself. Signed in to a family account, a reader’s shelves, notes, points and settings are also kept in that account, where only their own family can read them, and the record of how it’s used goes there too, where only the grown-ups can read it. Sharing opens Messages, Mail, or another app with the message filled in, so you see it before it sends. Links to book sources open other websites. Covers for books from her reading history load from Open Library while online, which sees only which cover is asked for. Find the cover, on a book you added, sends that book’s title and author to Open Library’s search.</p></section>';
+
+export function renderMore() {
+  if (hasToday()) { renderSetup(); return; }
+  const f = facts();
   main.innerHTML =
     '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Settings</h1></div></header>' +
     guideButtonHtml() +
@@ -61,33 +104,34 @@ export function renderMore() {
       '</div></section>' +
       rewardPanelHtml() +
       alertsPanelHtml() +
-      '<section class="panel"><h2>Backups</h2><p class="lead">' + (reader
-        ? esc(reader) + '’s shelves, notes, quiz points, and added books are saved on this device and in the family account. A backup file is an extra copy to keep, and a way to bring books in from another Book Dude.'
-        : 'Your shelves, notes, quiz points, and the books you added are saved only on this device. A backup file lets you move them to a new device or get them back if something goes wrong.') + '</p>' +
-        '<p class="hint">' + (state.settings.lastExportAt ? 'Last backup: ' + esc(fmtDay(localDay(state.settings.lastExportAt))) : 'No backup saved yet.') + ' · ' + plural(total, 'book record') + (added ? ' and ' + plural(added, 'added book') : '') + ' on this device.</p>' +
-        '<div class="row-actions"><button type="button" class="btn primary" data-act="export">' + icon('download') + 'Save a backup</button>' +
-        '<button type="button" class="btn" data-act="restore">' + icon('upload') + 'Restore from backup</button></div>' +
-        '<input type="file" id="restore-file" accept=".json,application/json" hidden>' +
-        '<p class="hint">Restoring adds books from the file and keeps whichever copy of each book was changed most recently. Nothing is deleted. Backup files contain your notes in plain text, so keep them somewhere private.</p>' +
-      '</section>' +
+      backupsHtml(f) +
     '</div><div>' +
-      '<section class="panel"><h2>This device</h2><ul class="status-list">' +
-        item(offline[0], offline[1], offline[2]) +
-        (state.storage === 'memory' ? item('warn', 'Not saving', 'This browser is blocking storage (Private Browsing can do this). Changes will be lost when the app closes.') :
-          state.persisted === true ? item('ok', 'Storage protected', 'This device has agreed to keep your journal.') :
-          reader ? item('ok', 'Saved to the family account', 'This device keeps a copy to work offline. Clearing website data or deleting the app removes only the copy.') :
-          item('', 'Saved on this device', 'Clearing website data or deleting the app removes your journal. Save backups now and then.')) +
-        coversItem(item) +
-        (standalone ? item('ok', 'Installed', 'Running from the Home Screen.') : item('', 'Running in the browser', 'For the best experience, add the app to your Home Screen: tap Share, then Add to Home Screen. The Home Screen app keeps its own separate journal.')) +
-        item('', 'App version ' + APP_VERSION, 'A new version switches over by itself the next time the app opens.') +
-      '</ul></section>' +
-      '<section class="panel"><h2>About the books</h2><p class="lead">' + plural(CATALOG_BOOKS.length, 'book') + ' from Newbery, Beehive, Printz, Pulitzer, Carnegie, National Book Award, and classics lists. ' +
-        withPoints + ' have AR details from a checked source; the other ' + (CATALOG_BOOKS.length - withPoints) + ' are not verified yet, and a blank never means zero.' +
-        (fromHistory ? ' Your AR reading history adds ' + plural(fromHistory, 'more book') + (added > fromHistory ? ', and you added ' + plural(added - fromHistory, 'book') + ' yourself.' : '.') :
-          added ? ' You added ' + plural(added, 'more book') + ' yourself.' : '') + '</p>' +
-        '<p class="hint">Always confirm the quiz and edition with your school before counting points. Amazon and Open Library ratings were collected in October 2026; the original list’s scores came with the list and their source was never confirmed. Each book shows where its information came from.</p></section>' +
-      '<section class="panel"><h2>Privacy</h2><p class="lead">No ads, and nothing goes to anyone outside the family. Book Dude keeps a simple record of how it’s used, for the family’s grown-ups: which screens and buttons, for how long, and searches, never notes, chats or anything else typed. On a device that isn’t signed in, nothing you write leaves it unless you save a backup file or share something yourself. Signed in to a family account, a reader’s shelves, notes, points and settings are also kept in that account, where only their own family can read them, and the record of how it’s used goes there too, where only the grown-ups can read it. Sharing opens Messages, Mail, or another app with the message filled in, so you see it before it sends. Links to book sources open other websites. Covers for books from her reading history load from Open Library while online, which sees only which cover is asked for. Find the cover, on a book you added, sends that book’s title and author to Open Library’s search.</p></section>' +
+      deviceHtml(f) +
+      aboutHtml(f) +
+      PRIVACY +
     '</div></div>';
+}
+
+/* On a grown-up's phone, the one that opens on Today, Settings is setup only: four groups that open with a tap, each
+ * with one plain sentence. The daily jobs are on Today, and her own choices (her name, color and pets, and meeting the
+ * crew) stay on her devices. A group stays open or shut while Settings is on screen, and every visit starts shut. */
+const GROUPS = [
+  ['rewards', 'Rewards', 'How her points turn into book money and screen time, and the grown-up passcode.', () => rewardPanelHtml(true)],
+  ['school', 'School', 'Her quiz results from school: the email link and her AR report total.', () => schoolPanelHtml()],
+  ['alerts', 'Alerts', 'A phone alert when the screen-time clock starts, changes and runs out.', () => alertsPanelHtml()],
+  ['family', 'Family and this device', 'Who’s signed in, backups, and how this phone is doing.',
+    f => accountPanelHtml() + backupsHtml(f) + deviceHtml(f) + aboutHtml(f) + PRIVACY]
+];
+
+function renderSetup() {
+  const open = new Set($$('details.set-group[open]', main).map(d => d.dataset.group));
+  const f = facts();
+  main.innerHTML =
+    '<header class="view-head"><div><p class="kicker">Setup for ' + esc(activeKidName() || 'her') + '</p><h1>Settings</h1></div></header>' +
+    GROUPS.map(([id, title, line, html]) => '<details class="set-group" data-group="' + id + '"' + (open.has(id) ? ' open' : '') + '>' +
+      '<summary><span class="set-title">' + title + '</span><span class="set-line">' + line + '</span></summary>' +
+      '<div class="set-body">' + html(f) + '</div></details>').join('') +
+    '<div class="row-actions set-foot"><button type="button" class="btn small" data-act="guide">How Book Dude works</button></div>';
 }
 
 export function applyAccent() {

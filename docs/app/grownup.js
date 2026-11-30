@@ -56,8 +56,8 @@ export function codePanelHtml() {
   return '<h3 class="panel-sub">Grown-up passcode</h3>' +
     (cfg.code
       ? '<p class="hint">On. Entering AR quiz results, updating school points, marking rewards as given, these settings, and restoring a backup ask for it. ' +
-          'After you type it, it stays open for 5 minutes.</p>' +
-        '<div class="row-actions"><button type="button" class="btn small" data-act="lock-now">Lock now</button>' +
+          'After you type it, it stays open for 5 minutes.' + (isGrownup() ? ' A device signed in as a grown-up, like this one, never asks.' : '') + '</p>' +
+        '<div class="row-actions">' + (isGrownup() ? '' : '<button type="button" class="btn small" data-act="lock-now">Lock now</button>') +
           '<button type="button" class="btn small" data-act="change-code">Change passcode</button>' +
           '<button type="button" class="btn small" data-act="remove-code">Turn off passcode</button></div>'
       : '<p class="hint">Off. Set a 4-digit passcode so only a grown-up can enter AR quiz results, update school points, mark rewards as given, ' +
@@ -127,6 +127,6 @@ export const submits = {
     keepOpen();
     confirmBox.close();
     renderMore();
-    toast('Passcode saved. Grown-up things now ask for it.');
+    toast('Passcode saved. Grown-up things ' + (isGrownup() ? 'on her devices ' : '') + 'now ask for it.');
   }
 };
