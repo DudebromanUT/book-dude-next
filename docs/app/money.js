@@ -187,7 +187,9 @@ export async function saveReward(patch) {
   return next;
 }
 
-export function rewardPanelHtml() {
+// setup: on a grown-up's phone, where Settings comes in groups (more.js), the school fields have a group of their own and
+// her bank is corrected instead of counted.
+export function rewardPanelHtml(setup) {
   const head = '<section class="panel"><h2>Book money and screen time <small class="for-grownups">for grown-ups</small></h2>';
   if (!isOpen()) {
     return head + '<p class="lead">Locked with the grown-up passcode.</p>' +
@@ -200,7 +202,7 @@ export function rewardPanelHtml() {
   const school = cfg.school !== null;
   return head +
     '<p class="lead">Turn AR points into real rewards. ' + (school
-      ? 'The points come from her total on the school’s AR report, which you type in below.'
+      ? 'The points come from her total on the school’s AR report, which you type in ' + (setup ? 'under School.' : 'below.')
       : cfg.code ? 'The points come from the quiz results a grown-up enters in this app; you can check them against the school’s AR report.'
       : 'The points come from the quiz results entered in this app, so it runs on the honor system; you can check them against the school’s AR report.') + '</p>' +
     '<div class="stack">' +
@@ -219,10 +221,15 @@ export function rewardPanelHtml() {
         ? money(cfg.perPoint) + ' a point × ' + cfg.every + ' points = ' + money(st.payout) + ' each payout. ' + fmtNum(jarPoints) + ' points in the jar · ' + plural(st.earned, 'payout') + ' earned · ' + money(st.owedMoney) + ' waiting to be deposited.'
         : fmtNum(jarPoints) + ' points in the jar · ' + plural(st.earned, 'reward') + ' earned · ' + st.owed + ' waiting to be given.') +
         ' Set dollars per point to 0 for a reward that isn’t money.</p>' +
-      schoolFieldsHtml(cfg, total) +
-      screenFieldsHtml(cfg, total) +
+      (setup ? '' : schoolFieldsHtml(cfg, total)) +
+      screenFieldsHtml(cfg, total, setup) +
       choiceFieldsHtml(cfg, total) +
     '</div></section>';
+}
+
+// The school fields as a group of their own, on a grown-up's phone (more.js).
+export function schoolPanelHtml() {
+  return '<section class="panel"><div class="stack">' + schoolFieldsHtml(C.reward(state.settings.reward), rewardPoints()) + '</div></section>';
 }
 
 // The choices she has made, so a grown-up can fix a mistaken tap.
@@ -274,7 +281,7 @@ function schoolFieldsHtml(cfg, total) {
       : '<p class="hint">Turn this on to type in her total from the school’s report each week instead, so a quiz she forgets to enter here still counts.</p>');
 }
 
-function screenFieldsHtml(cfg, total) {
+function screenFieldsHtml(cfg, total, setup) {
   const st = C.screenTime(total, state.records, BOOKS, cfg);
   const specials = Object.keys(cfg.special).filter(id => BY_ID.has(id));
   return '<h3 class="panel-sub">Screen time</h3>' +
@@ -284,11 +291,35 @@ function screenFieldsHtml(cfg, total) {
         '<label class="field"><span>Extra minutes for each book from the list</span><input id="screen-bonus" class="input" type="text" inputmode="numeric" autocomplete="off" value="' + cfg.bonus + '"></label></div>' +
         (specials.length ? '<p class="hint">' + specials.map(id => esc(BY_ID.get(id).title) + ' earns ' + cfg.special[id] + ' extra minutes instead.').join(' ') + ' Books she adds herself earn no extra.</p>' : '') +
         '<label class="field"><span>Extra minutes count for books finished on or after</span><input id="screen-since" class="input" type="date" value="' + esc(cfg.since) + '" max="' + today() + '"></label>' +
+        (setup ? bankFixHtml(st) :
         '<div class="stepper"><span class="label" id="given-label">Minutes already given</span><div class="seg" role="group" aria-labelledby="given-label">' +
           '<button type="button" data-act="given-minus" aria-label="30 minutes fewer">−</button><output id="screen-given">' + cfg.given + '</output>' +
           '<button type="button" data-act="given-plus" aria-label="30 minutes more">+</button></div></div>' +
-        '<p class="hint">' + fmtNum(st.earned) + ' minutes earned · ' + fmtNum(st.given) + ' given · ' + fmtNum(st.owed) + ' waiting. The buttons change minutes given by 30.</p>'
+        '<p class="hint">' + fmtNum(st.earned) + ' minutes earned · ' + fmtNum(st.given) + ' given · ' + fmtNum(st.owed) + ' waiting. The buttons change minutes given by 30.</p>')
       : '');
+}
+
+/* On a grown-up's phone, Cash in and Stop keep her bank right by themselves and a gift brings minutes of its own, so
+ * the minutes stepper becomes a fix for mistakes, like minutes she used without the clock. Each tap moves her bank by
+ * up to 15 minutes, never below empty and never above what she has earned. */
+const FIX = 15;
+const bankFix = st => ({ out: Math.min(FIX, st.owed), back: Math.min(FIX, Math.min(st.given, st.earned)) });
+function bankFixHtml(st) {
+  const { out, back } = bankFix(st);
+  return '<div class="stepper"><span class="label" id="bank-label">Correct her bank</span><div class="seg" role="group" aria-labelledby="bank-label">' +
+      '<button type="button" data-act="bank-minus" aria-label="' + out + ' minutes out of her bank"' + (out ? '' : ' disabled') + '>−</button>' +
+      '<output id="screen-bank">' + fmtNum(st.owed) + '</output>' +
+      '<button type="button" data-act="bank-plus" aria-label="' + back + ' minutes back into her bank"' + (back ? '' : ' disabled') + '>+</button></div></div>' +
+    '<p class="hint">' + fmtNum(st.earned) + ' minutes earned · ' + fmtNum(st.given) + ' cashed in · ' + fmtNum(st.owed) + ' in her bank. ' +
+      'For fixing a mistake, like minutes she used without the clock: each tap moves ' + FIX + ' minutes. Cash in and Stop keep it right by themselves, and a gift brings minutes of its own.</p>';
+}
+async function fixBank(dir) {
+  const cfg = C.reward(state.settings.reward);
+  const st = C.screenTime(rewardPoints(), state.records, BOOKS, cfg);
+  const { out, back } = bankFix(st);
+  if (dir < 0 && out) await saveReward({ given: cfg.given + out });
+  if (dir > 0 && back) await saveReward({ given: Math.min(cfg.given, st.earned) - back });
+  renderMore();
 }
 
 // A settings change only goes through while the grown-up passcode is open (or there is none).
@@ -385,6 +416,8 @@ export const actions = {
   },
   'given-minus': guard(async () => { const cfg = C.reward(state.settings.reward); await saveReward({ given: Math.max(0, cfg.given - 30) }); renderMore(); }),
   'given-plus': guard(async () => { const cfg = C.reward(state.settings.reward); await saveReward({ given: cfg.given + 30 }); renderMore(); }),
+  'bank-minus': guard(() => fixBank(-1)),
+  'bank-plus': guard(() => fixBank(1)),
   // The weekly check-in: her new total from the school's AR report, typed in on the Progress tab.
   'school-update': () => asGrownup(() => {
     const cfg = C.reward(state.settings.reward);
