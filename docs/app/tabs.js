@@ -1,4 +1,6 @@
-/* Switching tabs (Explore, My Shelves, Progress, COBOL, Games, More) and redrawing the one on screen. */
+/* Switching tabs (Today on a grown-up's phone, Explore, My Shelves, Progress, COBOL, Games, More) and redrawing the one
+ * on screen. A grown-up's phone opens on Today and reaches Settings (More) from Today's gear, so its tab bar swaps the
+ * Settings tab for Today; her own devices never show Today. */
 
 import { $, $$, reducedMotion } from './util.js';
 import { state } from './state.js';
@@ -10,14 +12,29 @@ import { renderProgress } from './progress.js';
 import { renderMore } from './more.js';
 import { renderCobol } from './cobol.js';
 import { renderGames } from './games.js';
+import { hasToday, renderToday } from './today.js';
 
-export const TABS = ['explore', 'shelves', 'progress', 'cobol', 'games', 'more'];
+export const TABS = ['today', 'explore', 'shelves', 'progress', 'cobol', 'games', 'more'];
+
+/** The tab this device opens on: Today on a grown-up's phone, Explore everywhere else. */
+export const homeTab = () => (hasToday() ? 'today' : 'explore');
+/** The tab an address asks for (#progress), if this device has it, or the home tab. */
+export const tabFor = name => (TABS.includes(name) && (name !== 'today' || hasToday()) ? name : homeTab());
 
 function setTabs() {
+  const grown = hasToday();
   $$('.tab').forEach(t => {
+    if (t.dataset.tab === 'today') t.hidden = !grown;
+    else if (t.dataset.tab === 'more') t.hidden = grown;
     if (t.dataset.tab === state.tab) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
   });
+}
+
+/** After a grown-up job done from Today or Progress (piano, cash-in, a deposit, the AR report), redraw the one showing. */
+export function refreshJobs() {
+  if (state.tab === 'today') renderToday();
+  else renderProgress();
 }
 
 export function render(keepScroll) {
@@ -30,7 +47,8 @@ export function render(keepScroll) {
       state.dudePs = psLine();
       refreshBubble();
     } else renderExplore();
-  } else if (state.tab === 'shelves') renderShelves();
+  } else if (state.tab === 'today') renderToday();
+  else if (state.tab === 'shelves') renderShelves();
   else if (state.tab === 'progress') renderProgress();
   else if (state.tab === 'cobol') renderCobol(keepScroll);
   else if (state.tab === 'games') renderGames();
@@ -39,8 +57,7 @@ export function render(keepScroll) {
 }
 
 export function route() {
-  const next = location.hash.slice(1);
-  const tab = TABS.includes(next) ? next : 'explore';
+  const tab = tabFor(location.hash.slice(1));
   if (tab === state.tab && $('#main > :not(.loading)')) return;
   state.scroll[state.tab] = window.scrollY;
   state.tab = tab;

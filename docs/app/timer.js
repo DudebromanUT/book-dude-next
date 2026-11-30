@@ -14,8 +14,7 @@ import { WARN } from './ntfy.js';
 import { isGrownup } from './cloud.js';
 import { icon } from './icons.js';
 import { BY_ID } from './books.js';
-import { goTab } from './tabs.js';
-import { renderProgress } from './progress.js';
+import { goTab, refreshJobs } from './tabs.js';
 import { noteClock } from './usage.js';
 
 const UP_SEEN = 'book-dude:timer-up-seen';
@@ -194,7 +193,7 @@ async function change(what, minutes) {
   if (r.back) {
     const cfg = C.reward(state.settings.reward);
     await saveReward({ given: Math.max(0, cfg.given - r.back) });
-    if (state.tab === 'progress') renderProgress();
+    if (state.tab === 'progress' || state.tab === 'today') refreshJobs();
   }
   dismissed = '';
   paintTimer();
@@ -234,7 +233,7 @@ export const actions = {
     if (!(n > 0)) { toast('Her bank is empty.'); return; }
     await saveReward({ given: C.reward(state.settings.reward).given + n });
     const said = await cashIn(n);
-    if (state.tab === 'progress') renderProgress();
+    if (state.tab === 'progress' || state.tab === 'today') refreshJobs();
     toast([plural(n, 'more minute') + ' from her bank.', said, 'On the Switch? Add them in Nintendo’s Parental Controls app too.'].filter(Boolean).join(' '));
   }),
   'timer-stop': () => asGrownup(() => {

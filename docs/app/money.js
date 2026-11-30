@@ -15,11 +15,12 @@ import { hoursText } from './cobol.js';
 import { post } from './dude-ai.js';
 import { party } from './meters.js';
 import { cashIn } from './timer.js';
+import { refreshJobs } from './tabs.js';
 
 // "A trip to the bookstore" reads as "earned a trip to the bookstore" mid-sentence.
 const prizeText = prize => String(prize).replace(/^(A|An|The)\b/, w => w.toLowerCase());
 const moneyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const money = n => { const s = moneyFormat.format(n); return s.endsWith('.00') ? s.slice(0, -3) : s; };
+export const money = n => { const s = moneyFormat.format(n); return s.endsWith('.00') ? s.slice(0, -3) : s; };
 // One payout in a sentence: "$100 for your Barnes & Noble account", or the non-money prize.
 export const rewardLabel = cfg => (cfg.perPoint > 0 ? money(cfg.every * cfg.perPoint) + ' for ' + cfg.where : prizeText(cfg.prize));
 
@@ -348,7 +349,7 @@ export const actions = {
         : '<p>Tap this after a grown-up hands over ' + esc(prize) + '. The jar keeps counting toward the next one.</p>',
       cash ? 'Mark as deposited' : 'Mark as given', async () => {
         await saveReward({ paid: cfg.paid + st.owed });
-        renderProgress();
+        refreshJobs();
         toast(cash ? amount + ' deposited! Enjoy the bookstore. (Socks required.)' : 'Marked as given. Enjoy the bookstore! (Socks optional. Kidding. Socks required.)');
       });
   }),
@@ -370,7 +371,7 @@ export const actions = {
     if (!(n > 0)) return;
     await saveReward({ given: C.reward(state.settings.reward).given + n });
     const clock = await cashIn(n);
-    renderProgress();
+    refreshJobs();
     toast(plural(n, 'minute') + ' of screen time cashed in. ' + (clock || fill('{cat} recommends stretching first.')) + ' On the Switch? Add them in Nintendo’s Parental Controls app too.');
   },
   'given-minus': guard(async () => { const cfg = C.reward(state.settings.reward); await saveReward({ given: Math.max(0, cfg.given - 30) }); renderMore(); }),

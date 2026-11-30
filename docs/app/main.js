@@ -16,7 +16,7 @@ import { applyAccent, startPets } from './more.js';
 import { openBook } from './book.js';
 import { registerWorker } from './offline.js';
 import { rewardPoints, tellPayouts } from './money.js';
-import { TABS, render } from './tabs.js';
+import { tabFor, render } from './tabs.js';
 import { listen } from './events.js';
 import { HISTORY, addHistory, offerCarry } from './backup.js';
 import { syncSchool } from './school.js';
@@ -82,8 +82,7 @@ async function start() {
     warn.hidden = false;
   }
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { state.persisted = p; }).catch(() => {});
-  const initial = location.hash.slice(1);
-  state.tab = TABS.includes(initial) ? initial : 'explore';
+  state.tab = tabFor(location.hash.slice(1));
   newDudeLine();
   render();
   startUsage();
