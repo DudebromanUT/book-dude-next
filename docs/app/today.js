@@ -15,6 +15,7 @@ import { BY_ID } from './books.js';
 import { activeKid, activeKidName, isGrownup, call } from './cloud.js';
 import { rewardPoints, screenStatus, money } from './money.js';
 import { examTitle } from './cobol.js';
+import { allGifts, giftWhat, noteFor, loadNotes } from './gifts.js';
 
 /** Whether this device shows Today: a phone signed in as a grown-up, with a reader open. */
 export const hasToday = () => isGrownup() && !!activeKid();
@@ -129,8 +130,33 @@ function clockHtml() {
     '<h2 class="today-h" id="today-screen">Screen time <small>' + esc(status) + '</small></h2>' +
     '<p class="today-bank"><b>' + fmtNum(st.owed) + '</b> <span>' + (st.owed === 1 ? 'minute' : 'minutes') + ' in her bank</span></p>' +
     (going ? '<p class="today-clock" id="today-clock">' + icon('clock') + '<span>' + esc(clockText(t, now)) + '</span></p>' : '') +
-    (st.owed ? '<div class="today-buttons"><button type="button" class="btn primary" data-act="minutes-given">Cash in</button></div>' : '') +
+    '<div class="today-buttons">' + (st.owed ? '<button type="button" class="btn primary" data-act="minutes-given">Cash in</button>' : '') +
+      '<button type="button" class="btn" data-act="gift-open" data-kind="30">' + icon('gift') + 'Gift 30</button>' +
+      '<button type="button" class="btn" data-act="gift-open" data-kind="60">' + icon('gift') + 'Gift 60</button></div>' +
   '</section>';
+}
+
+// "today", "yesterday", or the weekday, for this week's gifts.
+function dayWord(iso) {
+  const d = new Date(iso), now = new Date(), days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  return days === 0 ? 'today' : days === 1 ? 'yesterday' : new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(d);
+}
+
+// This week's gifts, each with who gave it and the note (a shared one says she sees it), and a way to give another.
+function giftsHtml() {
+  const since = Date.now() - 7 * 864e5;
+  const list = allGifts().filter(g => !g.undone && Date.parse(g.at) >= since);
+  const rows = list.slice(0, 6).map(g => {
+    const note = noteFor(g.id);
+    return line('gift', esc(giftWhat(g)) + ' from ' + esc(g.from) + ', ' + esc(dayWord(g.at)),
+      note ? '“' + esc(note) + '”' + (g.say ? ' · she sees why' : '') : g.say ? '“' + esc(g.say) + '” · she sees why' : 'No note',
+      g.dollars && !g.minutes ? button('gift-undo', 'Undo', { id: g.id }) : '');
+  });
+  rows.push(line('gift', 'Give a gift', 'Minutes or money, with a note for you two', button('gift-open', 'Give…', { kind: '30' })));
+  const mins = list.reduce((n, g) => n + g.minutes, 0), dollars = list.reduce((n, g) => n + g.dollars, 0);
+  const total = [mins ? mins + ' min' : '', dollars ? money(dollars) : ''].filter(Boolean).join(' and ');
+  return '<section class="panel today-card" aria-labelledby="today-gifts"><h2 class="today-h" id="today-gifts">Gifts this week' + (total ? ' <small>' + esc(total) + '</small>' : '') + '</h2>' +
+    '<ul class="today-lines jobs">' + rows.join('') + '</ul></section>';
 }
 
 function didHtml(u) {
@@ -190,14 +216,16 @@ function tick() {
   const clock = document.querySelector('#today-clock span'), t = C.timer(state.settings.timer), now = Date.now();
   if (clock && t && (C.timerState(t, now, 0) === 'running' || C.timerState(t, now, 0) === 'paused')) clock.textContent = clockText(t, now);
   loadUsage(false);
+  loadNotes(false, () => { if (state.tab === 'today') renderToday(); });
 }
 
 export function renderToday() {
   const u = summary();
   main.innerHTML = '<header class="view-head today-head"><div><h1>Today</h1><p class="hint today-seen" id="today-seen">' + esc(seenText(u)) + '</p></div>' +
       '<button type="button" class="icon-btn" data-act="tab" data-tab="more" aria-label="Settings">' + icon('gear') + '</button></header>' +
-    clockHtml() + didHtml(u) + waitHtml();
+    clockHtml() + didHtml(u) + waitHtml() + giftsHtml();
   clearInterval(ticker);
   ticker = setInterval(tick, 30000);
   loadUsage(false);
+  loadNotes(false, () => { if (state.tab === 'today') renderToday(); });
 }

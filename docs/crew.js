@@ -66,7 +66,10 @@ window.BOOK_CREW = [
       quizGrownup: ['You finished {title}! After the AR quiz, bring a grown-up to add your points. I’ll put them in the ledger.',
         '{title}: finished. Quiz: not yet. When it is, a grown-up adds the points and I write them down.'],
       close: ['Only {toGo} more points until your next reward. I can see it from here, and I have very good eyes.',
-        '{toGo} more points and something good happens. I’m warming up my happy strut.']
+        '{toGo} more points and something good happens. I’m warming up my happy strut.'],
+      // A gift from a grown-up, told once on her own device. {why} is their reason, only when they shared it.
+      gift: ['{from} gave you {what}! It’s a gift, so it didn’t cost a single point. I wrote it in my ledger.{why}',
+        'A gift from {from}: {what}. Gifts go in my ledger in my fanciest handwriting.{why}']
     }
   },
   {

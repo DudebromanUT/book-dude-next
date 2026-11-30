@@ -35,7 +35,8 @@ const ICONS = {
   cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5"/>',
   school: '<path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c3 2 8 2 11 0v-5M21.5 9v5"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
-  spell: '<path d="M4 18l4.5-12h1L14 18M5.7 14h6.6"/><path d="M15.5 13.5l2.2 2.2 4.3-4.7"/>'
+  spell: '<path d="M4 18l4.5-12h1L14 18M5.7 14h6.6"/><path d="M15.5 13.5l2.2 2.2 4.3-4.7"/>',
+  gift: '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19M12 9v11M12 9c-1.5-3-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3 5.5-4 5.5-1.5S14 9 12 9z"/>'
 };
 
 export const icon = (name, cls) => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"' + (cls ? ' class="' + cls + '"' : '') + '>' + ICONS[name] + '</svg>';
