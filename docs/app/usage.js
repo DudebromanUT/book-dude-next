@@ -101,7 +101,8 @@ let openAt = now(), taps = 0, lastTask = 0;
 let lastAct = { name: '', at: 0 };
 const recentAct = () => (now() - lastAct.at < RECENT ? lastAct.name : '');
 
-function deviceKind() {
+/** What kind of device this is, by its browser's own description: 'ipad', 'phone', 'tablet' or 'computer'. */
+export function deviceKind() {
   const ua = navigator.userAgent || '';
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ipad';
   if (/iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua))) return 'phone';

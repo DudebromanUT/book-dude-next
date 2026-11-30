@@ -18,7 +18,7 @@ import { registerWorker } from './offline.js';
 import { rewardPoints, tellPayouts } from './money.js';
 import { TABS, render } from './tabs.js';
 import { listen } from './events.js';
-import { HISTORY, addHistory } from './backup.js';
+import { HISTORY, addHistory, offerCarry } from './backup.js';
 import { syncSchool } from './school.js';
 import { account, activeKid, activeKidName, takeNotice } from './cloud.js';
 import { firstPull, startSync, checkAccount } from './sync.js';
@@ -104,6 +104,8 @@ async function start() {
   if (notice) toast(notice);
   if (kid) startSync(s);
   else if (account()) checkAccount();
+  // Just signed in on a device that had books of its own: the grown-up there chooses whether they come along.
+  if (kid) offerCarry(s);
   // Her reading history lands first, so a new school quiz for one of those books finds it. It is Maddy's own history,
   // built into the site, so it only lands on a device's own books: a reader from a family account has her books there.
   (s.history !== HISTORY && state.storage === 'ok' && !kid ? addHistory() : Promise.resolve()).then(() => syncSchool(true)).then(() => tellPayouts());

@@ -197,6 +197,35 @@ export const db = (() => {
   };
 })();
 
+/**
+ * The books this device kept of its own before a reader signed in here: { records, books, settings }, read without
+ * changing them, or null when there are none or they can't be read. Only while signed in, when they aren't the books
+ * on screen. A device that never had books of its own gets no empty database made for it.
+ */
+export function readOwnBooks() {
+  if (!KID || !window.indexedDB) return Promise.resolve(null);
+  return new Promise(resolve => {
+    let req;
+    try { req = indexedDB.open('reading-room:' + BASE); } catch (e) { resolve(null); return; }
+    req.onupgradeneeded = () => req.transaction.abort();
+    req.onerror = req.onblocked = () => resolve(null);
+    req.onsuccess = () => {
+      const d = req.result;
+      if (!['records', 'books', 'settings'].every(name => d.objectStoreNames.contains(name))) { d.close(); resolve(null); return; }
+      const t = d.transaction(['records', 'books', 'settings'], 'readonly');
+      const records = t.objectStore('records').getAll(), books = t.objectStore('books').getAll();
+      const keys = t.objectStore('settings').getAllKeys(), values = t.objectStore('settings').getAll();
+      t.oncomplete = () => {
+        const settings = {};
+        keys.result.forEach((k, i) => { settings[k] = values.result[i]; });
+        d.close();
+        resolve({ records: records.result || [], books: books.result || [], settings });
+      };
+      t.onerror = t.onabort = () => { d.close(); resolve(null); };
+    };
+  });
+}
+
 // Removes every reader's copy kept on this device (signing out). The device's own books are never touched.
 async function wipeProfiles() {
   let names = [];
