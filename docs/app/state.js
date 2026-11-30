@@ -14,7 +14,8 @@ const DB_NAME = KID ? KID_PREFIX + KID : 'reading-room:' + BASE;
 const PROFILES_KEY = UI_KEY + ':profiles';
 export const PAGE = 60;
 
-export const DEFAULT_FILTERS = { collection: '', level: '', points: '', interest: '', ages: '', genre: '', hideFinished: false };
+// showFinished: Explore leaves out the books she has finished (they're on My Shelves) unless she switches them on.
+export const DEFAULT_FILTERS = { collection: '', level: '', points: '', interest: '', ages: '', genre: '', showFinished: false };
 export const state = {
   tab: 'explore',
   query: '',

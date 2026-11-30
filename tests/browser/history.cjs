@@ -1,5 +1,6 @@
 /* Maddy's built-in reading history (docs/history.json): on a device that already has a book of hers, it lands on her
- * shelves once, her own copy of a book wins, a second start adds nothing, and it is all there offline.
+ * shelves once, her own copy of a book wins, a second start adds nothing, and it is all there offline. Explore leaves
+ * her finished books (the history among them) off its wall until she searches or switches them on.
  *
  *   Run:     node tests/browser/history.cjs
  *
@@ -72,6 +73,32 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(list, /Andrew ClementsFinished [A-Z][a-z]{2} \d{4}Quiz \d+%/, 'history shows the month and quiz score');
     await p.$eval('.tab[data-tab="progress"]', e => e.click()); await sleep(600);
     assert.match(clean(await p.textContent('#main')), /7 of 10 points/, 'history adds no reward points');
+
+    // Explore shows the books she hasn't finished: her history stays on My Shelves, a search still finds a finished
+    // book, and Show books I finished brings them all back.
+    await p.$eval('.tab[data-tab="explore"]', e => e.click()); await sleep(800);
+    const wall = await p.evaluate(async () => {
+      const { BOOKS } = await import('/book-dude-next/app/books.js');
+      const { state } = await import('/book-dude-next/app/state.js');
+      const done = id => !!(state.records[id] && state.records[id].status === 'finished');
+      return { all: BOOKS.length, open: BOOKS.filter(b => !done(b.book_id)).length,
+        firstDone: Array.from(document.querySelectorAll('#items .card')).slice(0, 24).filter(c => done(c.dataset.id)).length };
+    });
+    const shown = async () => Number((await p.textContent('#result-count')).replace(/[^0-9]/g, ''));
+    assert.equal(wall.firstDone, 0, 'none of the first 24 covers is a book she finished');
+    assert.equal(await shown(), wall.open, 'Explore counts the books she hasn’t finished');
+    assert.ok(wall.open < wall.all - total + 20, 'her history is off the wall');
+    assert.doesNotMatch(clean(await p.textContent('#coll-chips')), /Read Books/, 'her finished books’ chip has nothing to show');
+    await p.fill('#q', 'hatchet'); await sleep(600);
+    assert.ok(await p.$('#items .card[data-id="hatchet--gary-paulsen"]'), 'a search still finds a book she finished');
+    await p.fill('#q', ''); await sleep(600);
+    await p.$eval('[data-act="toggle-filters"]', e => e.click());
+    await p.$eval('#show-finished', e => e.click()); await sleep(400);
+    assert.equal(await shown(), wall.all, 'Show books I finished brings them all back');
+    assert.match(clean(await p.textContent('#active-filters')), /Including finished/);
+    assert.match(clean(await p.textContent('#coll-chips')), new RegExp('Read Books ' + Object.keys(HISTORY.customBooks).length + '(?!\\d)'));
+    await p.$eval('[data-act="clear-filter"][data-key="showFinished"]', e => e.click()); await sleep(400);
+    assert.equal(await shown(), wall.open, 'and the chip puts them away again');
 
     // A second start adds nothing, and it all works offline.
     await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1000);
