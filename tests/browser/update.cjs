@@ -45,8 +45,8 @@ const offlineVersion = p => p.evaluate(async () => (await caches.keys()).filter(
     const ctx = await browser.newContext({ ...devices['iPad (gen 7)'], timezoneId: 'America/Denver' });
     const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message));
-    await p.goto(BASE); await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]');
+    await p.goto(BASE); await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]');
     await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1500);
 
     // The version, under Settings → This device (no longer in small print on every screen).

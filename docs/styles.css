@@ -1242,3 +1242,29 @@ textarea.input.gift-note { min-height: 64px; }
 .set-body > .panel h2 { font-size: 1.02rem; }
 .set-body > .panel:only-child > h2:first-child { display: none; }
 .set-foot { margin-top: 14px; }
+
+/* The welcome a brand-new reader sees first (welcome.js): three short steps, each meant to fit one phone screen. */
+.welcome { display: grid; gap: 12px; }
+.welcome h1 { font-size: clamp(1.6rem, 6.5vw, 2.1rem); }
+.welcome h1:focus { outline: none; }
+.welcome .lead { margin: 0; }
+.welcome-dots { display: flex; gap: 6px; margin: 0; }
+.welcome-dots span[aria-hidden] { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.welcome-dots span.on { width: 22px; border-radius: 4px; background: var(--accent); }
+.welcome .face { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--line-strong); }
+.welcome-crew { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
+.welcome-crew li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.welcome-crew b { display: block; font-family: var(--serif); font-size: 1.02rem; line-height: 1.2; }
+.welcome-crew li span span { display: block; font-size: .8rem; line-height: 1.25; color: var(--muted); }
+.welcome-story { justify-self: start; text-align: left; white-space: normal; }
+.welcome-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.welcome-rows li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.welcome-rows p { margin: 0; font-size: .95rem; line-height: 1.4; }
+.welcome-rows b { display: block; font-family: var(--serif); font-size: 1.02rem; }
+.cobol-mark { display: grid; place-items: center; background: #0d1f14; color: #63f08a; }
+.cobol-mark svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cobol-voice { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .82rem; }
+.welcome-books { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.welcome-books .card-meta .a, .welcome-books .tags { display: none; }
+.welcome-books .card-meta .t { font-size: .78rem; line-height: 1.2; }
+.welcome-actions { justify-content: space-between; margin-top: 2px; }

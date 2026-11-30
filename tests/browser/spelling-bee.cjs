@@ -58,8 +58,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith(LINK.split('?')[0]) && !r.url().startsWith('data:')) outside.push(r.url()); });
 
     await p.goto(BASE);
-    await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]');
+    await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]');
     // The school link is set (a grown-up pasted it), and she already has 140 of the 150 One Bee words as gems.
     const ONE = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(DOCS, 'games/spelling-bee/words.js'), 'utf8'))(w); return w.SPELL_DATA.one.map(e => e[0].split('|')[0]); })();
     assert.equal(ONE.length, 150);

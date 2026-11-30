@@ -36,7 +36,8 @@ const ICONS = {
   school: '<path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c3 2 8 2 11 0v-5M21.5 9v5"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
   spell: '<path d="M4 18l4.5-12h1L14 18M5.7 14h6.6"/><path d="M15.5 13.5l2.2 2.2 4.3-4.7"/>',
-  gift: '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19M12 9v11M12 9c-1.5-3-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3 5.5-4 5.5-1.5S14 9 12 9z"/>'
+  gift: '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19M12 9v11M12 9c-1.5-3-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3 5.5-4 5.5-1.5S14 9 12 9z"/>',
+  cobol: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 8.5l3 2.5-3 2.5M12.5 13.5h4M12 17v3.5M8.5 20.5h7"/>',
 };
 
 export const icon = (name, cls) => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"' + (cls ? ' class="' + cls + '"' : '') + '>' + ICONS[name] + '</svg>';

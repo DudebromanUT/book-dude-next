@@ -1,6 +1,10 @@
-story length: 2140
-story start: Meet the crew Meet the crew THE FRIENDS WHO RUN THE READING ROOM The crew runs the Reading Room, and almost everybody has a job. Tap the Dude on Explore any time to come back here. BB, Head of Spelling Birdie Blanky, a sentient blanket, and the boss of Spelling BB. Please do not put BB in the washing machine. Bobby Joe, Head of Points Secretary bird, so of course Bobby Joe keeps the books: every p
-story end: le PROCESSING... HISTORY FILE LOADED. I AM COBOL. MY NAME MEANS COMMON BUSINESS-ORIENTED LANGUAGE. I WAS CREATED IN 1959. GRACE HOPPER’S IDEAS HELPED BUILD ME. MY FILE IS IN THE LIBRARY ON THE COBOL TAB, WITH MORE ARTICLES AND TESTS FOR POINTS. READ THE HISTORY FILE The Dude’s whole story Let’s read
+welcome 1: Step 1 of 3 Welcome to the Reading Room We’re the crew. We run the place, and everybody has a job. BB Head of Spelling Bobby Joe Head of Points Maple Gamemaster Fig Head of Naps Reddy Head of Lookout Gerald Head of Mischief The Dude Head of Cardigans Meet the crew and read the Dude’s story Skip Next
+welcome story link: btn small ghost welcome-story
+welcome 2: Step 2 of 3 Points, games and COBOL Bobby Joe Pass a book’s AR quiz at school and the points come here. I write every one in my ledger. Every 10 points, you pick one: $10 in your Greenlight account or 60 minutes of screen time. Maple The Games tab is mine. In Spelling BB, a word you spell right twice becomes a gem, and gems become points. COBOL MY LIBRARY HAS SHORT ARTICLES WITH TESTS. PASS ONE FOR POINTS. Back Next
+welcome 2 focus: Points, games and COBOL
+welcome 3: Step 3 of 3 Pick a first book Fig only naps on very good books, and these are Fig’s favorite beds. Tap one to see what it’s about. BEE­HIVE Wonder BEE­HIVE The Lightning Thief NEWBERY HONOR Charlotte's Web NEWBERY MEDAL The One and Only Ivan Or tell Reddy what you like: type anything in the search box on Explore. Back Let’s read
+first books: Wonder by R.J. Palacio. Beehive Children's Fiction 2014. Amazon rating 4.7 out of 5 from 87,817 ratings. book level 4.8. 11 AR points || The Lightning Thief by Rick Riordan. Beehive Young Adult 2007. Amazon rating 4.7 out of 5 from 65,844 ratings. book level 4.7. 13 AR points || Charlotte's Web by E.B. White. Newbery Honor 1953. Amazon rating 4.8 out of 5 from 33,578 ratings. book level 4.4. 5 AR points || The One and Only Ivan by Katherine Applegate. Newbery Medal 2013. Amazon rating 4.8 out of 5 from 29,005 ratings. book level 3.6. 4 AR points
+welcome back: Points, games and COBOL
 pet visiting: BB the blanket came to visit. Tap to hear what they have to say.
 pets off toast: The pets are taking a nap.
 pet layer after off: 0
@@ -187,7 +191,7 @@ quiz asks: Grown-up passcode Type the 4-digit passcode OK Cancel Forgot the pass
 quiz saved by a grown-up: Quiz result saved: 11 points! Maple wants a high five. / 11 points earned Quiz taken Oct 9, 2026
 forgot code: Reset the passcode? This turns the passcode off so a new one can be set. Nothing else changes. The grown-up settings will show the day it was reset. Reset passcode Cancel
 code reset: Passcode reset. Set a new one in Settings. / Off. Set a 4-digit passcode so only a grown-up can enter AR quiz results, update school points, mark rewards as given, change these settings, or restore a backup. / The passcode was reset with “Forgot the passcode?” on Oct 9, 2026.
-shared link opens: Holes / story shown=false / address now=https://dudebromanut.github.io/book-dude-next/
+shared link opens: Holes / welcome shown=false / address now=https://dudebromanut.github.io/book-dude-next/
 share preview without share sheet: Share this book Here’s your message. You’ll see it again before it sends. Check out Holes by Louis Sachar! Newbery Medal (1999) · AR level 4.6 · 7 AR points Plus a link that opens this book in Book Dude. Copy message Email Cancel
 email link: mailto:?subject=Holes by Louis Sachar&body=Check out Holes by Louis Sachar! Newbery Medal (1999) · AR level 4.6 · 7 AR points https://dudebromanut.github.io/book-dude-next/?book=holes--louis-sachar
 copied: Message copied. Paste it into a text or an email. / Check out Holes by Louis Sachar! Newbery Medal (1999) · AR level 4.6 · 7 AR points https://dudebromanut.github.io/book-dude-next/?book=holes--louis-sachar

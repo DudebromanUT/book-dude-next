@@ -173,7 +173,7 @@ async function until(what, check, ms) {
       const offline = async off => { net.off = off; if (!off) await p.evaluate(() => window.dispatchEvent(new Event('online'))); };
       return { ctx, p, offline };
     };
-    const ready = async p => { await p.waitForSelector('.view-head', { timeout: 15000 }); await sleep(300); if (await p.$('#sheet[open] .story')) { await p.click('.story .btn[data-act="close-sheet"]'); await sleep(300); } };
+    const ready = async p => { await p.waitForSelector('.view-head', { timeout: 15000 }); await sleep(300); if (await p.$('#sheet[open] .welcome')) { await p.click('.welcome .btn[data-act="close-sheet"]'); await sleep(300); } };
     // Settings, with the family account showing: on a grown-up's phone with a reader open, that's a tap on its group.
     const more = async p => {
       await p.$eval('.tab[data-tab="more"]', e => e.click());

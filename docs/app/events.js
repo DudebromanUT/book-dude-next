@@ -38,9 +38,10 @@ import * as timer from './timer.js';
 import * as alerts from './alerts.js';
 import * as check from './check.js';
 import * as gifts from './gifts.js';
+import * as welcome from './welcome.js';
 import { noteTap, noteSubmit } from './usage.js';
 
-const FEATURES = [page, tabs, explore, shelves, progress, more, book, myBooks, dudeTalk, money, backup, offline, share, grownup, dudeAi, cobol, accountUi, arUi, piano, guide, timer, alerts, check, gifts];
+const FEATURES = [page, tabs, explore, shelves, progress, more, book, myBooks, dudeTalk, money, backup, offline, share, grownup, dudeAi, cobol, accountUi, arUi, piano, guide, timer, alerts, check, gifts, welcome];
 
 // One list per kind of event. A name used twice would quietly lose one handler, so that is reported.
 function gather(kind) {

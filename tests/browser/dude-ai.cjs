@@ -89,9 +89,11 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await p.clock.setFixedTime(new Date('2026-10-23T12:00:00-06:00'));
     const tab = async t => { await p.$eval('.tab[data-tab="' + t + '"]', e => e.click()); await sleep(500); };
 
-    await p.goto(BASE); await p.waitForSelector('#sheet[open] .story');
-    assert.match((await txt(p, '.story .cobol-intro')), /MY FILE IS IN THE LIBRARY ON THE COBOL TAB/);
-    await p.click('.story .btn[data-act="close-sheet"]'); await sleep(500);
+    await p.goto(BASE); await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn.primary[data-act="welcome"]'); await sleep(300);
+    assert.match((await txt(p, '.welcome-rows')), /COBOL MY LIBRARY HAS SHORT ARTICLES WITH TESTS\. PASS ONE FOR POINTS\.$/, 'no chat before the link is in');
+    await p.click('.welcome .btn[data-act="welcome"]:not(.primary)'); await sleep(300);
+    await p.click('.welcome .btn[data-act="close-sheet"]'); await sleep(500);
     assert.equal(await p.$('.dude-asks'), null, 'nothing before the link is in');
     // Before the school link is in, COBOL's tab is there, and says it isn't set up on this device.
     await tab('cobol');
