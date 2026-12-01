@@ -61,7 +61,6 @@ export function route() {
   if (tab === state.tab && $('#main > :not(.loading)')) return;
   state.scroll[state.tab] = window.scrollY;
   state.tab = tab;
-  state.editingGoal = null;
   render();
   window.scrollTo(0, state.scroll[tab] || 0);
 }

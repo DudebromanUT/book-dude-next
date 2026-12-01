@@ -166,20 +166,35 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     await p.click('[data-act="close-sheet"]');
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     await p.$eval('.tab[data-tab="progress"]', e => e.click());
+    // Where her points came from is under More on Progress.
+    await p.click('#progress-more > summary');
     await p.waitForSelector('#ledger');
     const ledger = async () => clean(await p.textContent('#ledger'));
+    /* A year chip under More, tapped where it is drawn: it has to be the top thing at its own middle. (Playwright 1.56
+     * on GitHub works out the wrong spot for it inside the open More, so the check and the tap are done in the page.) */
+    const year = async y => {
+      const miss = await p.$eval('[data-act="ledger-year"][data-year="' + y + '"]', el => {
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        if (at && (at === el || el.contains(at))) { el.click(); return ''; }
+        return (at ? at.outerHTML.slice(0, 100) : 'nothing') + ' covers it at ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') +
+          ', scrolled ' + Math.round(window.scrollY) + ', viewport ' + Math.round(visualViewport.offsetTop) + '/' + visualViewport.scale;
+      });
+      assert.equal(miss, '', 'the ' + y + ' chip can be tapped');
+    };
     let text = await ledger();
     assert.match(text, /^Where your points came from\s*2026-27\s*2025-26\s*All time\s*School year 2026-27: 17 points from 4 entries\./);
     assert.match(text, /AR quizzes7 points\s*Oct 1, 2026\s*Hatchet\s*\+7/);
     assert.match(text, /Book Dude tests5 points\s*Nov 14, 2026\s*Test on Topaz Mountain: Rocks, People, and Memory\s*\+4\s*Nov 14, 2026\s*Think-about-it question on Topaz Mountain: Rocks, People, and Memory\s*\+1/);
     assert.match(text, /Home points5 points\s*[A-Z][a-z]{2} \d{1,2}, 2026\s*The Extremely Embarrassing Life of Lottie Brooks\s*\+5/);
     assert.match(text, /How your points are counted\s*AR points from the school’s report \(52\.5, above the starting line of 40\): 12\.5 \+ Book Dude tests: 5 \+ home points: 5 \+ spelling: 0 = 22\.5 points\./);
-    await p.click('[data-act="ledger-year"][data-year="2025-26"]');
+    await year('2025-26');
     text = await ledger();
     assert.match(text, /School year 2025-26: 3 points from 1 entry\./);
     assert.match(text, /Frindle\s*\+3/);
     assert.match(text, /Book Dude tests0 points\s*None this school year\./);
-    await p.click('[data-act="ledger-year"][data-year="all"]');
+    await year('all');
     assert.match(await ledger(), /All time: 20 points from 5 entries\./);
 
     // A payout: 22.5 points is two choices; the first into the jar is a $10 payout, and her parents are told once.
@@ -214,4 +229,4 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     await browser.close();
     server.close();
   }
-})().catch(e => { console.error('FAILED', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });
+})().catch(e => { console.error('FAILED', e.message.split('\n').slice(0, 16).join(' ')); process.exit(1); });
