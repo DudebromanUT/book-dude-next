@@ -216,4 +216,4 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     await browser.close();
     server.close();
   }
-})().catch(e => { console.error('FAILED', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });
+})().catch(e => { console.error('FAILED', e.message.split('\n').slice(0, 16).join(' ')); process.exit(1); });
