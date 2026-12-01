@@ -80,6 +80,17 @@
     window.addEventListener('pagehide', stop);
   }
 
+  // The "Book Dude" pill goes back to the tab she came from (Explore for the P.S., Progress for Practice with BB), where
+  // the app puts her back in her place (docs/app/place.js keeps it for this visit). Opened some other way, it goes to
+  // the Games tab, as the page says.
+  var TABS = ['today', 'explore', 'shelves', 'progress', 'cobol', 'games', 'more'];
+  var place = null;
+  try { place = JSON.parse(sessionStorage.getItem('reading-room:ui:' + BASE + ':place') || 'null'); } catch (e) { place = null; }
+  if (place && TABS.indexOf(place.tab) >= 0) {
+    var backs = document.querySelectorAll('a.bd-back');
+    for (var b = 0; b < backs.length; b++) backs[b].setAttribute('href', '../../#' + place.tab);
+  }
+
   window.BookDudeArcade = {
     open: function (game) {
       moveIn(game);

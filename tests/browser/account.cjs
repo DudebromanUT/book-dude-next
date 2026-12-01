@@ -376,6 +376,8 @@ async function until(what, check, ms) {
     /* ---- Game scores: hers on every device, the best of each level, and the family's scoreboard ---- */
     const scoresKey = 'book-dude:arcade:/book-dude-next/kid:' + MIA + ':maple-madness:records';
     const play = async (p, name, records) => {
+      // From the Games tab, as she would, so the game's Book Dude pill comes back to it.
+      await p.$eval('.tab[data-tab="games"]', e => e.click()); await sleep(300);
       await p.goto(BASE + 'games/maple-madness/');
       await p.waitForSelector('#levels .lvl');
       assert.equal(clean(await p.textContent('#playerFixed')), name);

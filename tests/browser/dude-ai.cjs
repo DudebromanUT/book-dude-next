@@ -38,6 +38,12 @@ function serve() {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Opening the app again: a new visit, so it starts fresh instead of where she was (docs/app/place.js keeps her place
+// only for the visit, and a reload in the middle of one keeps it).
+const newVisit = async pg => {
+  await pg.evaluate(() => { const clear = () => sessionStorage.clear(); window.addEventListener('pagehide', clear); document.addEventListener('visibilitychange', clear); });
+  await pg.reload();
+};
 const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 // What's on screen, with a space where one block ends and the next begins.
 const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').trim());
@@ -373,13 +379,13 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await p.$eval('#dude-chat-on', e => e.click()); await sleep(400);
 
     // Opening the app again soon after doesn't send the weekly numbers again.
-    await p.reload(); await p.waitForSelector('.view-head'); await sleep(1500);
+    await newVisit(p); await p.waitForSelector('.view-head'); await sleep(1500);
     assert.equal(posts.filter(x => x.body.action === 'report').length, 3, 'reopening doesn’t send the numbers again so soon');
 
     // After hours: the menu and the chat say when it runs, and the grown-up button still works, even with no internet.
     script.chat = { on: true, open: false, hours: '7-20', left: 40 };
     await p.clock.setFixedTime(new Date('2026-10-23T22:30:00-06:00'));
-    await p.reload(); await p.waitForSelector('.view-head'); await tab('cobol');
+    await newVisit(p); await p.waitForSelector('.view-head'); await tab('cobol');
     await p.waitForFunction(() => /CLOSED UNTIL 7 A\.M\./.test(document.querySelector('#main .cobol-view').innerText), null, { timeout: 10000 });
     await option(1);
     assert.match((await txt(p, V)), /COBOL IS OFF RIGHT NOW\. IT RUNS FROM 7 A\.M\. TO 8 P\.M\./);
@@ -436,7 +442,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     script.chat = { on: true, open: true, hours: '7-20', left: 40 };
     script.getMode = 'fail';
     await p.clock.setFixedTime(new Date('2026-10-23T12:00:00-06:00'));
-    await p.reload(); await p.waitForSelector('.view-head'); await tab('cobol');
+    await newVisit(p); await p.waitForSelector('.view-head'); await tab('cobol');
     await p.waitForFunction(() => /NO CONNECTION$/.test(document.querySelector('#main .t-opt[data-option="1"]').innerText.trim()), null, { timeout: 10000 });
     script.getMode = 'hold';
     await option(1);
@@ -500,7 +506,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     // With Claude off in the script: no picks, and the chat says it's off, but the history file and the test work,
     // from the tab and from About the Dude (which opens the history on the COBOL tab).
     script.ai = false;
-    await p.reload(); await p.waitForSelector('.view-head'); await tab('explore'); await sleep(2500);
+    await newVisit(p); await p.waitForSelector('.view-head'); await tab('explore'); await sleep(2500);
     assert.equal(await p.$('.dude-asks'), null);
     await p.click('.dude-avatar'); await p.waitForSelector('#sheet .story');
     assert.match((await txt(p, '.story .cobol-intro')), /MY FILE IS IN THE LIBRARY ON THE COBOL TAB, WITH MORE ARTICLES AND TESTS FOR POINTS\./);

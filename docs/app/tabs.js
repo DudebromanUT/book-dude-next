@@ -10,7 +10,7 @@ import { renderExplore, updateResults } from './explore.js';
 import { renderShelves } from './shelves.js';
 import { renderProgress } from './progress.js';
 import { renderMore } from './more.js';
-import { renderCobol } from './cobol.js';
+import { renderCobol, holdCobol } from './cobol.js';
 import { renderGames } from './games.js';
 import { hasToday, renderToday } from './today.js';
 
@@ -60,6 +60,8 @@ export function route() {
   const tab = tabFor(location.hash.slice(1));
   if (tab === state.tab && $('#main > :not(.loading)')) return;
   state.scroll[state.tab] = window.scrollY;
+  // COBOL keeps her place on its screen (how far she'd read, picked answers, unsent words) for when she comes back.
+  if (state.tab === 'cobol') holdCobol();
   state.tab = tab;
   render();
   window.scrollTo(0, state.scroll[tab] || 0);

@@ -5,7 +5,8 @@
  * is no voice, and nothing rewards coming back or chatting longer. A line that never scrolls away says it's an AI and
  * that Mom and Dad can read the chats, a soft timer suggests a break, and a small yellow "Talk to a grown-up" button is
  * always there, so asking for help never depends on typing the right words. Her lines say HUMAN>, and her name never
- * goes to the script. The conversation stays on screen until the app closes; the script keeps the log.
+ * goes to the script. The conversation stays on screen until the app closes (a game or an update in between doesn't
+ * end it: place.js keeps it for the visit); the script keeps the log.
  *
  * Each test is multiple choice (80% to pass, points once), then one think-about-it question with no right answer: she
  * types a short answer, COBOL responds to it through the script (or later, when COBOL is closed), and answering earns
@@ -41,7 +42,8 @@ const THINK_KEY = 'thinkReplies';        // Setting: COBOL's reply to each think
 const reply = a => (state.settings[THINK_KEY] || {})[a.id] || '';
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The terminal: which screen is up. It starts on the main menu and keeps its place while she visits other tabs.
+// The terminal: which screen is up. It starts on the main menu and keeps its place while she visits other tabs, and
+// when the app loads again in the same visit (place.js).
 
 let screen = 'menu';                     // menu, chat, library, article, tests, test, result or grownup
 let current = null;                      // The article being read or tested.
@@ -54,6 +56,7 @@ let order = [];                          // This try's shuffled choices: for eac
 let result = null;                       // The last test: { right, missed: [question indexes], earned, already }
 let before = 'menu';                     // The screen under the grown-up panel.
 let draft = '';                          // Words from Ask COBOL waiting in the chat box, for her to change or send.
+let held = null;                         // Her place on the screen while it isn't drawn: see holdCobol().
 
 const BREAKS = [15, 30, 45];             // Minutes at the terminal before it suggests a break.
 const SOUND_KEY = UI_KEY + ':terminal-sound';
@@ -312,12 +315,25 @@ function grownupBody() {
 
 const BODIES = { menu: menuBody, chat: chatBody, library: libraryBody, article: articleBody, tests: testsBody, test: testBody, result: resultBody };
 
+// Which screen is drawn, and for which article: a redraw of the same one keeps her place in it.
+const drawn = () => screen + ':' + (current ? current.id : '');
+
 function draw(focus) {
   const box = $('.cobol-view', main);
   if (state.tab !== 'cobol' || !box) return;
   noteScreen('cobol:' + screen);
-  if (screen === 'grownup') { box.innerHTML = grownupBody(); return; }
+  if (screen === 'grownup') { box.innerHTML = grownupBody(); box.dataset.drawn = ''; return; }
+  // A redraw while she reads (new quizzes, a sync from another device) keeps the article where she had it.
+  const was = box.dataset.drawn === drawn() && $('.t-body', box);
+  const y = was ? was.scrollTop : 0;
   box.innerHTML = frame(BODIES[screen]());
+  box.dataset.drawn = drawn();
+  const body = $('.t-body', box);
+  if (body && y) body.scrollTop = y;
+  if (held) {
+    if (held.at === drawn()) put(box, held);
+    held = null;
+  }
   const log = $('.t-log', box);
   if (log) log.scrollTop = log.scrollHeight;
   const input = screen === 'chat' && $('#chat-input', box);
@@ -326,7 +342,46 @@ function draw(focus) {
   if (focus && input) input.focus();
 }
 
+/**
+ * Her place on the terminal, kept when the screen goes away (another tab, or the app about to reload) and put back the
+ * next time it is drawn: how far down the article or test she was, the answers she had picked, and the words in the
+ * think-about-it box that she hadn't sent yet. Words in the chat box wait like Ask COBOL's do, until the chat is open.
+ */
+export function holdCobol() {
+  const now = onScreen();
+  if (!now) return;
+  if (now.typed.trim()) draft = now.typed;
+  held = { at: now.at, picks: now.picks, y: now.y, think: now.think };
+}
+
+// What is on the terminal right now that drawing it again would lose, or null when it isn't on screen.
+function onScreen() {
+  const box = state.tab === 'cobol' && $('.cobol-view', main);
+  if (!box || screen === 'grownup' || box.dataset.drawn !== drawn()) return null;
+  const form = $('form[data-form="cobol-test"]', box);
+  const body = $('.t-body', box);
+  return {
+    at: drawn(),
+    picks: form && current && current.test ? current.test.questions.map((q, i) => { const c = form.querySelector('input[name="q' + i + '"]:checked'); return c ? Number(c.value) : null; }) : null,
+    y: body ? Math.round(body.scrollTop) : 0,
+    think: ($('#think-input', box) || {}).value || '',
+    typed: ($('#chat-input', box) || {}).value || ''
+  };
+}
+
+function put(box, h) {
+  const form = $('form[data-form="cobol-test"]', box);
+  if (form && Array.isArray(h.picks)) {
+    h.picks.forEach((c, i) => { const r = Number.isInteger(c) && form.querySelector('input[name="q' + i + '"][value="' + c + '"]'); if (r) r.checked = true; });
+  }
+  const think = $('#think-input', box);
+  if (think && h.think) think.value = h.think;
+  const body = $('.t-body', box);
+  if (body && h.y) body.scrollTop = h.y;
+}
+
 function go(next) {
+  held = null;
   if (next === 'test') order = [];
   if (next === 'test' && (screen === 'tests' || screen === 'article')) testFrom = screen;
   if (next === 'chat') { enterChat(); recheck(); }
@@ -590,6 +645,54 @@ export function cobolOpenNow() {
 /** The first article in the Library with a test she hasn't passed, for the P.S. (dude-talk.js). */
 export function nextArticle() {
   return TESTED.find(a => !a.alwaysDone && !earned(examId(a))) || null;
+}
+
+/** The terminal as she left it, for her place in the app (place.js): the screen (the one under the grown-up panel, if
+ * that is up), the article, a test's order and picked answers, a result, the chat so far and her unsent words. */
+export function cobolPlace() {
+  // Only looks: the app may just be going to the background, and she carries on when it comes back.
+  const now = onScreen();
+  const s = screen === 'grownup' ? before : screen;
+  const at = s + ':' + (current ? current.id : '');
+  const h = now || (held && held.at === at ? held : {});
+  return {
+    screen: s, id: current ? current.id : '', from: testFrom,
+    order: s === 'test' ? order : null, result: s === 'result' ? result : null,
+    picks: h.picks || null, y: h.y || 0, think: h.think || '', typed: (now && now.typed.trim() ? now.typed : '') || draft || '',
+    chat: (state.chat || []).slice(-40), since: state.chatSince || 0, last: state.chatLast || 0, breaks: state.breaksSeen || 0
+  };
+}
+
+const permutation = (o, n) => Array.isArray(o) && o.length === n && o.slice().sort((x, y) => x - y).every((v, i) => v === i);
+
+/** Puts the terminal back from cobolPlace(), checking everything (it comes from storage). Drawn on the next visit to the tab. */
+export function restoreCobol(p) {
+  if (!p || typeof p !== 'object') return;
+  const a = typeof p.id === 'string' ? BY_ARTICLE.get(p.id) || null : null;
+  const t = a && a.test;
+  const r = p.result;
+  const okResult = t && r && typeof r === 'object' && Number.isInteger(r.right) && r.right >= 0 && r.right <= t.questions.length &&
+    Array.isArray(r.missed) && r.missed.every(i => Number.isInteger(i) && i >= 0 && i < t.questions.length);
+  let s = ['menu', 'chat', 'library', 'tests', 'article', 'test', 'result'].includes(p.screen) ? p.screen : 'menu';
+  if (['article', 'test', 'result'].includes(s) && !a) s = 'library';
+  else if ((s === 'test' || s === 'result') && !t) s = 'article';
+  else if (s === 'result' && !okResult) s = 'test';
+  screen = s;
+  current = a;
+  testFrom = p.from === 'article' ? 'article' : 'tests';
+  order = s === 'test' && Array.isArray(p.order) && p.order.length === t.questions.length && p.order.every((o, i) => permutation(o, t.questions[i].choices.length)) ? p.order : [];
+  result = s === 'result' ? { right: r.right, missed: r.missed, earned: r.earned === true, already: r.already === true } : null;
+  const text = v => (typeof v === 'string' ? v.slice(0, 400) : '');
+  held = { at: s + ':' + (a ? a.id : ''), picks: Array.isArray(p.picks) ? p.picks.map(c => (Number.isInteger(c) ? c : null)) : null,
+    y: Number.isFinite(p.y) && p.y > 0 ? p.y : 0, think: text(p.think) };
+  draft = text(p.typed);
+  if (Array.isArray(p.chat)) {
+    state.chat = p.chat.filter(m => m && ['user', 'assistant', 'note'].includes(m.role) && typeof m.text === 'string')
+      .map(m => ({ role: m.role, text: m.text.slice(0, 4000) })).slice(-40);
+  }
+  if (Number.isFinite(p.since) && p.since > 0) {
+    Object.assign(state, { chatSince: p.since, chatLast: Number.isFinite(p.last) && p.last > 0 ? p.last : p.since, breaksSeen: Number.isInteger(p.breaks) ? p.breaks : 0 });
+  }
 }
 
 export const actions = {

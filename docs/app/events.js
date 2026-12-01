@@ -14,6 +14,7 @@ import { flushNote } from './book.js';
 import { render, route, goTab } from './tabs.js';
 import { syncSchool } from './school.js';
 import { refreshCobol } from './cobol.js';
+import { keepPlace } from './place.js';
 import * as page from './page.js';
 import * as tabs from './tabs.js';
 import * as explore from './explore.js';
@@ -81,6 +82,11 @@ export function listen() {
     actions[el.dataset.act](el, e);
   });
   $('.brand').addEventListener('click', e => { e.preventDefault(); goTab('explore'); });
+  // A link out of the app (a game, Practice with BB, the P.S.): her place is noted before the next page asks for it.
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && !e.defaultPrevented && a.pathname !== location.pathname) keepPlace();
+  });
 
   document.addEventListener('input', e => {
     const t = e.target;
@@ -117,9 +123,10 @@ export function listen() {
   confirmBox.addEventListener('click', e => { if (e.target === confirmBox) confirmBox.close(); });
 
   window.addEventListener('hashchange', route);
-  window.addEventListener('pagehide', flushNote);
+  // Her place is noted whenever the app might be going away, so it opens again where she was (place.js).
+  window.addEventListener('pagehide', () => { flushNote(); keepPlace(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { flushNote(); hiddenAt = Date.now(); return; }
+    if (document.visibilityState === 'hidden') { flushNote(); keepPlace(); hiddenAt = Date.now(); return; }
     if (hiddenAt && Date.now() - hiddenAt > 30000) {
       newDudeLine();
       if (state.tab === 'explore' && !sheet.open) refreshBubble(true);
