@@ -37,7 +37,12 @@ window.BOOK_CREW = [
       'Spelling BB is my game. Spell a word right two times in a row and it turns into a gem.',
       'I read the word, you spell it back. I never get tired. Blankets don’t.',
       'A few spelling words a day keeps the bee jitters away.'
-    ]
+    ],
+    ps: {
+      // Spelling BB, on a day she hasn't practiced yet.
+      spelling: ['HOW ARE YOU!!? Sorry. Inside voice. Want to spell a few words with me? Two right in a row makes a gem.',
+        'HOW ARE YOU!!? Spelling time? Every 10 gems earns points, and I keep the gems extra cozy.']
+    }
   },
   {
     id: 'bobby', name: 'Bobby Joe', kind: 'secretary bird', title: 'Head of Points', art: 'bobby',
@@ -110,6 +115,9 @@ window.BOOK_CREW = [
     ps: {
       minutes: ['You have {minutes} of screen time saved, and it’s the weekend. Go find a grown-up and I’ll start the clock.',
         'Weekend report: {minutes} of screen time in your bank. I run the clock. Stretch first. I always do.'],
+      // Nothing else to do: Ask Fig picks a book.
+      pick: ['Can’t decide what to read? Let me nap on a book for you. If I fall asleep on it, it’s good.',
+        'Nothing on your Reading shelf? I’ll pick one. I’m always right.'],
       reading: ['You’re {p}% through {title}. I’m saving your spot. By sitting on it.',
         '{title}, {p}% done. I napped on it, so it must be good. Keep going.'],
       readingStart: ['How’s {title} going? Give it ten pages. That’s the rule. I made it.',
@@ -153,6 +161,11 @@ window.BOOK_CREW = [
   {
     id: 'dude', name: 'The Dude', kind: 'scientist, explorer, war hero and former fairy', title: 'Head of Cardigans',
     face: 'img/dude-face.jpg',
-    about: 'The Dude is The Dude.'
+    about: 'The Dude is The Dude.',
+    ps: {
+      // The next article in COBOL's Library with a test she hasn't passed.
+      cobol: ['COBOL has a file you haven’t read yet: {title}. Pass its test for {points} points.',
+        'Psst. COBOL’s Library has {title}. Its test is worth {points} points. I read it twice. Once upside down.']
+    }
   }
 ];

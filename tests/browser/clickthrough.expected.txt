@@ -13,9 +13,9 @@ result count: 637 books
 collections: All 637 Newbery Medal 105 Newbery Honor 346 Beehive (Utah) 97 Classics 54 Pulitzer 20 Printz 15 Carnegie 4 National Book Award 3
 install tip: Put Book Dude on your Home Screen In Safari, tap Share, then Add to Home Screen. Open it from that icon so your notes stay in one place. Got it
 first cards: All the Blues in the Sky by Renée Watson. Newbery Medal 2026. Amazon rating 4.5 out of 5 from 180 ratings. book level 5. 3 AR points || Duck and Moose: Duck Moves In! by Kirk Reedstrom. Beehive Graphic Novel 2026. Amazon rating 4.9 out of 5 from 16 ratings. AR points not verified || Dungeons and Drama by Kristy Boyce. Beehive Young Adult 2026. Amazon rating 4.4 out of 5 from 2,457 ratings. book level 4.7. 11 AR points || Faker by Gordon Korman. Beehive Children's Fiction 2026. Amazon rating 4.7 out of 5 from 690 ratings. book level 5.1. 8 AR points || The Girl Who Sang by Estelle Nadel with Bethany Strout; illustrated by Sammy Savos. Beehive YA Graphic Novel 2026. Amazon rating 4.8 out of 5 from 57 ratings. book level 3.2. 1 AR point || The Nine Moons of Han Yu and Luli by Karina Yan Glaser. Newbery Honor 2026. Amazon rating 4.7 out of 5 from 124 ratings. book level 6. 13 AR points
-bubble: BOBBY JOE SAYS These are real eyelashes. Thank you for noticing.
-next saying 0: Gamemaster’s orders: one chapter, then one game. Or two games. I’m flexible.
-next saying 1: Maniac Magee untied a knot nobody in town could untie. I can’t untie my own shoelaces. That’s why it’s socks only in here.
+bubble: BOBBY JOE SAYS These are real eyelashes. Thank you for noticing. P.S. from BB: HOW ARE YOU!!? Spelling time? Every 10 gems earns points, and I keep the gems extra cozy. Spell with BB
+next saying 0: Welsh terriers were bred to chase foxes out of holes. I chase plot twists.
+next saying 1: The Dude backwards is “Edud Eht.” Sounds like a wizard. I’m keeping it.
 next saying 2: Brian in Hatchet could have used a hawk’s eyes. They see about eight times better than yours.
 tip after dismiss: (none)
 search dragon count: 7 books found
@@ -46,7 +46,7 @@ beehive: 97 books found / Duck and Moose: Duck Moves In! | Dungeons and Drama | 
 after show more: 120
 no results: Maple looked everywhere for “zzqx” No luck. Is it a book that isn’t in the Reading Room? Add it yourself and track it like any other book. Add it as my book Show all books
 after reset-all: 637 books / q=
-surprise: From the Mixed-Up Files of Mrs. Basil E. Frankweiler / Fig fell asleep on this one. That means it’s good.
+surprise: The War That Saved My Life / Fig fell asleep on this one. That means it’s good.
 book sheet: Hatchet NEWBERY HONOR Hatchet Gary Paulsen Lvl 5.7 7 pts MG Share Find it at the library Salt Lake County Library. Tap Place hold, then log in with your library card. MY SHELF Favorite Want to read Reading Finished Paused Finish it for 30 extra minutes of screen time. My rating Tap a star to rate it. Tap it again to clear. MY NOTES Private to this device. Saves as you type. ABOUT THIS BOOK After a plane crash, a boy alone in the Canadian wilderness learns survival through mistakes, observation and persistence. Original summary · Present in supplied CSV Year 1988 (award year) Ages Not listed Genre Not listed Amazon rating 4.7 out of 5 (28,559 ratings) · See it Open Library rating 4.18 out of 5 (156 reader ratings) · See it Original list score 4.5 out of 5 (came with the book list; source not confirmed) ISBN 9781481486293 (1481486292) Cover Open Library ACCELERATED READER Book level 5.7 (reads like grade 5, month 7) AR points 7 Interest level Middle grades (4–8) Quiz number 367 Source Renaissance · checked Sep 28, 2026 Status Source checked AWARDS 1988 · Newbery · Honor
 library link: https://catalog.slcolibrary.org/polaris/search/searchresults.aspx?ctx=1.1033.0.0.1&type=Keyword&by=KW&sort=RELEVANCE&limit=TOM=bks&query=&page=0&term=Hatchet%20Paulsen
 reading shelf box: MY SHELF Favorite Want to read Reading Finished Paused Finish it for 30 extra minutes of screen time. My rating Tap a star to rate it. Tap it again to clear. HOW FAR ALONG? 0% Started on
@@ -71,7 +71,7 @@ share book preview: Share this book Here’s your message. You’ll see it again
 share preview with note: I just finished Hatchet by Gary Paulsen and gave it 5 stars! “Brian and the hatchet.” Newbery Honor (1988) · AR level 5.7 · 7 AR points Plus a link that opens this book in Book Dude.
 shared book: {"title":"Hatchet by Gary Paulsen","text":"I just finished Hatchet by Gary Paulsen and gave it 5 stars!\n\n“Brian and the hatchet.”\n\nNewbery Honor (1988) · AR level 5.7 · 7 AR points","url":"https://dudebromanut.github.io/book-dude-next/?book=hatchet--gary-paulsen"} / preview still open=false
 explore after sheet: 1 book found / Hatchet by Gary Paulsen. Newbery Honor 1988. Amazon rating 4.7 out of 5 from 28,559 ratings. book level 5.7. 7 AR points. Finished. your quiz: 7 pts. favorite. you rated it 5 out of 5
-bubble ps: P.S. from Bobby Joe: Only 3 more points until your next reward. I can see it from here, and I have very good eyes.
+bubble ps: P.S. from BB: HOW ARE YOU!!? Spelling time? Every 10 gems earns points, and I keep the gems extra cozy. Spell with BB
 shelves: Good morning My shelves Add a book Reading 0 Want to read 0 Finished 1 Paused 0 Favorites 1 Read Books 0 Nothing on the go Open any book and tap Reading to keep your place here. Explore books
 shelf finished: 7 pts Hatchet Gary Paulsen Finished Oct 5, 2026 ★ 5 7 pts earned
 shelf favorites: 7 pts Hatchet Gary Paulsen Finished Oct 5, 2026 ★ 5 7 pts earned
@@ -136,7 +136,7 @@ screen on: Screen time is on the Progress tab.
 extra tag: Amazon 4.7 (14k) 5 pts +60 min
 extra line: Finish it for 60 extra minutes of screen time.
 extra finished: You finished it! +60 minutes of screen time! (Bobby Joe is doing his happy strut.) After the AR quiz, add your points below. / You earned 60 extra minutes of screen time for this one.
-weekend ps: P.S. from Fig: You have 60 minutes of screen time saved, and it’s the weekend. Go find a grown-up and I’ll start the clock.
+weekend ps: P.S. from Fig: You have 60 minutes of screen time saved, and it’s the weekend. Go find a grown-up and I’ll start the clock. See my minutes
 screen card: SCREEN TIME 60 minutes waiting 60 minutes for each 10 points you spend on it · 30 extra for each book from the list you finish · Bridge to Terabithia: 60 extra Bridge to Terabithia +60 min Piano first: 0 of 90 minutes this week. Maple is holding the remote hostage. Cash-in opens Friday after school. Grown-up: cash in anyway 60 minutes earned (0 from points, 60 from books)
 minutes given box: Cash in screen time 60 minutes are waiting. Tap how many she’s using now, on any screen. The clock starts right away, on every phone signed in; the rest stays saved for later. 15 minutes 30 minutes All 60 Cancel
 minutes given: 30 minutes of screen time cashed in. The clock is running: it ends at 10:00 AM. On the Switch? Add them in Nintendo’s Parental Controls app too. / SCREEN TIME 30 minutes waiting 60 minutes for each 10 points you spend on it · 30 extra for each book from the list you finish · Bridge to Terabithia: 60 extra Bridge to Terabithia +60 min Piano first: 0 of 90 minutes this week. Maple is holding the remote hostage. Cash-in opens Friday after school. Grown-up: cash in anyway 60 minutes earned (0 from points, 60 from books) · given: 30

@@ -1268,3 +1268,15 @@ textarea.input.gift-note { min-height: 64px; }
 .welcome-books .card-meta .a, .welcome-books .tags { display: none; }
 .welcome-books .card-meta .t { font-size: .78rem; line-height: 1.2; }
 .welcome-actions { justify-content: space-between; margin-top: 2px; }
+
+/* The P.S. as what's next (dude-talk.js): one tap goes to what it's about; the card it lands on glows once. */
+.bubble .ps-go { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.bubble .ps-go:hover { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+.ps-go .ps-words { display: block; }
+.ps-go .ps-label { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 4px; font-weight: 700; color: var(--accent-text); }
+.ps-go .ps-label svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes ps-here { 0%, 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 4px transparent; } }
+.ps-here { animation: ps-here 1.8s ease-out; }
+.ps-here:focus { outline: none; }
