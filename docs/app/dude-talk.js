@@ -10,7 +10,7 @@ import { main, sheet, sheetBar } from './page.js';
 import { rewardLabel, rewardPoints, screenStatus } from './money.js';
 import { hasCode } from './grownup.js';
 import { aiButtonsHtml } from './dude-ai.js';
-import { storySectionHtml, nextArticle } from './cobol.js';
+import { storySectionHtml, nextArticle, cobolOpenNow } from './cobol.js';
 import { goTab } from './tabs.js';
 import { isGrownup } from './cloud.js';
 import { giftWords } from './gifts.js';
@@ -93,7 +93,7 @@ function untoldGift() {
 
 /* The P.S. is what's next: the one thing worth doing now, signed by the crew member in charge of it, with a button that
  * goes there. Anything waiting on her comes first (a gift, book money, points to spend, weekend minutes, quiz points).
- * After that her book, COBOL's next file and spelling take turns, a different one each day, and with nothing at all,
+ * After that her book, COBOL's next file (during COBOL's hours) and spelling take turns, a different one each day, and with nothing at all,
  * Fig picks a book. `to` is a card on Progress, `book` a book's page, `article` one of COBOL's files, `spelling`
  * Spelling BB and `fig` Ask Fig; `label` says where the button goes. */
 const dayNumber = () => Math.floor(Date.parse(today() + 'T12:00:00Z') / 864e5);
@@ -136,7 +136,8 @@ export function psLine() {
     const key = p ? 'reading' : 'readingStart';
     if (has(key)) turns.push(() => say(key, { title: reading[0].title, p }, keepReading));
   }
-  const article = has('cobol') ? nextArticle() : null;
+  // COBOL only during its hours of operation.
+  const article = has('cobol') && cobolOpenNow() ? nextArticle() : null;
   if (article) turns.push(() => say('cobol', { title: article.title, points: article.test.points }, { article: article.id, label: 'Read it' }));
   if (has('spelling') && spellingDue()) turns.push(() => say('spelling', {}, { spelling: true, label: 'Spell with BB' }));
   if (turns.length) return turns[dayNumber() % turns.length]();

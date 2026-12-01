@@ -1,6 +1,6 @@
 /* What's next: the P.S. in the crew's speech bubble on Explore says the one thing worth doing now, and its button goes
  * there. Points to spend go to Fig's Litter-Robot on Progress, book money waiting goes to the jar, quiz points go to the
- * book's page. With nothing waiting, her book, COBOL's next file and Spelling BB take turns by the day, a day she has
+ * book's page. With nothing waiting, her book, COBOL's next file (in COBOL's hours) and Spelling BB take turns by the day, a day she has
  * already spelled leaves spelling out, and with nothing at all Fig picks a book. A gift stays words only. The clock is
  * fixed on Monday to Thursday, so weekend minutes don't come up.
  *
@@ -130,6 +130,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // The P.S. itself names the file, so wait for COBOL's own screen to show it.
     await p.waitForFunction(() => location.hash === '#cobol' && /The California Condor/.test((document.querySelector('#main .cobol-view') || {}).innerText || ''));
     await explore();
+    // COBOL keeps its hours: at 9:30 at night on COBOL's day, the P.S. doesn't send her there.
+    await p.clock.setFixedTime(new Date(DAYS[turns.cobol.day] + 'T21:30:00-07:00'));
+    assert.notEqual((await fresh()).act, 'cobol-open', 'no COBOL after hours');
     // Once she has spelled today, spelling sits out until tomorrow.
     await day(turns.spelling.day);
     await run(async () => { const s = await import('/book-dude-next/app/state.js'); await s.saveSetting('spelling', Object.assign({}, s.state.settings.spelling, { t: Date.now() })); });

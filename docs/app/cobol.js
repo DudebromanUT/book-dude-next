@@ -561,6 +561,14 @@ export function openArticle(id) {
   else goTab('cobol');
 }
 
+/** Whether COBOL is within its hours of operation right now: the script's hours, or 7 a.m. to 9 p.m. before it has
+ * answered (as on the menu). The P.S. sends her to COBOL only then. */
+export function cobolOpenNow() {
+  const m = /^(\d{1,2})-(\d{1,2})$/.exec(chatInfo().hours || '') || [0, 7, 21];
+  const hour = new Date().getHours();
+  return hour >= Number(m[1]) && hour < Number(m[2]);
+}
+
 /** The first article in the Library with a test she hasn't passed, for the P.S. (dude-talk.js). */
 export function nextArticle() {
   return TESTED.find(a => !a.alwaysDone && !earned(examId(a))) || null;
