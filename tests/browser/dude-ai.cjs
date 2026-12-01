@@ -384,6 +384,11 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await option(1);
     assert.match((await txt(p, V)), /COBOL IS OFF RIGHT NOW\. IT RUNS FROM 7 A\.M\. TO 8 P\.M\./);
     assert.equal(await p.$('#chat-input'), null);
+    // Ask COBOL waits for the chat's hours too: a book's page doesn't offer it at night.
+    await p.evaluate(async () => (await import('/book-dude-next/app/book.js')).openBook('holes--louis-sachar'));
+    await p.waitForSelector('#sheet[open] .hero-actions');
+    assert.equal(await p.$('#sheet [data-act="ask-cobol"]'), null, 'no Ask COBOL after hours');
+    await p.click('#sheet .sheet-bar [data-act="close-sheet"]'); await sleep(200);
     assert.equal((await txt(p, V + ' .t-status')), AI_LINE);
     assert.deepEqual(await pfKeys(), ['PF1 LIBRARY', 'PF3 EXIT', 'PF5 SOUND OFF'], 'the sound choice was remembered');
     await ctx.setOffline(true);
@@ -441,6 +446,29 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await p.waitForSelector('#chat-input', { timeout: 10000 });
     await key(3);
     assert.match((await options())[0], /OPEN UNTIL 8 P\.M\.$/);
+
+    // Ask COBOL: a book's page, and a search that finds nothing, open the chat with words in its box, and nothing goes
+    // to COBOL until she presses Enter.
+    const chats = () => posts.filter(x => x.body.action === 'chat').length;
+    const sent = chats();
+    await tab('explore');
+    await p.evaluate(async () => (await import('/book-dude-next/app/book.js')).openBook('holes--louis-sachar'));
+    await p.waitForSelector('#sheet[open] [data-act="ask-cobol"]'); await shot('ask-cobol-book');
+    await p.click('#sheet [data-act="ask-cobol"]');
+    await p.waitForFunction(() => location.hash === '#cobol' && document.querySelector('#chat-input'));
+    await shot('ask-cobol-chat');
+    assert.equal(await p.$eval('#chat-input', e => e.value), 'Tell me about “Holes” by Louis Sachar. No spoilers, please.');
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'chat-input', 'the box has the focus');
+    assert.equal(await p.$('#sheet[open]'), null, 'the book’s page closes');
+    await tab('explore');
+    await p.fill('#q', 'zzqx dragons'); await sleep(500);
+    await p.click('#results [data-act="ask-cobol"]');
+    await p.waitForFunction(() => location.hash === '#cobol' && document.querySelector('#chat-input'));
+    assert.equal(await p.$eval('#chat-input', e => e.value), 'I’m looking for a book about zzqx dragons. Do you know any?');
+    assert.equal(chats(), sent, 'nothing went to COBOL');
+    await p.fill('#chat-input', '');
+    await tab('explore'); await p.fill('#q', ''); await sleep(400);
+    await tab('cobol'); await key(3);
 
     // The deliberately fake article: True/False and Yes/No questions (two choices each), and its parents' note goes to
     // COBOL with her think-about-it answer but is never shown in the article.
