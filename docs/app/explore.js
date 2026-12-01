@@ -12,6 +12,7 @@ import { dudeHtml } from './dude-talk.js';
 import { openBook } from './book.js';
 import { offlinePill } from './offline.js';
 import { noteResults } from './usage.js';
+import { chatOpen } from './cobol.js';
 
 function matches(b, words) {
   const f = state.filters;
@@ -213,6 +214,8 @@ export function updateResults() {
       ? '<div class="empty compact"><span class="pet"><img class="face" src="img/dog.jpg" alt="" width="84" height="84"></span>' +
           '<h2>' + esc(DUDE.dog) + ' looked everywhere for “' + esc(q) + '”</h2><p>No luck. Is it a book that isn’t in the Reading Room? Add it yourself and track it like any other book.</p>' +
           '<div class="row-actions"><button type="button" class="btn primary" data-act="add-book" data-title="' + esc(q) + '">' + icon('plus') + 'Add it as my book</button>' +
+          // While COBOL's chat is open, COBOL may know a book that isn't here.
+          (chatOpen() ? '<button type="button" class="btn ask-cobol" data-act="ask-cobol" data-ask="' + esc('I’m looking for a book about ' + q + '. Do you know any?') + '">' + icon('cobol') + 'Ask COBOL</button>' : '') +
           '<button type="button" class="btn" data-act="reset-all">Show all books</button></div></div>'
       : emptyState('No books match', 'Try loosening a filter.', '<button type="button" class="btn" data-act="reset-all">Show all books</button>') + addBookCta();
     return;

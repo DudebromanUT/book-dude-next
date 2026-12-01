@@ -10,6 +10,7 @@ import { cover, levelTag, pointsTag, mineTag, ratingSays, dl } from './cards.js'
 import { rewardPoints, screenStatus, bookExtra, pointsNews } from './money.js';
 import { customDetailsHtml } from './my-books.js';
 import { asGrownup, hasCode } from './grownup.js';
+import { chatOpen } from './cobol.js';
 
 export function levelMeaning(level) {
   const n = Number(level);
@@ -136,7 +137,9 @@ function sheetHtml(b) {
   const hero = '<section class="book-hero">' + cover(b) + '<div><h1>' + esc(b.title) + '</h1>' + (b.author ? '<p class="by">' + esc(b.author) + '</p>' : '') +
     '<div class="tags">' + levelTag(b) + pointsTag(b) + mineTag(b) + (b.ar_interest ? '<span class="tag">' + esc(b.ar_interest) + '</span>' : '') + (b.ages ? '<span class="tag">Ages ' + esc(b.ages) + '</span>' : '') + '</div>' +
     '<div class="hero-actions"><button type="button" class="btn small" data-act="share-book">' + icon('share') + 'Share</button>' +
-      '<a class="btn small library-btn" href="' + esc(libraryUrl(b)) + '" target="_blank" rel="noopener noreferrer">' + icon('book') + 'Find it at the library</a></div>' +
+      '<a class="btn small library-btn" href="' + esc(libraryUrl(b)) + '" target="_blank" rel="noopener noreferrer">' + icon('book') + 'Find it at the library</a>' +
+      // While COBOL's chat is open: ask it about this book, in words she can change before they go.
+      (chatOpen() ? '<button type="button" class="btn small ask-cobol" data-act="ask-cobol" data-ask="' + esc('Tell me about “' + b.title + '”' + (b.author ? ' by ' + b.author : '') + '. No spoilers, please.') + '">' + icon('cobol') + 'Ask COBOL</button>' : '') + '</div>' +
     '<p class="hint library-hint">Salt Lake County Library. Tap Place hold, then log in with your library card.</p></div></section>';
   const personal = '<section id="shelf-box" class="box" aria-label="My shelf">' + shelfHtml(b) + '</section>' +
     '<section class="box"><h3><label for="note">My notes</label></h3><textarea id="note" class="input" placeholder="Favorite parts, characters, words to remember, what you thought…">' + esc(r.note) + '</textarea>' +

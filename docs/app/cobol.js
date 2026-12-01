@@ -53,6 +53,7 @@ let breakTimer = 0;
 let order = [];                          // This try's shuffled choices: for each question, its choices' indexes.
 let result = null;                       // The last test: { right, missed: [question indexes], earned, already }
 let before = 'menu';                     // The screen under the grown-up panel.
+let draft = '';                          // Words from Ask COBOL waiting in the chat box, for her to change or send.
 
 const BREAKS = [15, 30, 45];             // Minutes at the terminal before it suggests a break.
 const SOUND_KEY = UI_KEY + ':terminal-sound';
@@ -186,7 +187,7 @@ function chatBody() {
   const closed = chatClosed();
   const prompt = closed ? '<p class="t-line t-note">' + esc(closed) + '</p>' :
     '<form data-form="cobol-chat" class="t-prompt" autocomplete="off"><label for="chat-input" class="t-who">HUMAN&gt;</label>' +
-    '<input id="chat-input" type="text" maxlength="400" enterkeyhint="send" spellcheck="true" aria-label="Message to COBOL"' + (sending ? ' disabled' : '') + '>' +
+    '<input id="chat-input" type="text" maxlength="400" enterkeyhint="send" spellcheck="true" aria-label="Message to COBOL"' + (draft ? ' value="' + esc(draft) + '"' : '') + (sending ? ' disabled' : '') + '>' +
     '<button type="submit" class="t-key"' + (sending ? ' disabled' : '') + '>ENTER</button></form>';
   return AI_LINE +
     '<div class="t-log" role="log" aria-live="polite">' + log + (sending ? '<p class="t-line t-note t-wait">WORKING<span class="t-cursor"></span></p>' : '') + '</div>' +
@@ -319,7 +320,10 @@ function draw(focus) {
   box.innerHTML = frame(BODIES[screen]());
   const log = $('.t-log', box);
   if (log) log.scrollTop = log.scrollHeight;
-  if (focus && screen === 'chat' && $('#chat-input', box)) $('#chat-input', box).focus();
+  const input = screen === 'chat' && $('#chat-input', box);
+  // Words from Ask COBOL wait in the box once, with the cursor at their end.
+  if (input && draft) { draft = ''; input.focus(); input.setSelectionRange(input.value.length, input.value.length); return; }
+  if (focus && input) input.focus();
 }
 
 function go(next) {
@@ -561,6 +565,20 @@ export function openArticle(id) {
   else goTab('cobol');
 }
 
+/** Whether COBOL's chat can take a message right now: set up here, reached, switched on, in its hours, and not done
+ * for the day. Ask COBOL shows only then. */
+export const chatOpen = () => !chatClosed();
+
+/** Ask COBOL from elsewhere in the app (a book's page, a search that found nothing): the chat opens with the words in
+ * its box, and nothing goes to COBOL until she presses Enter. */
+export function askCobol(text) {
+  if (chatClosed()) return;
+  draft = String(text || '').trim().slice(0, 400);
+  closeSheet();
+  if (state.tab === 'cobol') go('chat');
+  else { screen = 'chat'; goTab('cobol'); }
+}
+
 /** Whether COBOL is within its hours of operation right now: the script's hours, or 7 a.m. to 9 p.m. before it has
  * answered (as on the menu). The P.S. sends her to COBOL only then. */
 export function cobolOpenNow() {
@@ -581,6 +599,8 @@ export const actions = {
   'cobol-history': () => openArticle('cobol-history'),
   // From the P.S.: an article she hasn't read.
   'cobol-open': el => openArticle(el.dataset.id),
+  // From a book's page or a search that found nothing.
+  'ask-cobol': el => askCobol(el.dataset.ask),
   'cobol-pf1': () => {
     if (screen !== 'library') return go('library');
     window.scrollTo(0, 0);
