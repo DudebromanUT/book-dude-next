@@ -550,17 +550,37 @@ function open(id, next) {
   go(next);
 }
 
+/** Opens an article in COBOL's Library from anywhere in the app: Meet the crew's history file, or the P.S. */
+export function openArticle(id) {
+  const a = BY_ARTICLE.get(id);
+  if (!a) return;
+  closeSheet();
+  current = a;
+  screen = 'article';
+  if (state.tab === 'cobol') go('article');
+  else goTab('cobol');
+}
+
+/** Whether COBOL is within its hours of operation right now: the script's hours, or 7 a.m. to 9 p.m. before it has
+ * answered (as on the menu). The P.S. sends her to COBOL only then. */
+export function cobolOpenNow() {
+  const m = /^(\d{1,2})-(\d{1,2})$/.exec(chatInfo().hours || '') || [0, 7, 21];
+  const hour = new Date().getHours();
+  return hour >= Number(m[1]) && hour < Number(m[2]);
+}
+
+/** The first article in the Library with a test she hasn't passed, for the P.S. (dude-talk.js). */
+export function nextArticle() {
+  return TESTED.find(a => !a.alwaysDone && !earned(examId(a))) || null;
+}
+
 export const actions = {
   'cobol-option': el => pick(el.dataset.option),
   'cobol-read': el => open(el.dataset.id, 'article'),
-  // From About the Dude: COBOL's history file, in the Library on the COBOL tab.
-  'cobol-history': () => {
-    closeSheet();
-    current = BY_ARTICLE.get('cobol-history');
-    screen = 'article';
-    if (state.tab === 'cobol') go('article');
-    else goTab('cobol');
-  },
+  // From Meet the crew: COBOL's history file, in the Library on the COBOL tab.
+  'cobol-history': () => openArticle('cobol-history'),
+  // From the P.S.: an article she hasn't read.
+  'cobol-open': el => openArticle(el.dataset.id),
   'cobol-pf1': () => {
     if (screen !== 'library') return go('library');
     window.scrollTo(0, 0);

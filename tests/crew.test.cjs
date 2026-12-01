@@ -41,11 +41,12 @@ test('the visitors are the crew members with visits, in the list order, and the 
 
 test('each P.S. the app can show has exactly one crew member who signs it', () => {
   const crew = load().BOOK_CREW;
-  for (const key of ['owed', 'choose', 'quiz', 'quizGrownup', 'close', 'minutes', 'reading', 'readingStart']) {
+  for (const key of ['gift', 'owed', 'choose', 'quiz', 'quizGrownup', 'close', 'minutes', 'reading', 'readingStart', 'pick', 'spelling', 'cobol']) {
     const signers = crew.filter(c => c.ps && Array.isArray(c.ps[key]) && c.ps[key].length).map(c => c.id);
     assert.equal(signers.length, 1, key + ' is signed by ' + (signers.join(', ') || 'nobody'));
   }
-  assert.deepEqual(plain(crew.filter(c => c.ps).map(c => c.id)), ['bobby', 'fig'], 'points are Bobby Joe\'s, the clock and reading are Fig\'s');
+  assert.deepEqual(plain(crew.filter(c => c.ps).map(c => c.id)), ['bb', 'bobby', 'fig', 'dude'],
+    'spelling is BB\'s, points are Bobby Joe\'s, the clock, reading and picking a book are Fig\'s, and COBOL\'s files are the Dude\'s');
 });
 
 test('a new character needs only its own entry: a name, a picture and a few lines, and visits if it should walk by', () => {

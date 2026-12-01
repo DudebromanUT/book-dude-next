@@ -5,7 +5,7 @@
 import { $, $$, reducedMotion } from './util.js';
 import { state } from './state.js';
 import { closeSheet } from './page.js';
-import { psLine, refreshBubble } from './dude-talk.js';
+import { freshPs, refreshBubble } from './dude-talk.js';
 import { renderExplore, updateResults } from './explore.js';
 import { renderShelves } from './shelves.js';
 import { renderProgress } from './progress.js';
@@ -41,10 +41,10 @@ export function render(keepScroll) {
   const y = window.scrollY;
   setTabs();
   if (state.tab === 'explore') {
+    // The P.S. says what's next, so it looks again each time Explore draws.
+    freshPs();
     if (keepScroll && $('#results')) {
       updateResults();
-      // Her books changed, so the P.S. may have news.
-      state.dudePs = psLine();
       refreshBubble();
     } else renderExplore();
   } else if (state.tab === 'today') renderToday();

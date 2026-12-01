@@ -2,7 +2,7 @@
  * under it (signed by whoever's job it is), and "Meet the crew" (the crew, the rules, COBOL's history file from
  * cobol.js, and the Dude's whole story one tap away). The words are in docs/crew.js and docs/dude.js. */
 
-import { C, UI_KEY, $, esc, fmtNum, plural, DUDE, CREW, fill, pick } from './util.js';
+import { C, UI_KEY, $, esc, fmtNum, plural, DUDE, CREW, fill, pick, today, localDay, reducedMotion } from './util.js';
 import { icon } from './icons.js';
 import { BOOKS, BY_ID } from './books.js';
 import { state, saveSetting } from './state.js';
@@ -10,7 +10,8 @@ import { main, sheet, sheetBar } from './page.js';
 import { rewardLabel, rewardPoints, screenStatus } from './money.js';
 import { hasCode } from './grownup.js';
 import { aiButtonsHtml } from './dude-ai.js';
-import { storySectionHtml } from './cobol.js';
+import { storySectionHtml, nextArticle, cobolOpenNow } from './cobol.js';
+import { goTab } from './tabs.js';
 import { isGrownup } from './cloud.js';
 import { giftWords } from './gifts.js';
 
@@ -90,10 +91,20 @@ function untoldGift() {
   return g || null;
 }
 
+/* The P.S. is what's next: the one thing worth doing now, signed by the crew member in charge of it, with a button that
+ * goes there. Anything waiting on her comes first (a gift, book money, points to spend, weekend minutes, quiz points).
+ * After that her book, COBOL's next file (during COBOL's hours) and spelling take turns, a different one each day, and with nothing at all,
+ * Fig picks a book. `to` is a card on Progress, `book` a book's page, `article` one of COBOL's files, `spelling`
+ * Spelling BB and `fig` Ask Fig; `label` says where the button goes. */
+const dayNumber = () => Math.floor(Date.parse(today() + 'T12:00:00Z') / 864e5);
+// Spelling BB, on a day she hasn't opened it yet (its progress keeps when it last changed).
+const spellingDue = () => { const t = C.spelling(state.settings.spelling).t; return !t || localDay(t) !== today(); };
+
 export function psLine() {
   const owner = key => CREW.find(c => c.ps && Array.isArray(c.ps[key]) && c.ps[key].length) || null;
   const has = key => !!owner(key);
-  const say = (key, vars) => { const c = owner(key); return { text: fill(pick(c.ps[key]), vars), who: c.id }; };
+  // sig says what the P.S. is about, so a redraw that finds the same news keeps the same words (freshPs).
+  const say = (key, vars, go) => { const c = owner(key); return Object.assign({ text: fill(pick(c.ps[key]), vars), who: c.id, key, sig: key + JSON.stringify([vars || {}, go || {}]) }, go || {}); };
   // A new gift comes first, told once.
   const gift = has('gift') ? untoldGift() : null;
   if (gift) return say('gift', { from: gift.from, what: giftWords(gift), why: gift.say ? ' ' + gift.from + ' says it’s for this: “' + gift.say + '”' : '' });
@@ -101,26 +112,66 @@ export function psLine() {
   const total = rewardPoints();
   const spent = C.choices(total, cfg);
   const money = C.rewardStatus(spent.jarPoints, cfg);
-  if (cfg.on && money.owed && has('owed')) return say('owed', { prize: rewardLabel(cfg) });
-  if (spent.open && has('choose')) return say('choose', { points: fmtNum(spent.open * 10), minutes: cfg.minutes });
+  if (cfg.on && money.owed && has('owed')) return say('owed', { prize: rewardLabel(cfg) }, { to: 'jar', label: 'Show me' });
+  if (spent.open && has('choose')) return say('choose', { points: fmtNum(spent.open * 10), minutes: cfg.minutes }, { to: 'spend', label: 'Choose now' });
   const weekend = [0, 5, 6].includes(new Date().getDay());
   const minutes = cfg.screen && weekend ? screenStatus(total).owed : 0;
-  if (minutes && has('minutes')) return say('minutes', { minutes: plural(minutes, 'minute') });
+  if (minutes && has('minutes')) return say('minutes', { minutes: plural(minutes, 'minute') }, { to: 'screen', label: 'See my minutes' });
   const mine = Object.keys(state.records).filter(id => BY_ID.has(id)).map(id => [BY_ID.get(id), state.records[id]]);
   const newest = (x, y) => (y[1].updatedAt || '').localeCompare(x[1].updatedAt || '');
   const quiz = mine.filter(([, r]) => r.status === 'finished' && r.earnedPoints === null && r.quizScore === null && r.finishedDate && Date.now() - Date.parse(r.finishedDate) < 21 * 864e5).sort(newest)[0];
   const quizKey = hasCode() && has('quizGrownup') ? 'quizGrownup' : 'quiz';
-  if (quiz && has(quizKey)) return say(quizKey, { title: quiz[0].title });
+  if (quiz && has(quizKey)) return say(quizKey, { title: quiz[0].title }, { book: quiz[0].book_id, label: 'Add my points' });
+  // Nothing waiting on her: her book, COBOL's next file and spelling take turns.
+  const turns = [];
+  const reading = mine.filter(([, r]) => r.status === 'reading').sort(newest)[0];
+  const keepReading = reading ? { book: reading[0].book_id, label: (reading[1].progress || 0) ? 'Keep reading' : 'Open it' } : null;
+  const askFig = { fig: true, label: fill('Ask {cat}') };
   // Close to the next choice, or (with only the jar on) to the next payout.
   const toGo = cfg.on && !cfg.screen ? money.toGo : spent.toGo;
-  if ((cfg.on || cfg.screen) && total > 0 && toGo <= (cfg.on && !cfg.screen ? Math.max(5, cfg.every * 0.15) : 3) && has('close')) return say('close', { toGo: fmtNum(toGo) });
-  const reading = mine.filter(([, r]) => r.status === 'reading').sort(newest)[0];
-  if (reading) {
+  if ((cfg.on || cfg.screen) && total > 0 && toGo <= (cfg.on && !cfg.screen ? Math.max(5, cfg.every * 0.15) : 3) && has('close')) {
+    turns.push(() => say('close', { toGo: fmtNum(toGo) }, keepReading || askFig));
+  } else if (reading) {
     const p = reading[1].progress || 0;
     const key = p ? 'reading' : 'readingStart';
-    if (has(key)) return say(key, { title: reading[0].title, p });
+    if (has(key)) turns.push(() => say(key, { title: reading[0].title, p }, keepReading));
   }
-  return '';
+  // COBOL only during its hours of operation.
+  const article = has('cobol') && cobolOpenNow() ? nextArticle() : null;
+  if (article) turns.push(() => say('cobol', { title: article.title, points: article.test.points }, { article: article.id, label: 'Read it' }));
+  if (has('spelling') && spellingDue()) turns.push(() => say('spelling', {}, { spelling: true, label: 'Spell with BB' }));
+  if (turns.length) return turns[dayNumber() % turns.length]();
+  return has('pick') ? say('pick', {}, askFig) : '';
+}
+
+// The P.S. in the speech bubble: a button to what it's about, or just words when there's nowhere to go (a gift).
+function psHtml(ps) {
+  const words = 'P.S. from <b>' + esc(crewName(crewById(ps.who))) + '</b>: ' + esc(ps.text);
+  if (!ps.label) return '<p class="ps">' + words + '</p>';
+  const inner = '<span class="ps-words">' + words + '</span><span class="ps-label">' + esc(ps.label) + icon('chev') + '</span>';
+  if (ps.spelling) return '<a class="ps ps-go" href="games/spelling-bee/">' + inner + '</a>';
+  const act = ps.to ? 'data-act="ps-go" data-to="' + esc(ps.to) + '"'
+    : ps.book ? 'data-act="open" data-id="' + esc(ps.book) + '"'
+    : ps.article ? 'data-act="cobol-open" data-id="' + esc(ps.article) + '"'
+    : 'data-act="surprise"';
+  return '<button type="button" class="ps ps-go" ' + act + '>' + inner + '</button>';
+}
+
+// The P.S. goes to the card it's about on Progress (once Progress is drawn), which takes the focus and glows once.
+const PS_CARDS = { spend: '.meter.fig', jar: '.jar-card', screen: '.screen-card' };
+function showCard(selector) {
+  let tries = 0;
+  const look = () => {
+    const el = state.tab === 'progress' && $(selector, main);
+    if (!el) { if (++tries < 60) requestAnimationFrame(look); return; }
+    el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    el.classList.remove('ps-here');
+    void el.offsetWidth;
+    el.classList.add('ps-here');
+  };
+  requestAnimationFrame(look);
 }
 
 // Who's who. The Dude is the crew list's last entry; the others with lines take turns in the bubble.
@@ -191,7 +242,16 @@ function nextLine() {
 // A fresh line every time the app opens or comes back after a while.
 export function newDudeLine() {
   state.dudeLine = nextLine();
-  state.dudePs = psLine();
+  freshPs();
+}
+
+/** The P.S. again, whenever Explore draws: news replaces it, the same news keeps its words, and a gift stays until the
+ * app opens again, since each gift is told once. */
+export function freshPs() {
+  const old = state.dudePs && typeof state.dudePs === 'object' ? state.dudePs : null;
+  if (old && old.key === 'gift') return;
+  const next = psLine();
+  if (!old || !next || old.sig !== next.sig) state.dudePs = next;
 }
 
 // A crew member's picture: their photo or drawing (face), else their drawing in docs/pets.js (art).
@@ -210,13 +270,12 @@ export function dudeHtml() {
   const text = fill(line.text);
   const b = bookByTitle(line.title);
   const ps = state.dudePs && typeof state.dudePs === 'object' ? state.dudePs : null;
-  const signer = ps && crewById(ps.who);
   return '<section class="dude" aria-label="The Reading Room crew">' +
     '<button type="button" class="dude-avatar" data-act="story" aria-label="Meet the crew"><img src="img/dude-face.jpg" alt="" width="60" height="60"></button>' +
     '<div class="bubble" aria-live="polite"><span class="who">' + (who ? faceHtml(who, 'tiny') : '') + esc(crewName(who)) + ' says</span>' +
       '<button type="button" class="line" data-act="next-saying" title="Tap for another">' + esc(text) + '</button>' +
       (b ? '<button type="button" class="bubble-link" data-act="open" data-id="' + esc(b.book_id) + '">' + icon('book') + esc(b.title) + '</button>' : '') +
-      (ps ? '<p class="ps">P.S. from <b>' + esc(crewName(signer)) + '</b>: ' + esc(ps.text) + '</p>' : '') + aiButtonsHtml() +
+      (ps ? psHtml(ps) : '') + aiButtonsHtml() +
     '</div></section>';
 }
 
@@ -268,6 +327,7 @@ export function openStory() {
 
 export const actions = {
   story: () => openStory(),
+  'ps-go': el => { goTab('progress'); showCard(PS_CARDS[el.dataset.to] || 'h1'); },
   'next-saying': () => {
     state.dudeLine = nextLine();
     refreshBubble(true);
