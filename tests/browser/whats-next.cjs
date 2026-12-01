@@ -59,8 +59,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     // The P.S. as the app shows it when Explore opens.
     const explore = async () => { await p.$eval('.tab[data-tab="explore"]', e => e.click()); await p.waitForSelector('.bubble'); await sleep(300); };
-    const ps = () => p.$eval('.bubble .ps', e => ({ tag: e.tagName, text: e.innerText.replace(/\s+/g, ' ').trim(), act: e.dataset.act || '', to: e.dataset.to || '',
-      id: e.dataset.id || '', href: e.getAttribute('href') || '', label: (e.querySelector('.ps-label') || {}).textContent || '' }));
+    const ps = async () => {
+      // If the P.S. isn't there, say what the screen shows instead.
+      if (!(await p.$('.bubble .ps'))) {
+        const seen = await run(async () => { const s = await import('/book-dude-next/app/state.js');
+          return { hash: location.hash, tab: s.state.tab, ps: s.state.dudePs, bubble: !!document.querySelector('.bubble'), main: document.querySelector('#main').innerText.slice(0, 200) }; });
+        throw new Error('No P.S. on screen: ' + JSON.stringify(seen));
+      }
+      return p.$eval('.bubble .ps', e => ({ tag: e.tagName, text: e.innerText.replace(/\s+/g, ' ').trim(), act: e.dataset.act || '', to: e.dataset.to || '',
+        id: e.dataset.id || '', href: e.getAttribute('href') || '', label: (e.querySelector('.ps-label') || {}).textContent || '' }));
+    };
     // A new P.S. for the day, the way a new start of the app picks one.
     const fresh = async () => { await run(async () => { const s = await import('/book-dude-next/app/state.js'); const d = await import('/book-dude-next/app/dude-talk.js'); s.state.dudePs = d.psLine(); d.refreshBubble(); }); await sleep(150); return ps(); };
     await p.reload(); await p.waitForSelector('.bubble'); await sleep(400);
