@@ -127,8 +127,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // COBOL's turn opens the file on the COBOL tab.
     for (const d of [1, 2, 3]) { await day(d); if ((await fresh()).act === 'cobol-open') break; }
     await p.click('.bubble .ps-go');
-    await p.waitForFunction(() => location.hash === '#cobol');
-    await p.waitForFunction(() => /The California Condor/.test(document.querySelector('#main').innerText));
+    // The P.S. itself names the file, so wait for COBOL's own screen to show it.
+    await p.waitForFunction(() => location.hash === '#cobol' && /The California Condor/.test((document.querySelector('#main .cobol-view') || {}).innerText || ''));
     await explore();
     // Once she has spelled today, spelling sits out until tomorrow.
     await day(turns.spelling.day);
