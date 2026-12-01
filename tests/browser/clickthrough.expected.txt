@@ -170,8 +170,8 @@ restore junk: Could not restore This file is not a Reading Room backup. Nothing 
 more after restore: Backups Your shelves, notes, quiz points, and the books you added are saved only on this device. A backup file lets you move them to a new device or get them back if something goes wrong. Last backup: Oct 9, 2026 · 4 book records and 1 added book on this device. Save a backup Restore from backup Restoring adds books from the file and keeps whichever copy of each book was changed most recently. Nothing is deleted. Backup files contain your notes in plain text, so keep them somewhere private.
 hash progress: My progress
 brand: Find your next book / hash=#explore
-story again: 2140
-story from avatar: 2140
+story again: 2340
+story from avatar: 2340
 after update reload: Find your next book / Good morning, Maddy / accent=teal
 reloaded shelves: Reading 0 Want to read 1 Finished 3 Paused 0 Favorites 1 Read Books 1
 set code box: Set a grown-up passcode New 4-digit passcode Type it again Save passcode Cancel

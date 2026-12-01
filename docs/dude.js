@@ -22,7 +22,7 @@ window.BOOK_DUDE = {
     'I asked {cat} for a book recommendation. {cat} recommended a nap. {cat} always recommends a nap.',
     '{cat} knocked a book off the shelf. On purpose. While looking right at me. It was a great book. I think that was the point.',
     'I lost my sunglasses again. {dog} found them. {dog} was wearing them.',
-    '{dog} has 212 socks. I have 211. Do the math.',
+    '{dog} brought home another bone. Nobody knows what animal it came from. Nobody asks.',
     'Today’s forecast: 90% chance of a good book. 10% chance of {cat} sitting on it.',
     'Fun fact: a group of owls is called a parliament. A group of books is called a Tuesday.',
     'Some people count sheep to fall asleep. I count books I still want to read. I never fall asleep.',
@@ -82,7 +82,7 @@ window.BOOK_DUDE = {
     "Don't Let the Pigeon Drive the Bus!": ['The Dude did not let the pigeon drive the bus. He let Reddy drive it. That was worse.'],
     'Pete the Cat and the Bad Banana': ['Pete the Cat and a bad banana. {cat} would like it known that {cat} has never once touched a banana, good or bad.'],
     'Sideways Stories from Wayside School': ['Wayside School was built thirty stories tall, one classroom per floor, by mistake. The Dude’s house has a mistake too. It is the whole attic.'],
-    'The Bad Guys': ['The Bad Guys are trying very hard to be good guys. {dog} relates. {dog} is trying very hard not to eat socks.'],
+    'The Bad Guys': ['The Bad Guys are trying very hard to be good guys. {dog} relates. {dog} is trying very hard not to bring home bones.'],
     'Big Nate Makes the Grade': ['Big Nate has a record number of detentions. The Dude has a record number of library late fees. He paid them all. With interest. And cookies.'],
     'Guts': ['Guts is about worries that live in your stomach. The Dude’s worries live in his left sock. He changes it often.'],
     'Holes': ['In Holes, they dig one hole a day, five feet deep. {dog} read it and took it as a personal challenge. The backyard is now Swiss cheese.'],
@@ -117,7 +117,7 @@ window.BOOK_DUDE = {
     'The Lightning Thief': ['Percy Jackson has a pen that turns into a sword. My pen turns into a frindle. Different book. Ask Nick.'],
     'The City of Ember': ['In The City of Ember, the lights keep going out. In the Reading Room, the lights stay on until I finish the chapter. So, never.'],
     'Eragon': ['Eragon finds a stone that hatches into a dragon. I found a stone once. I licked it. It was granite. (See: geologist.)'],
-    'Ella Enchanted': ['Ella is cursed to obey every order. I wish {dog} had that curse. “{dog}, drop the sock.” {dog} did not drop the sock.'],
+    'Ella Enchanted': ['Ella is cursed to obey every order. I wish {dog} had that curse. “{dog}, drop the bone.” {dog} did not drop the bone.'],
     'The One and Only Ivan': ['Ivan the gorilla paints pictures. {cat} paints too. Mostly with muddy paws. Mostly on my notes.'],
     'The Girl Who Drank the Moon': ['There’s a Perfectly Tiny Dragon in The Girl Who Drank the Moon who believes he is Simply Enormous. {cat} feels the same way about being a lion.'],
     "Mr. Popper's Penguins": ['Mr. Popper kept a penguin in his refrigerator. I kept a penguin in my refrigerator once. It was a pudding cup shaped like a penguin. It still counts.'],
@@ -145,7 +145,7 @@ window.BOOK_DUDE = {
     'Hoot': ['Hoot is about kids saving burrowing owls. {cat} would love to meet the owls. {cat} would love it a little too much. {cat} is not invited.'],
     'Skyward': ['The spaceship in Skyward is completely obsessed with mushrooms. I respect that. I am completely obsessed with socks.'],
     'Stormbreaker': ['Alex Rider gets spy gadgets disguised as a yo-yo and zit cream. I got a stapler disguised as a stapler. Still waiting for my secret mission.'],
-    'Shiloh': ['Marty hides a beagle named Shiloh. {dog} hides socks. Nobody has ever found them. Not even Marty.'],
+    'Shiloh': ['Marty hides a beagle named Shiloh. {dog} hides bones. Nobody has ever found them. Not even Marty.'],
     'Julie of the Wolves': ['Julie learns to talk to wolves. {dog} is part Welsh terrier, part wolf, and part couch cushion.'],
     'The Crossover': ['The Crossover tells a whole basketball season in poems. I tried to write my grocery list in poems. “Milk, so cold, so white, so true.” The cashier was not impressed.'],
     'New Kid': ['Jordan draws comics about his new school in New Kid. I drew a comic once. It was a guy losing his sunglasses. It was based on a true story.'],
@@ -346,7 +346,7 @@ window.BOOK_DUDE = {
   // Silly ways to measure her all-time points. One shows each day.
   facts: [
     'The Dude did the math: {points} points is about {pages} pages. He was a physicist once. He checked it twice.',
-    'If every point were a sock, {dog} would need {points} more hiding spots. {dog} already has 212.',
+    'If every point were a bone, {dog} would need {points} more hiding spots. {dog} already has 212.',
     'In gold-miner money, that’s {nuggets}. The Dude would trade every one of them for a good book.',
     '{cat} slept through all {points} of your points. {cat} is still very proud of you.'
   ]

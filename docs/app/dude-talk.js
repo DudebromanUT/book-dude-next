@@ -249,8 +249,9 @@ function storyHtml() {
     '<figure class="story-figure"><img src="img/dude.jpg" width="642" height="723" alt="The Dude in a bathrobe and sunglasses, holding a carton of milk"></figure>' +
     '<div class="story-title"><h1>Meet the crew</h1><p>The friends who run the Reading Room</p></div>' +
     '<div class="story-body">' +
+      storySectionHtml() +
       '<section class="crew-intro">' + (DUDE.crewIntro ? '<p>' + rich(DUDE.crewIntro) + '</p>' : '') + '<ul class="crew">' + crew + '</ul></section>' +
-      rules + storySectionHtml() +
+      rules +
       '<details class="long-story"><summary>The Dude’s whole story</summary>' + DUDE.story.map(sectionHtml).join('') +
         '<p class="signoff">' + esc(fill(DUDE.signoff)) + '</p></details>' +
     '</div>' +
