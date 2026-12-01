@@ -21,7 +21,7 @@ window.BOOK_CREW = [
   {
     id: 'bb', name: 'BB', kind: 'blanket', title: 'Head of Spelling',
     face: 'img/bb.webp', walk: { img: 'img/bb.webp', w: 152, h: 210 },
-    about: 'Birdie Blanky, a sentient blanket, and the boss of Spelling BB. Please do not put BB in the washing machine.',
+    about: '“HOW ARE YOU!!?” BB says it really loudly. Birdie Blanky, a sentient blanket, is the boss of Spelling BB. Don’t put BB in the washing machine without her protective shell.',
     // BB is a hand drawing, so BB waddles instead of stepping and never flips around.
     visits: { size: 68, speed: 34, sink: 0 },
     lines: [
@@ -74,7 +74,7 @@ window.BOOK_CREW = [
   },
   {
     id: 'maple', name: '{dog}', kind: 'Welsh terrier', title: 'Gamemaster', face: 'img/dog.jpg', art: 'maple',
-    about: 'Welsh terrier, Reading Room edition. {dog} runs the Games tab and has played every game in it more times than anybody. Sometimes {dog} brings back a sock. {dog} has 212 socks. Nobody knows whose.',
+    about: 'Welsh terrier, Reading Room edition. {dog} runs the Games tab and has played every game in it more times than anybody. Sometimes {dog} brings back a random animal bone. Nobody wants to know which animal.',
     visits: { size: 54, speed: 64 },
     lines: [
       'Woof. (That means: read the part with the dog again.)',
@@ -92,7 +92,7 @@ window.BOOK_CREW = [
   },
   {
     id: 'fig', name: '{cat}', kind: 'gray tabby', title: 'Head of Naps', face: 'img/cat.jpg', art: 'fig',
-    about: 'Tabby cat, also the Reading Room edition. {cat} runs the screen-time clock and the breaks, and only sleeps on very good books, so when you cannot decide what to read, tap Ask {cat}.',
+    about: 'Tabby cat, also the Reading Room edition. {cat} runs the screen-time clock and the breaks. Between sessions of destroying Dad’s favorite chair, {cat} naps, but only on very good books, so when you cannot decide what to read, tap Ask {cat}.',
     visits: { size: 50, speed: 44 },
     lines: [
       'I’m not asleep on this book. I’m saving your place.',
@@ -136,7 +136,7 @@ window.BOOK_CREW = [
   },
   {
     id: 'gerald', name: 'Gerald', kind: 'octopus', title: 'Head of Mischief', art: 'gerald',
-    about: 'Octopus. Eight arms, three hearts, no respect for other people’s sunglasses.',
+    about: 'Octopus. Nobody knows why Gerald is even here, including Gerald. He showed up one day with eight arms, three hearts and no respect for other people’s sunglasses, and he could disappear just as suddenly.',
     // Gerald shuffles along on his arms (they wiggle as he goes).
     visits: { size: 56, speed: 30 },
     lines: [
@@ -153,6 +153,6 @@ window.BOOK_CREW = [
   {
     id: 'dude', name: 'The Dude', kind: 'scientist, explorer, war hero and former fairy', title: 'Head of Cardigans',
     face: 'img/dude-face.jpg',
-    about: 'Loses his sunglasses about nine times a day. They are usually on his head.'
+    about: 'The Dude is The Dude.'
   }
 ];

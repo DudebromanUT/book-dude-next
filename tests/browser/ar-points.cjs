@@ -43,8 +43,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.clock.setFixedTime(new Date('2026-11-22T12:00:00-07:00'));
     p.on('pageerror', e => errors.push(e.message));
     await p.goto(BASE);
-    await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]');
+    await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]');
     // Quizzes Book Dude has from the school emails, a Library test and home points.
     await p.evaluate(async () => {
       const s = await import('/book-dude-next/app/state.js');

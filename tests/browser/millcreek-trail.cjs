@@ -49,8 +49,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     const press = async id => { await p.click('#panel #' + id); };
 
     await p.goto(BASE);
-    await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]');
+    await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]');
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     await p.waitForSelector('.game-card');
     const cards = await p.$$eval('.game-card', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));

@@ -11,7 +11,8 @@ import { BOOKS, BY_ID, rebuildBooks } from './books.js';
 import { state, db, loadUi, saveSetting, takeSettings } from './state.js';
 import { main, toast } from './page.js';
 import { emptyState } from './cards.js';
-import { newDudeLine, openStory } from './dude-talk.js';
+import { newDudeLine } from './dude-talk.js';
+import { openWelcome } from './welcome.js';
 import { applyAccent, startPets } from './more.js';
 import { openBook } from './book.js';
 import { registerWorker } from './offline.js';
@@ -86,15 +87,15 @@ async function start() {
   newDudeLine();
   render();
   startUsage();
-  // A shared book (?book=...) opens right away, instead of the welcome story; the address then goes back to normal.
+  // A shared book (?book=...) opens right away, instead of the welcome; the address then goes back to normal.
   const shared = new URLSearchParams(location.search).get('book');
   if (shared !== null) history.replaceState(null, '', location.pathname + location.hash);
   if (shared && BY_ID.has(shared)) openBook(shared);
   else {
     if (shared) toast('That book isn’t in the Reading Room.');
-    // A brand-new reader meets the Dude first.
+    // A brand-new reader meets the crew first.
     const isNew = !Object.keys(state.records).length && !Object.keys(state.custom).length;
-    if (!state.settings.storySeen && isNew) openStory();
+    if (!state.settings.storySeen && isNew) openWelcome();
   }
   startPets();
   startTimer();

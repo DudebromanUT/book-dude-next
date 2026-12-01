@@ -56,8 +56,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
     const step = s => { if (process.env.STEPS) console.log('step: ' + s); };
     await p.goto(BASE);
-    await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]');
+    await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]');
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     await p.waitForSelector('.game-card');
     assert.equal(await p.evaluate(() => location.hash), '#games');

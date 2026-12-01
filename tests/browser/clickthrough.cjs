@@ -134,14 +134,21 @@ async function clickThrough(BASE) {
   const site = s => String(s).split(BASE).join('https://dudebromanut.github.io/book-dude-next/');
   const lastShared = () => p.evaluate(() => JSON.stringify(window.__shared.pop() || null)).then(site);
 
-  // ---- First launch: the story, then the pets go home so nothing random runs on its own.
+  // ---- First launch: the crew's welcome in three steps, then the pets go home so nothing random runs on its own.
   await p.goto(BASE);
-  await shown('#sheet[open] .story');
-  const story = await sheet();
-  note('story length', String(story.length));
-  note('story start', story.slice(0, 400));
-  note('story end', story.slice(-300));
-  await click('.story .btn[data-act="close-sheet"]', 400);
+  await shown('#sheet[open] .welcome');
+  note('welcome 1', await text('#sheet .welcome'));
+  note('welcome story link', await attr('.welcome [data-act="story"]', 'class'));
+  await click('.welcome .btn.primary[data-act="welcome"]', 300);
+  note('welcome 2', await text('#sheet .welcome'));
+  note('welcome 2 focus', await p.evaluate(() => document.activeElement.textContent));
+  await click('.welcome .btn.primary[data-act="welcome"]', 300);
+  note('welcome 3', await text('#sheet .welcome'));
+  note('first books', (await all('.welcome-books .card', 'label')).join(' || '));
+  await click('.welcome .btn[data-act="welcome"]:not(.primary)', 300);
+  note('welcome back', await text('.welcome h1'));
+  await click('.welcome .btn.primary[data-act="welcome"]', 300);
+  await click('.welcome .btn.primary[data-act="close-sheet"]', 400);
   await petHere();
   note('pet visiting', await attr('.critters .critter', 'aria-label'));
   await p.evaluate(() => navigator.serviceWorker.ready);
@@ -572,7 +579,7 @@ async function clickThrough(BASE) {
   await p2.goto(BASE + '?book=holes--louis-sachar');
   await t2.shown('#sheet[open]');
   await p2.evaluate(() => navigator.serviceWorker.ready); await sleep(500);
-  note('shared link opens', await t2.text('#sheet h1') + ' / story shown=' + await p2.evaluate(() => !!document.querySelector('#sheet .story')) + ' / address now=' + site(await p2.evaluate(() => location.href)));
+  note('shared link opens', await t2.text('#sheet h1') + ' / welcome shown=' + await p2.evaluate(() => !!document.querySelector('#sheet .welcome')) + ' / address now=' + site(await p2.evaluate(() => location.href)));
   await t2.click('[data-act="share-book"]', 300);
   note('share preview without share sheet', await t2.confirmText());
   note('email link', site(decodeURIComponent(await t2.attr('#share-email', 'href'))));

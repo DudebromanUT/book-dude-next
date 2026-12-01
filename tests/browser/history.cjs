@@ -53,8 +53,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
     // First visit while the history file can't load: she finishes Hatchet with 7 points.
     offline.history = true;
-    await p.goto(BASE); await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]'); await sleep(400);
+    await p.goto(BASE); await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]'); await sleep(400);
     await p.fill('#q', 'hatchet'); await sleep(600); await p.$eval('#items .card', e => e.click()); await sleep(500);
     await p.$eval('[data-act="status"][data-status="finished"]', e => e.click()); await sleep(300);
     await p.fill('#earned-input', '7'); await p.$eval('form[data-form="quiz"] button[type="submit"]', e => e.click()); await sleep(400);
@@ -99,6 +99,17 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(clean(await p.textContent('#coll-chips')), new RegExp('Read Books ' + Object.keys(HISTORY.customBooks).length + '(?!\\d)'));
     await p.$eval('[data-act="clear-filter"][data-key="showFinished"]', e => e.click()); await sleep(400);
     assert.equal(await shown(), wall.open, 'and the chip puts them away again');
+
+    // The welcome's first books (welcome.js) leave out the ones she finished.
+    await p.evaluate(async () => (await import('/book-dude-next/app/welcome.js')).openWelcome());
+    await p.waitForSelector('#sheet[open] .welcome');
+    for (let i = 0; i < 2; i++) { await p.$eval('.welcome .btn.primary[data-act="welcome"]', e => e.click()); await sleep(250); }
+    const picks = await p.evaluate(async () => {
+      const { state } = await import('/book-dude-next/app/state.js');
+      return Array.from(document.querySelectorAll('.welcome-books .card')).map(c => !!(state.records[c.dataset.id] && state.records[c.dataset.id].status === 'finished'));
+    });
+    assert.deepEqual(picks, [false, false, false, false], 'four first books, none of them finished');
+    await p.$eval('.welcome .btn.primary[data-act="close-sheet"]', e => e.click()); await sleep(300);
 
     // A second start adds nothing, and it all works offline.
     await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1000);

@@ -75,8 +75,8 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     const rec = id => p.evaluate(async id => (await import('/book-dude-next/app/state.js')).state.records[id] || null, id);
 
     await p.goto(BASE);
-    await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]');
+    await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]');
     // Her points come from a school total, like Maddy's, and the school quiz link is set.
     await p.evaluate(async () => {
       const m = await import('/book-dude-next/app/money.js'), s = await import('/book-dude-next/app/state.js');

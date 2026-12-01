@@ -65,8 +65,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     const openBook = async q => { await p.$eval('.tab[data-tab="explore"]', e => e.click()); await sleep(300); await p.fill('#q', q); await sleep(700); await p.$eval('#items .card', e => e.click()); await sleep(500); };
     const closeBook = () => p.$eval('#sheet .sheet-bar [data-act="close-sheet"]', e => e.click()).then(() => sleep(300));
 
-    await p.goto(BASE); await p.waitForSelector('#sheet[open] .story');
-    await p.click('.story .btn[data-act="close-sheet"]'); await sleep(2500);
+    await p.goto(BASE); await p.waitForSelector('#sheet[open] .welcome');
+    await p.click('.welcome .btn[data-act="close-sheet"]'); await sleep(2500);
     assert.equal(asked, 0, 'no link, no asking');
 
     // Hatchet's 7 points were already typed in by hand.
