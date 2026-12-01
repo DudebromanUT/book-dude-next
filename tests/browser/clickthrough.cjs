@@ -336,17 +336,13 @@ async function clickThrough(BASE) {
   note('progress', await text('#main'));
   note('chart', await attr('.chart', 'aria-label'));
   note('jar', await attr('.jar', 'aria-label'));
+  // The details wait under More, and stay open while she picks a period.
+  await click('#progress-more > summary', 300);
+  note('more', await text('#progress-more > summary') + ' / open=' + await p.$eval('#progress-more', e => e.open));
   await click('[data-act="period"][data-period="all"]', 300);
-  note('all time hero', await text('.hero'));
+  note('all time hero', await text('.hero') + ' / more open=' + await p.$eval('#progress-more', e => e.open));
   await click('[data-act="period"][data-period="2026"]', 300);
-  await click('[data-act="edit-goal"]', 300);
-  await p.fill('#goal-input', 'abc'); await click('form[data-form="goal"] button[type="submit"]', 300);
-  note('goal abc', await toast());
-  await p.fill('#goal-input', '50'); await click('form[data-form="goal"] button[type="submit"]', 300);
-  note('goal 50', await text('.hero'));
-  await click('[data-act="edit-goal"]', 300);
-  await click('[data-act="remove-goal"]', 300);
-  note('goal removed', await text('.hero'));
+  note('year hero', await text('.hero'));
   await click('[data-act="shelf-go"]', 400);
   note('shelf-go', await text('#main .chips [aria-pressed="true"]') + ' / hash=' + await p.evaluate(() => location.hash));
 

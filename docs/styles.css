@@ -1280,3 +1280,14 @@ textarea.input.gift-note { min-height: 64px; }
 @keyframes ps-here { 0%, 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 4px transparent; } }
 .ps-here { animation: ps-here 1.8s ease-out; }
 .ps-here:focus { outline: none; }
+
+/* Progress (progress.js): her week up top, and the details under More, a card that opens with a tap. */
+.progress-more { margin-top: 16px; }
+.progress-more > summary { display: grid; grid-template-columns: minmax(0, 1fr) 20px; column-gap: 12px; align-items: center; min-height: 56px;
+  padding: 14px 16px; cursor: pointer; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.progress-more > summary::-webkit-details-marker { display: none; }
+.progress-more > summary::after { content: ""; grid-column: 2; grid-row: 1 / span 2; justify-self: center; width: 9px; height: 9px; margin-top: -5px;
+  border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); transition: transform .2s ease; }
+.progress-more[open] > summary::after { margin-top: 5px; transform: rotate(-135deg); }
+.progress-more > .stack { margin-top: 16px; }
+.ready-quiz { margin-top: 16px; }

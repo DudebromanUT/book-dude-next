@@ -166,6 +166,8 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     await p.click('[data-act="close-sheet"]');
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     await p.$eval('.tab[data-tab="progress"]', e => e.click());
+    // Where her points came from is under More on Progress.
+    await p.click('#progress-more > summary');
     await p.waitForSelector('#ledger');
     const ledger = async () => clean(await p.textContent('#ledger'));
     let text = await ledger();

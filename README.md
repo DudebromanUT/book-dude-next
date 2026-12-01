@@ -130,7 +130,7 @@ A file opened from the iOS Files preview is not a reliable installation method. 
 - **Add your own books** for anything that isn't in the catalog: title, author (optional), AR book level and points (optional; blank stays unknown), a short description, and a cover photo (optional: **Take a photo of the cover** opens the camera or photo library, and the picture is cropped to a book shape and shrunk to about 40 KB on the device; it is also on the book's page as **Take a cover photo**). Use **Add a book** on My Shelves, or search for a title and tap **Add it as my book** when nothing matches (the search text becomes the title). Added books get a "My book" seal and work like every other book: shelves, notes, ratings, quiz points, search, the Progress dashboard, and backups. They can be edited or deleted from the book's page. If the title is already in the catalog, the app offers to open that book instead.
 - Private notes, reading percentage, start and finish dates, and her own 5-star rating on any book (with a word from the Dude for each star count). Her rating shows on the book's card, and Explore can sort by **My ratings**.
 - Actual AR points earned, entered from quiz results; blank and zero mean different things.
-- **Progress**: all-time and per-year dashboards, an annual points goal ring, a month-by-month chart (points by quiz date, books finished by finish date), a "Ready for a quiz" list, and progress through each award collection.
+- **Progress**: her week first, in about half the old length: the Pet-o-Meters (Maple's for the one goal, 62.5 AR points a quarter; Fig's Litter-Robot for spending; BB's for spelling), books ready for a quiz, the book money jar, screen time and piano. The details wait under **More**, which opens with a tap and stays open while she picks a period: AR points by quarter and school year, where her points came from, the points and books for a year or all time with a month-by-month chart (points by quiz date, books finished by finish date), and progress through each award collection. The old calendar-year goal ring is gone; any goal saved there stays in her settings, unused.
 - Earned points are counted by quiz date; books finished are counted by completion date. Currently reading is always a present-day count. Undated completions count only in All time.
 - Awaiting quiz entry means finished books without an entered quiz result. Their known available points are shown separately; unknown values are never counted as zero-value books.
 - A book has one current quiz-result entry. Edit it to correct that result. Multiple attempts and repeated readings are not separate ledger entries in this version.
@@ -234,7 +234,7 @@ In `docs/app/`:
 | What happens when the app opens | `main.js` |
 | The Explore tab: search, filters, sorting, and the wall of books | `explore.js` |
 | The My Shelves tab | `shelves.js` |
-| The Progress tab: points, goals, the chart, and collections | `progress.js` |
+| The Progress tab: her week up top, and the details (points by period, the chart, collections) under More | `progress.js` |
 | Settings: name, color, the pets switch, and how the device is doing; on a grown-up's phone, setup in four groups | `more.js` |
 | A book's page: shelf buttons, rating, notes, the quiz result, and the library link | `book.js` |
 | Books she adds: the form, cover photos, editing, and deleting | `my-books.js` |

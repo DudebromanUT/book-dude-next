@@ -4,8 +4,8 @@
 import { C, $, esc, today, thisYear, fmtNum, plural, fmtDay, localDay } from './util.js';
 import { icon } from './icons.js';
 import { collLabel, BOOKS, BY_ID, COLLECTIONS } from './books.js';
-import { state, saveUi, saveSetting } from './state.js';
-import { main, toast } from './page.js';
+import { state, saveUi } from './state.js';
+import { main } from './page.js';
 import { greeting, revealChip, applySizes, row } from './cards.js';
 import { rewardPoints, jarHtml, screenHtml } from './money.js';
 import { pianoHtml } from './piano.js';
@@ -56,34 +56,10 @@ function ledgerHtml(total) {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-function ring(earned, goal) {
-  const r = 50, c = 2 * Math.PI * r;
-  const frac = goal ? Math.min(1, earned / goal) : 0;
-  return '<div class="ring" role="img" aria-label="' + esc(fmtNum(earned) + ' of ' + fmtNum(goal) + ' point goal') + '"><svg viewBox="0 0 120 120" aria-hidden="true">' +
-    '<circle class="track" cx="60" cy="60" r="' + r + '"/>' +
-    '<circle class="fill" cx="60" cy="60" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - frac)).toFixed(2) + '"/></svg>' +
-    '<div class="center" aria-hidden="true"><span class="big">' + fmtNum(earned) + '</span><small>of ' + fmtNum(goal) + ' pts</small></div></div>';
-}
-
+// Points earned in the period picked, as a plain number. The one goal is the quarter's, on Maple's meter at the top.
 function heroHtml(m, year) {
-  const goal = year ? state.settings.goals[year] : 0;
-  const editing = state.editingGoal === year;
-  const form = '<form class="goal-form" data-form="goal"><label class="visually-hidden" for="goal-input">Points goal for ' + year + '</label>' +
-    '<input id="goal-input" class="input" type="text" inputmode="decimal" value="' + (goal || '') + '" placeholder="e.g. 50" autocomplete="off">' +
-    '<button type="submit" class="btn small">Save goal</button>' + (goal ? '<button type="button" class="btn small" data-act="remove-goal">Remove</button>' : '') + '</form>';
-  if (!year) {
-    return '<section class="hero hero-plain"><div><h2>Points earned, all time</h2><div class="big">' + fmtNum(m.earned) + '</div>' +
-      '<p class="goal-line">From ' + plural(m.quizzes, 'quiz', 'quizzes') + ' recorded</p></div></section>';
-  }
-  if (!goal) {
-    return '<section class="hero hero-plain"><div><h2>Points earned in ' + year + '</h2><div class="big">' + fmtNum(m.earned) + '</div>' +
-      '<p class="goal-line">From ' + plural(m.quizzes, 'quiz', 'quizzes') + ' this year</p>' +
-      (editing ? form : '<button type="button" class="btn small" data-act="edit-goal">Set a points goal</button>') + '</div></section>';
-  }
-  const left = Math.max(0, goal - m.earned);
-  return '<section class="hero">' + ring(m.earned, goal) + '<div><h2>Points earned in ' + year + '</h2>' +
-    '<p class="goal-line">' + (left ? fmtNum(Math.round(left * 100) / 100) + ' to go to reach your goal of ' + fmtNum(goal) + '.' : 'Goal reached! You earned ' + fmtNum(m.earned) + ' of ' + fmtNum(goal) + ' points.') + '</p>' +
-    (editing ? form : '<button type="button" class="btn small" data-act="edit-goal">Change goal</button>') + '</div></section>';
+  return '<section class="hero hero-plain"><div><h2>' + (year ? 'Points earned in ' + year : 'Points earned, all time') + '</h2><div class="big">' + fmtNum(m.earned) + '</div>' +
+    '<p class="goal-line">From ' + plural(m.quizzes, 'quiz', 'quizzes') + (year ? ' this year' : ' recorded') + '</p></div></section>';
 }
 
 function chartHtml(m, year) {
@@ -110,8 +86,9 @@ export function renderProgress() {
   const m = C.metrics(BOOKS, state.records, year);
   const when = year ? 'in ' + year : 'all time';
 
+  // Ready for a quiz: every finished book still waiting for its quiz, whatever period is picked under More.
   const awaitingList = Object.keys(state.records).map(id => [BY_ID.get(id), state.records[id]])
-    .filter(([b, r]) => b && r.status === 'finished' && r.earnedPoints === null && r.quizScore === null && (!year || (r.finishedDate || '').slice(0, 4) === year))
+    .filter(([b, r]) => b && r.status === 'finished' && r.earnedPoints === null && r.quizScore === null)
     .sort((x, y) => (y[1].finishedDate || '').localeCompare(x[1].finishedDate || ''));
 
   const finishedAll = new Set(Object.keys(state.records).filter(id => state.records[id].status === 'finished'));
@@ -130,18 +107,27 @@ export function renderProgress() {
     : '';
 
   const total = rewardPoints();
+  /* Her week first: the quarter's goal and spending on the Pet-o-Meters, books ready for a quiz, then her rewards.
+   * The details (AR points by quarter and school year, where her points came from, the period picked, the chart and
+   * the collections) wait under More, which stays open or shut while Progress is on screen. */
+  const moreOpen = !!$('#progress-more[open]', main);
   main.innerHTML =
     '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>My progress</h1></div></header>' +
     metersHtml(total) +
-    arHtml() +
+    (awaitingList.length ? '<section class="ready-quiz"><h2 class="section-title">Ready for a quiz <small>' + awaitingList.length + '</small></h2><div class="list">' +
+      awaitingList.map(([b, r]) => row(b, '<span>' + (r.finishedDate ? 'Finished ' + esc(fmtDay(r.finishedDate)) : 'Finished') + '</span>' + quizLine(b, r))).join('') + '</div></section>' : '') +
     jarHtml(total) +
     screenHtml(total) +
     pianoHtml() +
+    backupNudge +
+    '<details class="progress-more" id="progress-more"' + (moreOpen ? ' open' : '') + '><summary><span class="set-title">More</span>' +
+      '<span class="set-line">AR points by quarter and school year, where your points came from, your books by year, and the collections.</span></summary>' +
+    '<div class="stack">' +
+    arHtml() +
     ledgerHtml(total) +
     '<div class="chips" role="group" aria-label="Time period">' + years.map(y =>
       '<button type="button" class="chip" data-act="period" data-period="' + y + '" aria-pressed="' + (state.period === y) + '">' + y + '</button>').join('') +
       '<button type="button" class="chip" data-act="period" data-period="all" aria-pressed="' + (state.period === 'all') + '">All time</button></div>' +
-    '<div class="stack">' +
       heroHtml(m, year) +
       '<div class="tiles">' +
         '<div class="tile gold"><span class="num">' + m.finished + '</span><span class="lbl">' + (m.finished === 1 ? 'Book' : 'Books') + ' finished</span><span class="sub">' + esc(when) + '</span></div>' +
@@ -151,12 +137,9 @@ export function renderProgress() {
         '<div class="tile plum"><span class="num">' + m.quizzes + '</span><span class="lbl">' + (m.quizzes === 1 ? 'Quiz' : 'Quizzes') + ' recorded</span><span class="sub">' + esc(when) + '</span></div>' +
       '</div>' +
       (year && m.undated ? '<p class="notice soft" role="note">' + plural(m.undated, 'finished book has', 'finished books have') + ' no finish date, so ' + (m.undated === 1 ? 'it counts' : 'they count') + ' only in All time.</p>' : '') +
-      backupNudge +
       chartHtml(m, year) +
-      (awaitingList.length ? '<section><h2 class="section-title">Ready for a quiz <small>' + awaitingList.length + '</small></h2><div class="list">' +
-        awaitingList.map(([b, r]) => row(b, '<span>' + (r.finishedDate ? 'Finished ' + esc(fmtDay(r.finishedDate)) : 'Finished') + '</span>' + quizLine(b, r))).join('') + '</div></section>' : '') +
       '<section class="panel"><h2 class="section-title">Collections <small>books finished, all time</small></h2><div class="collections">' + colls + '</div></section>' +
-    '</div>';
+    '</div></details>';
   applySizes(main);
   revealChip($('.chips', main));
   // Fill the jar after it is on screen so it pours in.
@@ -168,25 +151,7 @@ export function renderProgress() {
 
 export const actions = {
   'ledger-year': el => { ledgerYear = el.dataset.year; const y = window.scrollY; renderProgress(); window.scrollTo(0, y); },
-  period: el => { state.period = el.dataset.period; state.editingGoal = null; saveUi(); renderProgress(); },
-  'edit-goal': () => { state.editingGoal = state.period; renderProgress(); const input = $('#goal-input'); if (input) input.focus(); },
-  'remove-goal': async () => {
-    const goals = Object.assign({}, state.settings.goals);
-    delete goals[state.period];
-    state.editingGoal = null;
-    await saveSetting('goals', goals);
-    renderProgress();
-  }
+  period: el => { state.period = el.dataset.period; saveUi(); renderProgress(); }
 };
 
-export const submits = {
-  goal: async () => {
-    const raw = $('#goal-input').value.trim().replace(',', '.');
-    if (raw && (!/^\d+(\.\d+)?$/.test(raw) || Number(raw) > 100000)) { toast('A goal must be a number, like 50.'); return; }
-    const goals = Object.assign({}, state.settings.goals);
-    if (Number(raw) > 0) goals[state.period] = Number(raw); else delete goals[state.period];
-    state.editingGoal = null;
-    await saveSetting('goals', goals);
-    renderProgress();
-  }
-};
+

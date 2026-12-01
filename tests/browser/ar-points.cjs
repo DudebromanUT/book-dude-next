@@ -55,7 +55,14 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       await s.save('exam:topaz-mountain:think', { earnedPoints: 1, quizDate: '2026-11-14' });
       await s.save('mine:lottie', { status: 'finished', homePoints: 4, homeDate: '2026-11-16' });
     });
-    const card = async () => { await p.$eval('.tab[data-tab="explore"]', e => e.click()); await p.$eval('.tab[data-tab="progress"]', e => e.click()); await p.waitForSelector('#ar-points'); return clean(await p.innerText('#ar-points')); };
+    // The AR points card is under More on Progress, opened the way a tap would.
+    const card = async () => {
+      await p.$eval('.tab[data-tab="explore"]', e => e.click()); await p.$eval('.tab[data-tab="progress"]', e => e.click());
+      await p.waitForSelector('#progress-more');
+      if (await p.$('#progress-more:not([open])')) await p.click('#progress-more > summary');
+      await p.waitForSelector('#ar-points');
+      return clean(await p.innerText('#ar-points'));
+    };
     let text = await card();
     assert.match(text, /^AR points school year 2026-27 Quarter 2 Oct 19, 2026 to Jan 3, 2027 10\.5 of 62\.5 52 to go for the quarter goal\. School year 17\.5 of 250/);
     assert.doesNotMatch(text, /All time/, 'no all-time number until a grown-up gives it');

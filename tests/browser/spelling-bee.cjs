@@ -174,6 +174,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     const meter = clean(await p.innerText('#pet-meters .bobby'));
     assert.match(meter, /^BB’s Spell-o-Meter Typo Smoother .* One Bee 150\/150 Two Bee 0\/150 Three Bee 0\/150 20 spelling points 10 more gems on Two Bee for 2 more points\. Finishing it is worth 10 more\. School spelling bee: January 10\. 45 days to go\. Practice with BB$/);
     assert.equal(await p.$$eval('#pet-meters .bobby-art.stomp', e => e.length), 1, 'BB wiggles for new points');
+    // Where her points came from is under More on Progress.
+    await p.click('#progress-more > summary');
     const ledger = clean(await p.innerText('#ledger'));
     assert.match(ledger, /Spelling Bee 20 points Nov 26, 2026 Finished One Bee \+5 Nov 26, 2026 One Bee gems \+1 Nov 20, 2026 One Bee gems \+14 How your points/);
     assert.match(ledger, /\+ spelling: 20 = 20 points/);
