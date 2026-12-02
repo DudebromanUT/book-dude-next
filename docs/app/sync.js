@@ -20,6 +20,7 @@ import { applyAccent } from './more.js';
 import { syncSchool } from './school.js';
 import { mirrorArcade, mirrorSpelling } from './games.js';
 import { noteProblem } from './usage.js';
+import { paintNet } from './offline.js';
 
 const KID = activeKid();
 const PAGE = 500;
@@ -49,6 +50,7 @@ export function syncLine() {
 function paint() {
   const el = document.getElementById('sync-status');
   if (el) el.textContent = syncLine();
+  paintNet();
 }
 function setState(next) {
   sync.state = next;

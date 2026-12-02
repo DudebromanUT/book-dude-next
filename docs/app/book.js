@@ -11,6 +11,7 @@ import { rewardPoints, screenStatus, bookExtra, pointsNews } from './money.js';
 import { customDetailsHtml } from './my-books.js';
 import { asGrownup, hasCode } from './grownup.js';
 import { chatOpen } from './cobol.js';
+import { nextReadHtml } from './dude-talk.js';
 
 export function levelMeaning(level) {
   const n = Number(level);
@@ -101,6 +102,22 @@ async function saveHome(form) {
 }
 
 // The screen-time extra for finishing a book from the list, while screen time is on.
+// The end of a book, on its page until she closes it or picks another: what she did, what it adds up to, and what's
+// next (the book she's reading, or Fig picks one). It takes the place of a toast that was gone in three seconds.
+let finishedNow = '';
+function endingHtml(b, r) {
+  if (finishedNow !== b.book_id || r.status !== 'finished') return '';
+  const year = (r.finishedDate || today()).slice(0, 4);
+  const n = Object.values(state.records).filter(x => x.status === 'finished' && (x.finishedDate || '').slice(0, 4) === year).length;
+  const got = screenStatus(rewardPoints()).books.find(x => x.id === b.book_id);
+  const askQuiz = r.earnedPoints === null && C.reward(state.settings.reward).school === null;
+  return '<div class="ending" role="status">' +
+    '<p class="ending-done">' + icon('check') + '<span>You finished it! Bobby Joe is doing his happy strut.</span></p>' +
+    '<p class="ending-change">That’s book ' + fmtNum(n) + ' in ' + year + (got ? ', and ' + got.minutes + ' more minutes of screen time' : '') + '.' +
+      (askQuiz ? ' After the AR quiz at school, ' + (hasCode() ? 'a grown-up adds your points below.' : 'add your points below.') : '') + '</p>' +
+    nextReadHtml(b.book_id) + '</div>';
+}
+
 function extraLine(b, r) {
   const minutes = bookExtra(b);
   if (!minutes) return '';
@@ -124,7 +141,7 @@ function shelfHtml(b) {
   if (r.status === 'finished' || r.earnedPoints !== null) extra += quizBox(b, r);
   if (r.status === 'finished' || r.homePoints !== null) extra += homeBox(b, r);
   return '<div class="shelf-head"><h3 class="label">My shelf</h3><button type="button" class="fav-btn" data-act="fav" aria-pressed="' + r.favorite + '">' + icon('heart') + '<span>Favorite</span></button></div>' +
-    '<div class="status-grid" role="group" aria-label="Shelf">' + statusButtons(r) + '</div>' + extraLine(b, r) +
+    '<div class="status-grid" role="group" aria-label="Shelf">' + statusButtons(r) + '</div>' + (endingHtml(b, r) || extraLine(b, r)) +
     '<div class="rating-row"><span class="label" id="rating-label">My rating</span>' +
       '<div class="stars" role="group" aria-labelledby="rating-label">' +
       [1, 2, 3, 4, 5].map(n => '<button type="button" data-act="rate" data-n="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + '" aria-pressed="' + (r.rating !== null && n <= r.rating) + '">' + icon('star') + '</button>').join('') + '</div>' +
@@ -184,6 +201,7 @@ function sheetHtml(b) {
 export function openBook(id) {
   const b = BY_ID.get(id);
   if (!b) return;
+  if (state.openId !== id) finishedNow = '';
   state.openId = id;
   sheet.innerHTML = sheetHtml(b);
   if (!sheet.open) sheet.showModal();
@@ -220,16 +238,10 @@ async function setStatus(status) {
     if (!r.finishedDate) patch.finishedDate = today();
     patch.progress = 100;
   }
+  finishedNow = next === 'finished' ? id : '';
   await save(id, patch);
   refreshShelf();
-  if (next === 'finished') {
-    celebrate();
-    const got = screenStatus(rewardPoints()).books.find(x => x.id === id);
-    const plus = got ? ' +' + got.minutes + ' minutes of screen time!' : '';
-    const askQuiz = r.earnedPoints === null && C.reward(state.settings.reward).school === null;
-    toast(askQuiz ? 'You finished it!' + plus + ' (Bobby Joe is doing his happy strut.) After the AR quiz, ' + (hasCode() ? 'a grown-up adds your points below.' : 'add your points below.')
-      : 'You finished it!' + plus + ' (Happy sock dance.)');
-  }
+  if (next === 'finished') celebrate();
 }
 
 async function saveQuiz(form) {

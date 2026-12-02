@@ -290,6 +290,8 @@ export const actions = {
   more: showMore,
   // The cat naps on a random unfinished book from the current results.
   surprise: () => {
+    // From an ending on Progress or a book's page, before Explore has been drawn, Fig looks at Explore's books.
+    if (!lastResults.length) lastResults = filtered();
     const pool = lastResults.filter(b => { const r = state.records[b.book_id]; return !r || r.status !== 'finished'; });
     const list = pool.length ? pool : lastResults;
     if (!list.length) { toast(DUDE.cat + ' couldn’t find a book to nap on. Try fewer filters.'); return; }

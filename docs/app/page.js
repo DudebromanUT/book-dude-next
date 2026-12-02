@@ -12,8 +12,18 @@ const confettiEl = document.getElementById('confetti');
 const topLayer = () => (confirmBox.open ? confirmBox : sheet.open ? sheet : document.body);
 let toastTimer = 0;
 export function toast(message) {
-  topLayer().appendChild(toastEl);
+  const host = topLayer();
+  host.appendChild(toastEl);
   toastEl.textContent = message;
+  // Over an open box or sheet, the message goes above it, on the dimmed page, so it never covers what the box says.
+  // A sheet that fills the screen leaves no room above it: then the message goes at the very top, for a moment.
+  toastEl.style.bottom = '';
+  toastEl.style.top = '';
+  if (host !== document.body) {
+    const room = host.offsetTop - toastEl.offsetHeight - 16;
+    if (room >= 8) toastEl.style.bottom = (window.innerHeight - host.offsetTop + 8) + 'px';
+    else toastEl.style.top = 'calc(var(--safe-t) + 8px)';
+  }
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);

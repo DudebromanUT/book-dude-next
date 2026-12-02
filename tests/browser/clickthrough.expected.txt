@@ -51,8 +51,8 @@ book sheet: Hatchet NEWBERY HONOR Hatchet Gary Paulsen Lvl 5.7 7 pts MG Share Fi
 library link: https://catalog.slcolibrary.org/polaris/search/searchresults.aspx?ctx=1.1033.0.0.1&type=Keyword&by=KW&sort=RELEVANCE&limit=TOM=bks&query=&page=0&term=Hatchet%20Paulsen
 reading shelf box: MY SHELF Favorite Want to read Reading Finished Paused Finish it for 30 extra minutes of screen time. My rating Tap a star to rate it. Tap it again to clear. HOW FAR ALONG? 0% Started on
 progress: 40%
-finished toast: You finished it! +30 minutes of screen time! (Bobby Joe is doing his happy strut.) After the AR quiz, add your points below.
-finished shelf box: MY SHELF Favorite Want to read Reading Finished Paused You earned 30 extra minutes of screen time for this one. My rating Tap a star to rate it. Tap it again to clear. Finished on AR QUIZ RESULT This book’s quiz is worth up to 7 points. Points earned Quiz date Save quiz result Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result. HOME POINTS No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time. Give points for this book
+finished ending: You finished it! Bobby Joe is doing his happy strut. That’s book 1 in 2026, and 30 more minutes of screen time. After the AR quiz at school, add your points below. Ask Fig what to read next
+finished shelf box: MY SHELF Favorite Want to read Reading Finished Paused You finished it! Bobby Joe is doing his happy strut. That’s book 1 in 2026, and 30 more minutes of screen time. After the AR quiz at school, add your points below. Ask Fig what to read next My rating Tap a star to rate it. Tap it again to clear. Finished on AR QUIZ RESULT This book’s quiz is worth up to 7 points. Points earned Quiz date Save quiz result Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result. HOME POINTS No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time. Give points for this book
 confetti bits: true
 fav: Added to your favorites. / true
 rate 4: Loved it!
@@ -63,9 +63,9 @@ note saved: Saved.
 quiz empty: Type the points from the quiz, like 4 or 3.5. To remove a result, use Clear result.
 quiz abc: Points must be a number, like 4 or 3.5.
 quiz 7: Quiz result saved: 7 points! Maple wants a high five.
-quiz box: MY SHELF Favorite Want to read Reading Finished Paused My rating Dude-level amazing! Finished on AR QUIZ RESULT This book’s quiz is worth up to 7 points. 7 points earned Quiz taken Oct 6, 2026 Points earned Quiz date Update result Clear result Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result. HOME POINTS No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time. Give points for this book
+quiz box: MY SHELF Favorite Want to read Reading Finished Paused You finished it! Bobby Joe is doing his happy strut. That’s book 1 in 2026. Ask Fig what to read next My rating Dude-level amazing! Finished on AR QUIZ RESULT This book’s quiz is worth up to 7 points. 7 points earned Quiz taken Oct 6, 2026 Points earned Quiz date Update result Clear result Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result. HOME POINTS No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time. Give points for this book
 clear quiz confirm: Clear this quiz result? The book stays Finished. It will show as awaiting a quiz entry again. Clear result Cancel
-cleared: Quiz result cleared. / MY SHELF Favorite Want to read Reading Finished Paused My rating Dude-level amazing! Finished on AR QUIZ RESULT This book’s quiz is worth up to 7 points. Points earned Quiz date Save quiz result Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result. HOME POINTS No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time. Give points for this book
+cleared: Quiz result cleared. / MY SHELF Favorite Want to read Reading Finished Paused You finished it! Bobby Joe is doing his happy strut. That’s book 1 in 2026. After the AR quiz at school, add your points below. Ask Fig what to read next My rating Dude-level amazing! Finished on AR QUIZ RESULT This book’s quiz is worth up to 7 points. Points earned Quiz date Save quiz result Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result. HOME POINTS No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time. Give points for this book
 quiz 7 again: Quiz result saved: 7 points! Maple wants a high five.
 share book preview: Share this book Here’s your message. You’ll see it again before it sends. I just finished Hatchet by Gary Paulsen and gave it 5 stars! Newbery Honor (1988) · AR level 5.7 · 7 AR points Plus a link that opens this book in Book Dude. Include my stars Include my note Share Cancel
 share preview with note: I just finished Hatchet by Gary Paulsen and gave it 5 stars! “Brian and the hatchet.” Newbery Honor (1988) · AR level 5.7 · 7 AR points Plus a link that opens this book in Book Dude.
@@ -134,7 +134,7 @@ reward given: Marked as given. Enjoy the bookstore! (Socks optional. Kidding. So
 screen on: Screen time is on the Progress tab.
 extra tag: Amazon 4.7 (14k) 5 pts +60 min
 extra line: Finish it for 60 extra minutes of screen time.
-extra finished: You finished it! +60 minutes of screen time! (Bobby Joe is doing his happy strut.) After the AR quiz, add your points below. / You earned 60 extra minutes of screen time for this one.
+extra finished: You finished it! Bobby Joe is doing his happy strut. That’s book 2 in 2026, and 60 more minutes of screen time. After the AR quiz at school, add your points below. Ask Fig what to read next / extra line while it shows: (none)
 weekend ps: P.S. from Fig: You have 60 minutes of screen time saved, and it’s the weekend. Go find a grown-up and I’ll start the clock. See my minutes
 screen card: SCREEN TIME 60 minutes waiting 60 minutes for each 10 points you spend on it · 30 extra for each book from the list you finish · Bridge to Terabithia: 60 extra Bridge to Terabithia +60 min Piano first: 0 of 90 minutes this week. Maple is holding the remote hostage. Cash-in opens Friday after school. Grown-up: cash in anyway 60 minutes earned (0 from points, 60 from books)
 minutes given box: Cash in screen time 60 minutes are waiting. Tap how many she’s using now, on any screen. The clock starts right away, on every phone signed in; the rest stays saved for later. 15 minutes 30 minutes All 60 Cancel
@@ -151,8 +151,8 @@ school update box: Update school points Her total on the school’s AR report Po
 school update abc: Type her total from the report, like 47 or 47.5.
 school update 61: School points updated: 61. You have 20 points to spend on the Progress tab: 10 points in the jar or 60 minutes for every 10. / SCREEN TIME 30 minutes waiting 60 minutes for each 10 points you spend on it · 30 extra for each book from the list you finish · Bridge to Terabithia: 60 extra Bridge to Terabithia +60 min Piano first: 0 of 90 minutes this week. Maple is holding the remote hostage. Cash-in opens Friday after school. Grown-up: cash in anyway 60 minutes earned (0 from points, 60 from books) · given: 30
 choice card: Fig’s Litter-Robot CLEAN! Sparkling Clean! Fig approves. Spend your 10 points before she makes another one. 20 points to spend · 1 already in the next drawer Every 10 points: 10 points in the jar or 60 minutes of screen time. 10 points in the jar 60 minutes Scoops Saved 0
-chose minutes: 60 minutes of screen time saved. Cash them in on the weekend. / 10 points to spend · 1 already in the next drawer / 90 minutes waiting
-chose jar: BOOK MONEY! You earned Ice cream. Go tell a grown-up. Bobby Joe already wrote it in the ledger. / Clean: 10% · 1 of 10 points scooped / 21 points since the starting line · 10 in the jar · rewards earned: 2, given: 1
+chose minutes: 60 minutes of screen time saved. Your bank has 90 minutes. 10 more points to spend. / 10 points to spend · 1 already in the next drawer / 90 minutes waiting
+chose jar: BOOK MONEY! You earned Ice cream. Go tell a grown-up. Bobby Joe already wrote it in the ledger. The jar starts over: 0 of 5 points. Show me the jar / Clean: 10% · 1 of 10 points scooped / 21 points since the starting line · 10 in the jar · rewards earned: 2, given: 1
 fix choices full: Every 10 points she has earned already has a choice. / 1 / 1
 fix choices: 1 / 0 / Every 10 points she earns is one choice she makes on the Progress tab: 10 points in the jar or 60 minutes. 2 choices earned · 1 waiting. Fix a mistaken tap here.
 move buttons: Move 60 minutes to the jar
@@ -184,7 +184,7 @@ unlocked: box open=false / On. Entering AR quiz results, updating school points,
 minutes given asks: Grown-up passcode Type the 4-digit passcode OK Cancel Forgot the passcode?
 then minutes box: Cash in screen time 90 minutes are waiting. Tap how many she’s using now, on any screen. The clock starts right away, on every phone signed in; the rest stays saved for later. 15 minutes 30 minutes 60 minutes All 90 Cancel
 restore asks: Grown-up passcode Type the 4-digit passcode OK Cancel Forgot the passcode?
-finished with passcode: You finished it! +30 minutes of screen time! (Happy sock dance.)
+finished with passcode: You finished it! Bobby Joe is doing his happy strut. That’s book 4 in 2026, and 30 more minutes of screen time. Ask Fig what to read next
 quiz hint with passcode: Book money and screen time come from your total on the school’s AR report, so this one is just for your journal. Saving it asks for the grown-up passcode.
 quiz asks: Grown-up passcode Type the 4-digit passcode OK Cancel Forgot the passcode?
 quiz saved by a grown-up: Quiz result saved: 11 points! Maple wants a high five. / 11 points earned Quiz taken Oct 9, 2026

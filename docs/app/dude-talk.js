@@ -144,6 +144,16 @@ export function psLine() {
   return has('pick') ? say('pick', {}, askFig) : '';
 }
 
+/** The next step after an ending (a finished book, a spend): the book she's reading, or Fig picks her next one. */
+export function nextReadHtml(except) {
+  const reading = Object.keys(state.records).filter(id => id !== except && BY_ID.has(id) && state.records[id].status === 'reading')
+    .sort((x, y) => (state.records[y].updatedAt || '').localeCompare(state.records[x].updatedAt || ''))[0];
+  return '<div class="row-actions">' + (reading
+    ? '<button type="button" class="btn small primary" data-act="open" data-id="' + esc(reading) + '">' +
+      esc((state.records[reading].progress ? 'Keep reading ' : 'Start ') + BY_ID.get(reading).title) + icon('chev') + '</button>'
+    : '<button type="button" class="btn small primary" data-act="surprise">' + esc(fill('Ask {cat} what to read next')) + icon('chev') + '</button>') + '</div>';
+}
+
 // The P.S. in the speech bubble: a button to what it's about, or just words when there's nowhere to go (a gift).
 function psHtml(ps) {
   const words = 'P.S. from <b>' + esc(crewName(crewById(ps.who))) + '</b>: ' + esc(ps.text);
