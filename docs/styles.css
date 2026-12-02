@@ -830,6 +830,25 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .long-story > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 @media (min-width: 900px) { .settings-grid { grid-template-columns: 1fr 1fr; align-items: start; } .settings-grid .panel + .panel { margin-top: 0; } }
 
+/* ---------- The offline dot (offline.js): after the greeting in every tab's heading; nothing while all can connect ---------- */
+.net-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 3px 10px; vertical-align: 1px;
+  border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted);
+  font: 700 .78rem var(--sans); letter-spacing: normal; text-transform: none; cursor: pointer;
+}
+.net-btn::before { content: ""; position: absolute; inset: -11px -6px; }
+.net-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--slate); }
+.net-btn.waiting .net-dot { background: var(--gold); }
+.net-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Endings: a finished book (book.js) and a spend (money.js, in Fig's card) ---------- */
+.ending { display: grid; gap: 8px; margin: 12px 0 4px; padding: 14px 16px; border-radius: var(--radius); background: var(--accent-soft); color: var(--ink); text-align: left; }
+.ending p { margin: 0; }
+.ending-done { display: flex; align-items: flex-start; gap: 8px; font-weight: 750; color: var(--accent-text); }
+.ending-done svg { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ending-change, .ending-next { font-size: .92rem; }
+.ending .row-actions { margin-top: 2px; }
+
 /* ---------- Toast & confetti ---------- */
 .toast {
   position: fixed; z-index: 60; left: 50%; bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px);

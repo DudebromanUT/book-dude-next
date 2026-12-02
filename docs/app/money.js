@@ -10,10 +10,10 @@ import { renderProgress } from './progress.js';
 import { renderMore } from './more.js';
 import { asGrownup, isOpen, keepOpen, codePanelHtml } from './grownup.js';
 import { findLink, syncSchool } from './school.js';
-import { refreshBubble } from './dude-talk.js';
+import { refreshBubble, nextReadHtml } from './dude-talk.js';
 import { hoursText } from './cobol.js';
 import { post } from './dude-ai.js';
-import { party } from './meters.js';
+import { party, endSpend } from './meters.js';
 import { cashIn } from './timer.js';
 import { refreshJobs } from './tabs.js';
 
@@ -322,6 +322,28 @@ async function fixBank(dir) {
   renderMore();
 }
 
+// How a spend ended, for Fig's card: what went where, what it adds up to, and what's next (more to spend, the jar
+// to show a grown-up, minutes to cash in, or the book she's reading).
+function spendEnding(jar, payout, total, ch) {
+  const cfg = C.reward(state.settings.reward);
+  const st = C.rewardStatus(ch.jarPoints, cfg);
+  const now = new Date();
+  const go = (to, label) => '<div class="row-actions"><button type="button" class="btn small primary" data-act="ps-go" data-to="' + to + '">' + label + icon('chev') + '</button></div>';
+  const done = payout ? fill(DUDE.jarFull, { prize: rewardLabel(cfg) })
+    : jar ? (cfg.perPoint > 0 ? money(10 * cfg.perPoint) : '10 points') + ' went into the jar. ' + DUDE.dog + ' heard it clink.'
+    : cfg.minutes + ' minutes of screen time saved.';
+  const jarNow = st.money ? money(st.jarMoney) + ' of ' + money(st.payout) : fmtNum(st.into) + ' of ' + st.every + ' points';
+  const change = !jar ? 'Your bank has ' + plural(screenStatus(total).owed, 'minute') + '.'
+    : payout ? 'The jar starts over: ' + jarNow + '.'
+    : 'The jar has ' + jarNow + '.';
+  const next = ch.open ? '<p class="ending-next">' + fmtNum(ch.open * 10) + ' more points to spend.</p>'
+    : payout ? go('jar', 'Show me the jar')
+    : !jar && C.cashWindow(now.getDay(), now.getHours()) ? go('screen', 'Cash in my minutes')
+    : '<p class="ending-next">' + fmtNum(ch.toGo) + ' more points for the next 10.' + (jar ? '' : ' Cash-in opens Friday after school.') + '</p>' + nextReadHtml();
+  return '<div class="ending" role="status"><p class="ending-done">' + icon('check') + '<span>' + esc(done) + '</span></p>' +
+    '<p class="ending-change">' + esc(change) + '</p>' + next + '</div>';
+}
+
 // A settings change only goes through while the grown-up passcode is open (or there is none).
 const guard = fn => (...args) => {
   if (!isOpen()) { renderMore(); toast('Locked again. Tap Unlock to keep changing these.'); return undefined; }
@@ -342,13 +364,12 @@ export const actions = {
     const jar = el.dataset.to === 'jar';
     const before = C.rewardStatus(ch.jarPoints, cfg).earned;
     await saveReward({ toJar: ch.toJar + (jar ? 1 : 0), toMinutes: ch.toMinutes + (jar ? 0 : 1) });
-    const payout = jar && C.rewardStatus(C.choices(total, state.settings.reward).jarPoints, cfg).earned > before;
+    const after = C.choices(total, state.settings.reward);
+    const payout = jar && C.rewardStatus(after.jarPoints, cfg).earned > before;
+    endSpend(spendEnding(jar, payout, total, after));
     renderProgress();
     party(jar ? 'jar' : 'minutes');
     if (payout) tellPayouts();
-    toast(payout ? fill(DUDE.jarFull, { prize: rewardLabel(cfg) })
-      : jar ? (cfg.perPoint > 0 ? money(10 * cfg.perPoint) : '10 points') + ' went into the jar. ' + DUDE.dog + ' heard it clink.'
-      : cfg.minutes + ' minutes of screen time saved. Cash them in on the weekend.');
   },
   // Moving 10 points' worth between the jar and screen time, any time until it's deposited or given. Her call.
   'move-to-minutes': async () => {

@@ -4,7 +4,8 @@
  *   Fig's Litter-Robot: the waste drawer starts full and gross, and every point (AR, Library tests, home points)
  *   scoops some out; at 10 it's sparkling clean and she can spend the 10 points on money or screen time. Spending
  *   fills it right back up (Fig is reliable like that). The spend buttons live here, and spending sets off a party
- *   (party below): Fig dances for money, Maple chases Duck Duck for screen time.
+ *   (party below): Fig dances for money, Maple chases Duck Duck for screen time. Then the card says how it ended
+ *   for a few minutes (endSpend, worded in money.js): what went where, what it adds up to, and what's next.
  * No sounds. */
 
 import { C, esc, today, fmtNum, reducedMotion } from './util.js';
@@ -38,6 +39,11 @@ const DRAWER = [
 ];
 
 const level = (list, pct) => list.reduce((got, row) => (pct >= row[0] ? row : got), list[0]);
+
+// How the last spend ended, in Fig's card for five minutes or until the next spend.
+let ending = null;
+export function endSpend(html) { ending = { html, at: Date.now() }; }
+const endingNow = () => (ending && Date.now() - ending.at < 5 * 60e3 ? ending.html : '');
 
 // A half-circle gauge: colored zones, a needle at `pct` (0 to 100), and the pet's photo where the needle turns.
 function gauge(id, pct, zones, photo, alt, extras) {
@@ -103,11 +109,12 @@ function figCard(total) {
     '<p class="meter-num">' + (ch.open
       ? '<b>' + fmtNum(ch.open * 10) + '</b> points to spend' + (ch.into ? ' · ' + fmtNum(ch.into) + ' already in the next drawer' : '')
       : 'Clean: <b>' + Math.round(clean * 100) + '%</b> · ' + fmtNum(ch.into) + ' of 10 points scooped') + '</p>' +
+    endingNow() +
     (ch.open && both
       ? '<p class="meter-bonus">Every 10 points: ' + esc(jarLabel) + ' or ' + cfg.minutes + ' minutes of screen time.</p>' +
         '<div class="row-actions robot-spend"><button type="button" class="btn primary" data-act="choose" data-to="jar">' + esc(jarLabel) + '</button>' +
         '<button type="button" class="btn primary" data-act="choose" data-to="minutes">' + cfg.minutes + ' minutes</button></div>'
-      : '<p class="meter-bonus">Every point scoops some out. At 10 it’s clean, and you get ' + (both ? 'money or screen time' : 'your reward') + '.</p>') +
+      : endingNow() ? '' : '<p class="meter-bonus">Every point scoops some out. At 10 it’s clean, and you get ' + (both ? 'money or screen time' : 'your reward') + '.</p>') +
     '<p class="robot-scoops"><span>Scoops Saved</span><b>' + fmtNum(ch.toJar + ch.toMinutes) + '</b></p></div>';
 }
 

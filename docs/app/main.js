@@ -15,7 +15,7 @@ import { newDudeLine } from './dude-talk.js';
 import { openWelcome } from './welcome.js';
 import { applyAccent, startPets } from './more.js';
 import { openBook } from './book.js';
-import { registerWorker } from './offline.js';
+import { registerWorker, startNet } from './offline.js';
 import { rewardPoints, tellPayouts } from './money.js';
 import { tabFor, render } from './tabs.js';
 import { listen } from './events.js';
@@ -91,6 +91,7 @@ async function start() {
   newDudeLine();
   render();
   if (place) restoreView(place);
+  startNet();
   startUsage();
   // A shared book (?book=...) opens right away, instead of the welcome; the address then goes back to normal.
   const shared = new URLSearchParams(location.search).get('book');

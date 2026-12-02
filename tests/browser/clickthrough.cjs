@@ -226,7 +226,7 @@ async function clickThrough(BASE) {
   note('progress', await text('#progress-out'));
   await p.fill('#started-date', '2026-10-01'); await p.dispatchEvent('#started-date', 'change'); await sleep(300);
   await click('[data-act="status"][data-status="finished"]', 300);
-  note('finished toast', await toast());
+  note('finished ending', await text('#shelf-box .ending'));
   note('finished shelf box', await text('#shelf-box'));
   note('confetti bits', String(await p.locator('#confetti i').count() > 0));
   await p.fill('#finished-date', '2026-10-05'); await p.dispatchEvent('#finished-date', 'change'); await sleep(300);
@@ -404,7 +404,7 @@ async function clickThrough(BASE) {
   await openSheet('#items .card');
   note('extra line', await text('#shelf-box .extra-line'));
   await click('[data-act="status"][data-status="finished"]', 300);
-  note('extra finished', await toast() + ' / ' + await text('#shelf-box .extra-line'));
+  note('extra finished', await text('#shelf-box .ending') + ' / extra line while it shows: ' + await text('#shelf-box .extra-line'));
   await closeSheet();
   note('weekend ps', await text('.dude .ps')); // October 9, 2026 is a Friday.
   await click('.tab[data-tab="progress"]', 500);
@@ -440,9 +440,9 @@ async function clickThrough(BASE) {
   note('school update 61', await toast() + ' / ' + await text('.screen-card'));
   note('choice card', await text('#pet-meters .fig'));
   await click('[data-act="choose"][data-to="minutes"]', 400);
-  note('chose minutes', await toast() + ' / ' + await text('#pet-meters .fig .meter-num') + ' / ' + await text('.screen-card .jar-count'));
+  note('chose minutes', await text('#pet-meters .fig .ending') + ' / ' + await text('#pet-meters .fig .meter-num') + ' / ' + await text('.screen-card .jar-count'));
   await click('[data-act="choose"][data-to="jar"]', 400);
-  note('chose jar', await toast() + ' / ' + await text('#pet-meters .fig .meter-num') + ' / ' + await text('.jar-card .jar-tally'));
+  note('chose jar', await text('#pet-meters .fig .ending') + ' / ' + await text('#pet-meters .fig .meter-num') + ' / ' + await text('.jar-card .jar-tally'));
   await click('.tab[data-tab="more"]', 400);
   await click('[data-act="to-jar-plus"]', 300);
   note('fix choices full', await toast() + ' / ' + await text('#to-jar') + ' / ' + await text('#to-minutes'));
@@ -552,7 +552,7 @@ async function clickThrough(BASE) {
   await search('wonder');
   await openSheet('#items .card[data-id="wonder--r-j-palacio"]');
   await click('[data-act="status"][data-status="finished"]', 300);
-  note('finished with passcode', await toast());
+  note('finished with passcode', await text('#shelf-box .ending'));
   note('quiz hint with passcode', await text('#shelf-box .quiz > p.hint'));
   await p.fill('#earned-input', '11'); await click('form[data-form="quiz"] button[type="submit"]', 300);
   note('quiz asks', await confirmText());
