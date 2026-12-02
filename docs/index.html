@@ -64,12 +64,18 @@
       </button>
     </nav>
     <div class="content">
-      <div class="banner" id="update" hidden>
-        <span>A new version of Book Dude is ready.</span>
-        <button type="button" class="btn small primary" data-act="update-app">Update app</button>
+      <div class="banners">
+        <div class="banner parent-bar" id="parent-bar" role="status" hidden>
+          <span><b>Parent mode</b> is on</span>
+          <button type="button" class="btn small" data-act="parent-done">Done</button>
+        </div>
+        <div class="banner" id="update" hidden>
+          <span>A new version of Book Dude is ready.</span>
+          <button type="button" class="btn small primary" data-act="update-app">Update app</button>
+        </div>
+        <div class="banner warn" id="storage-warning" hidden></div>
+        <div class="banner timer" id="screen-timer" role="status" hidden></div>
       </div>
-      <div class="banner warn" id="storage-warning" hidden></div>
-      <div class="banner timer" id="screen-timer" role="status" hidden></div>
       <p class="visually-hidden" id="net" role="status"></p>
       <main id="main" tabindex="-1">
         <p class="loading">Finding the Dude’s glasses…</p>

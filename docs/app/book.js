@@ -9,7 +9,7 @@ import { sheet, confirmBox, toast, celebrate, sheetBar, showBox, showConfirm } f
 import { cover, levelTag, pointsTag, mineTag, ratingSays, dl } from './cards.js';
 import { rewardPoints, screenStatus, bookExtra, pointsNews } from './money.js';
 import { customDetailsHtml } from './my-books.js';
-import { asGrownup, hasCode } from './grownup.js';
+import { asGrownup, hasCode, grownupHere } from './grownup.js';
 import { chatOpen } from './cobol.js';
 import { nextReadHtml } from './dude-talk.js';
 
@@ -47,8 +47,12 @@ function quizBox(b, r) {
     : b._custom ? 'You haven’t added this book’s AR points. Use <b>Edit book</b> below if you find them.' : 'This book’s AR points are not verified yet. Check with your school.';
   // Books from her reading history came with her quiz score instead of points.
   const score = r.quizScore !== null ? '<p class="worth">Your AR quiz score: <b>' + fmtNum(r.quizScore) + '%</b></p>' : '';
-  return '<div class="box quiz"><h3>AR quiz result</h3>' + (score || '<p class="worth">' + worth + '</p>') +
-    (r.earnedPoints !== null ? '<div class="earned"><span class="big">' + fmtNum(r.earnedPoints) + '</span><span><b>points earned</b><br><span class="hint">' + (r.quizDate ? 'Quiz taken ' + esc(fmtDay(r.quizDate)) : 'No quiz date, so this counts only in All time') + '</span></span></div>' : '') +
+  const result = r.earnedPoints !== null ? '<div class="earned"><span class="big">' + fmtNum(r.earnedPoints) + '</span><span><b>points earned</b><br><span class="hint">' + (r.quizDate ? 'Quiz taken ' + esc(fmtDay(r.quizDate)) : 'No quiz date, so this counts only in All time') + '</span></span></div>' : '';
+  if (result && !grownupHere()) {
+    return '<div class="box quiz"><h3>AR quiz result</h3>' + (score || '<p class="worth">' + worth + '</p>') + result +
+      '<p class="hint">Something wrong? A grown-up can change it in parent mode.</p></div>';
+  }
+  return '<div class="box quiz"><h3>AR quiz result</h3>' + (score || '<p class="worth">' + worth + '</p>') + result +
     '<form class="stack" data-form="quiz" novalidate><div class="two">' +
       '<label class="field"><span>Points earned</span><input id="earned-input" class="input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.5" value="' + (r.earnedPoints !== null ? esc(r.earnedPoints) : '') + '"></label>' +
       '<label class="field"><span>Quiz date</span><input id="quiz-date" class="input" type="date" value="' + esc(r.quizDate) + '" max="' + today() + '"></label></div>' +
@@ -58,19 +62,23 @@ function quizBox(b, r) {
     '<p class="hint">' + (C.reward(state.settings.reward).school !== null
       ? 'Book money and screen time come from your total on the school’s AR report, so this one is just for your journal.'
       : 'Copy the points from the quiz results screen. Leave this blank until the quiz is taken. A 0 still counts as a quiz result.') +
-      (hasCode() ? ' Saving it asks for the grown-up passcode.' : '') + '</p></div>';
+      (grownupHere() ? '' : ' Saving it asks for the grown-up passcode.') + '</p></div>';
 }
 
 // Home points: for a book with no AR quiz (a series the school doesn't quiz, say), a grown-up gives the points here.
 // They count for book money and screen time on top of everything else, and never as AR points.
 function homeBox(b, r) {
-  const ask = hasCode() ? ' A grown-up gives them.' : '';
+  const grown = grownupHere();
   if (r.homePoints !== null) {
     return '<div class="box home-points"><h3>Home points</h3><div class="earned"><span class="big">' + fmtNum(r.homePoints) + '</span><span><b>home ' + (r.homePoints === 1 ? 'point' : 'points') + '</b><br>' +
       '<span class="hint">' + (r.homeDate ? 'Given ' + esc(fmtDay(r.homeDate)) + '. ' : '') + 'They count like AR points for book money and screen time.</span></span></div>' +
-      '<div class="row-actions"><button type="button" class="btn small" data-act="home-change">Change</button><button type="button" class="btn small ghost" data-act="home-clear">Take them back</button></div></div>';
+      (grown ? '<div class="row-actions"><button type="button" class="btn small" data-act="home-change">Change</button><button type="button" class="btn small ghost" data-act="home-clear">Take them back</button></div>' : '') + '</div>';
   }
-  return '<div class="box home-points"><h3>Home points</h3><p class="hint">No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time.' + ask + '</p>' +
+  if (!grown) {
+    return '<div class="box home-points"><h3>Home points</h3><p class="hint">No AR quiz for this book? Ask a grown-up: they can give points for it in parent mode, ' +
+      'and they count like AR points for book money and screen time.</p></div>';
+  }
+  return '<div class="box home-points"><h3>Home points</h3><p class="hint">No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time.</p>' +
     '<div class="row-actions"><button type="button" class="btn small" data-act="home-change">Give points for this book</button></div></div>';
 }
 
@@ -208,7 +216,7 @@ export function openBook(id) {
   sheet.scrollTop = 0;
 }
 
-function refreshShelf() {
+export function refreshShelf() {
   const b = BY_ID.get(state.openId);
   const box = $('#shelf-box', sheet);
   if (b && box) box.innerHTML = shelfHtml(b);

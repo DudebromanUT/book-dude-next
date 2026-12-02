@@ -187,14 +187,21 @@ main {
   main { padding-bottom: 48px; padding-top: calc(var(--safe-t) + 28px); padding-left: 32px; padding-right: calc(32px + var(--safe-r)); width: 100%; }
 }
 
+/* The banners at the top (parent mode, an update, a storage warning, the screen-time clock) stack in one sticky strip,
+ * so two at once never sit on top of each other. The first one showing makes room for the status bar. */
+.banners { position: sticky; top: 0; z-index: 25; }
 .banner {
-  position: sticky; top: 0; z-index: 25;
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px;
   padding: calc(var(--safe-t) + 8px) 16px 8px; background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: .92rem; text-align: center;
 }
+.banner:not([hidden]) ~ .banner { padding-top: 8px; }
 .banner.warn { background: var(--warn-bg); color: var(--warn-ink); }
+/* Parent mode (grownup.js): plain to see, so nobody forgets it's on. */
+.banner.parent-bar { background: var(--accent); color: var(--accent-ink); }
+.banner.parent-bar .btn { background: var(--surface); color: var(--ink); border-color: transparent; }
 /* The screen-time clock, at the top of every tab while it runs. */
 .banner.timer { display: block; padding: calc(var(--safe-t) + 4px) 0 0; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); font-weight: 400; text-align: left; }
+.banner:not([hidden]) ~ .banner.timer { padding-top: 4px; }
 .timer-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 8px 0 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 button.timer-line { cursor: pointer; }
 .timer-icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--accent-text); }

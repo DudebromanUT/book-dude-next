@@ -8,7 +8,7 @@ import { state, saveSetting } from './state.js';
 import { confirmBox, toast, celebrate, showBox, showConfirm } from './page.js';
 import { renderProgress } from './progress.js';
 import { renderMore } from './more.js';
-import { asGrownup, isOpen, keepOpen, codePanelHtml } from './grownup.js';
+import { asGrownup, isOpen, keepOpen, codePanelHtml, grownupHere, parentLapsed } from './grownup.js';
 import { findLink, syncSchool } from './school.js';
 import { refreshBubble, nextReadHtml } from './dude-talk.js';
 import { hoursText } from './cobol.js';
@@ -132,7 +132,7 @@ export function jarHtml(total) {
           '<p class="jar-goal">until ' + esc(prizeText(cfg.prize)) + '</p>') +
       '<p class="jar-line">' + esc(fill(full ? DUDE.jarFull : line, vars)) + '</p>' + move + '</div>' +
     (full ? '<div class="jar-owed"><b>' + (st.money ? money(st.owedMoney) + ' is waiting to go into ' + esc(cfg.where) : plural(st.owed, 'reward is', 'rewards are') + ' waiting for a grown-up') + '</b>' +
-      '<button type="button" class="btn small" data-act="reward-given">' + (st.money ? 'Grown-up: mark as deposited' : 'Grown-up: mark one as given') + '</button></div>' : '') +
+      (grownupHere() ? '<button type="button" class="btn small" data-act="reward-given">' + (st.money ? 'Grown-up: mark as deposited' : 'Grown-up: mark one as given') + '</button>' : '') + '</div>' : '') +
     '<div class="jar-foot">' +
       '<p class="jar-fact">' + esc(factLine(total)) + '</p>' +
       giftsTally() +
@@ -141,7 +141,7 @@ export function jarHtml(total) {
         : ' · rewards earned: ' + st.earned + (cfg.paid ? ', given: ' + cfg.paid : '')) + (school ? '' : homeText()) + '</p>' +
       (school ? '<p class="jar-tally">Points from the school’s AR report' + (cfg.schoolDate ? ', updated ' + esc(fmtDay(cfg.schoolDate)) : '') +
         schoolNewText(cfg) + '.' + homeText() + '</p>' +
-        '<div class="row-actions"><button type="button" class="btn small" data-act="school-update">Grown-up: update school points</button></div>' : '') +
+        (grownupHere() ? '<div class="row-actions"><button type="button" class="btn small" data-act="school-update">Grown-up: update school points</button></div>' : '') : '') +
     '</div></section>';
 }
 
@@ -177,8 +177,9 @@ function cashInHtml() {
   const ready = open && week.met;
   const why = [!week.met ? 'Piano first: ' + fmtNum(week.minutes) + ' of ' + week.goal + ' minutes this week. Maple is holding the remote hostage.' : '',
     !open ? 'Cash-in opens Friday after school.' : ''].filter(Boolean).join(' ');
+  // Cashing in is hers to ask for, and a grown-up approves it right there; cashing in outside the rules is parent mode's.
   return '<div class="jar-owed cash-in' + (ready ? ' ready' : ' locked') + '"><b>' + (ready ? 'Cash-in is open! Any screen: iPad, Switch, laptop or TV.' : esc(why)) + '</b>' +
-    '<button type="button" class="btn small' + (ready ? ' primary' : '') + '" data-act="minutes-given">' + (ready ? 'Cash in (a grown-up approves)' : 'Grown-up: cash in anyway') + '</button></div>';
+    (ready || grownupHere() ? '<button type="button" class="btn small' + (ready ? ' primary' : '') + '" data-act="minutes-given">' + (ready ? 'Cash in (a grown-up approves)' : 'Grown-up: cash in anyway') + '</button>' : '') + '</div>';
 }
 
 export async function saveReward(patch) {
@@ -193,7 +194,7 @@ export function rewardPanelHtml(setup) {
   const head = '<section class="panel"><h2>Book money and screen time <small class="for-grownups">for grown-ups</small></h2>';
   if (!isOpen()) {
     return head + '<p class="lead">Locked with the grown-up passcode.</p>' +
-      '<div class="row-actions"><button type="button" class="btn primary" data-act="unlock-panel">' + icon('lock') + 'Unlock</button></div></section>';
+      '<div class="row-actions"><button type="button" class="btn primary" data-act="parent-mode">' + icon('lock') + 'Open parent mode</button></div></section>';
   }
   const cfg = C.reward(state.settings.reward);
   const total = rewardPoints();
@@ -344,9 +345,10 @@ function spendEnding(jar, payout, total, ch) {
     '<p class="ending-change">' + esc(change) + '</p>' + next + '</div>';
 }
 
-// A settings change only goes through while the grown-up passcode is open (or there is none).
+// A settings change only goes through while the grown-up passcode is open (or there is none): on her device, while parent
+// mode is on.
 const guard = fn => (...args) => {
-  if (!isOpen()) { renderMore(); toast('Locked again. Tap Unlock to keep changing these.'); return undefined; }
+  if (!isOpen()) { parentLapsed(); return undefined; }
   keepOpen();
   return fn(...args);
 };
@@ -354,7 +356,6 @@ const guardAll = handlers => Object.fromEntries(Object.entries(handlers).map(([n
 
 export const actions = {
   'school-sync': () => syncSchool(false),
-  'unlock-panel': () => asGrownup(renderMore),
   // Her pick for the next 10 points: the jar or screen time. No passcode: it's her choice.
   choose: async el => {
     const cfg = C.reward(state.settings.reward);

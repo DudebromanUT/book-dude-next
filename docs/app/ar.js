@@ -9,7 +9,7 @@
 import { C, $, esc, today, fmtNum, fmtDay } from './util.js';
 import { state, saveSetting } from './state.js';
 import { confirmBox, toast, showBox } from './page.js';
-import { asGrownup } from './grownup.js';
+import { asGrownup, grownupHere } from './grownup.js';
 import { refreshJobs } from './tabs.js';
 
 const track = () => C.arTrack(state.settings.arTrack);
@@ -35,7 +35,7 @@ export function arHtml() {
       (x.missed ? '<span class="hint">' + n(x.counted) + ' from quizzes here + ' + n(x.missed) + ' from the school’s report</span>' : '') + '</td><td>' + n(x.other) + '</td></tr>').join('') +
     '<tr class="total"><th>Year</th><td>' + n(r.yearAr) + '</td><td>' + n(r.yearOther) + '</td></tr></tbody></table>' +
     '<p class="hint">AR is points from AR quizzes. Other is Book Dude’s own tests, home points and spelling. Both count for book money and screen time.</p>' +
-    '<div class="row-actions"><button type="button" class="btn small" data-act="ar-match">Grown-up: match the school’s AR report</button></div></section>';
+    (grownupHere() ? '<div class="row-actions"><button type="button" class="btn small" data-act="ar-match">Grown-up: match the school’s AR report</button></div>' : '') + '</section>';
 }
 
 function matchForm() {

@@ -6,7 +6,7 @@
 import { C, esc, today, fmtNum } from './util.js';
 import { state, saveSetting } from './state.js';
 import { toast } from './page.js';
-import { asGrownup } from './grownup.js';
+import { asGrownup, grownupHere } from './grownup.js';
 import { refreshJobs } from './tabs.js';
 
 const STEP = C.PIANO_STEP;
@@ -23,13 +23,16 @@ export function pianoHtml() {
   const wk = C.pianoWeek(p, d);
   const week = wk.days.filter(k => k <= d).reverse();
   const pct = Math.min(100, wk.minutes / wk.goal * 100).toFixed(1);
+  const grown = grownupHere();
   const row = k => {
     const n = p[k] || 0;
     const label = k === d ? 'Today' : k === back(d, 1) ? 'Yesterday' : dayFmt.format(new Date(k + 'T00:00:00Z'));
     return '<li class="piano-day' + (k === d ? ' today' : '') + '"><span class="piano-when">' + esc(label) + '</span><span class="piano-checks">' +
-      Array.from({ length: n }, (_, i) => '<button type="button" class="piano-check done" data-act="piano-undo" data-day="' + k + '" aria-label="' +
-        esc(label + ': ' + minutes((i + 1) * STEP) + ' checked. Grown-up: take one back') + '"><span aria-hidden="true">✓</span></button>').join('') +
-      '<button type="button" class="piano-check add" data-act="piano-add" data-day="' + k + '" aria-label="' + esc('Grown-up: check 15 more minutes for ' + label) + '"><span aria-hidden="true">+</span></button>' +
+      Array.from({ length: n }, (_, i) => grown
+        ? '<button type="button" class="piano-check done" data-act="piano-undo" data-day="' + k + '" aria-label="' +
+          esc(label + ': ' + minutes((i + 1) * STEP) + ' checked. Grown-up: take one back') + '"><span aria-hidden="true">✓</span></button>'
+        : '<span class="piano-check done" role="img" aria-label="' + esc(label + ': ' + minutes((i + 1) * STEP) + ' checked') + '"><span aria-hidden="true">✓</span></span>').join('') +
+      (grown ? '<button type="button" class="piano-check add" data-act="piano-add" data-day="' + k + '" aria-label="' + esc('Grown-up: check 15 more minutes for ' + label) + '"><span aria-hidden="true">+</span></button>' : '') +
       '</span><b class="piano-min">' + (n ? minutes(n * STEP) : '') + '</b></li>';
   };
   return '<section class="panel piano-card" id="piano"><h2 class="section-title">Piano practice <small>' + wk.goal + ' min a week unlocks screen time</small></h2>' +
@@ -37,7 +40,8 @@ export function pianoHtml() {
     '<span class="bar' + (wk.met ? ' gold' : '') + '"><i data-w="' + pct + '"></i></span>' +
     '<p class="hint">' + esc(wk.met ? 'Maple has returned the remote. Maple is not happy about it.' : NOTES[new Date(d + 'T12:00:00Z').getUTCDate() % NOTES.length]) + '</p>' +
     '<ul class="piano-week">' + week.map(row).join('') + '</ul>' +
-    '<p class="hint">Grown-ups: tap + for each 15 minutes she practices (passcode needed). Tap a check to take it back. The week runs Monday to Sunday.</p></section>';
+    '<p class="hint">' + (grown ? 'Grown-ups: tap + for each 15 minutes she practices. Tap a check to take it back.' : 'A grown-up checks off each 15 minutes you practice, in parent mode.') +
+      ' The week runs Monday to Sunday.</p></section>';
 }
 
 async function change(k, by) {

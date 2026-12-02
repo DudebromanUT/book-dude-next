@@ -515,9 +515,12 @@ async function clickThrough(BASE) {
   await click('.tab[data-tab="shelves"]', 400);
   note('reloaded shelves', await text('#main .chips'));
 
-  // ---- The grown-up passcode.
+  // ---- The grown-up passcode and parent mode. Set on her device, it opens parent mode, where the grown-up controls
+  // wait. What she asks for herself (saving a quiz result, cashing in) asks for the passcode right there.
   const typeCode = async code => { await p.fill('#passcode', code); await click('form[data-form="passcode"] button[type="submit"]', 400); };
   const boxOpen = () => p.evaluate(() => document.querySelector('#confirm').open);
+  const has = sel => p.evaluate(s => !!document.querySelector(s), sel);
+  const grownButtons = async () => (await all('#main [data-act="minutes-given"], #main [data-act="piano-add"], #main [data-act="reward-given"], #main [data-act="school-update"]')).join(', ') || 'none';
   await click('.tab[data-tab="more"]', 400);
   await click('[data-act="set-code"]', 300);
   note('set code box', await confirmText());
@@ -526,28 +529,30 @@ async function clickThrough(BASE) {
   await p.fill('#new-code', '2468'); await p.fill('#new-code-again', '2469'); await click('form[data-form="new-code"] button[type="submit"]', 300);
   note('codes differ', await text('#new-code-error'));
   await p.fill('#new-code-again', '2468'); await click('form[data-form="new-code"] button[type="submit"]', 400);
-  note('code saved', await toast() + ' / ' + await text('.panel-sub + .hint'));
-  await click('[data-act="lock-now"]', 300);
-  note('locked panel', await text('.panel:has([data-act="unlock-panel"])'));
-  await click('[data-act="unlock-panel"]', 300);
-  note('unlock box', await confirmText());
+  note('code saved', await toast() + ' / ' + await text('#parent-bar') + ' / ' + (await all('#main .set-group .set-title')).join(', '));
+  await click('.set-group[data-group="rewards"] > summary', 300);
+  note('passcode in parent mode', await text('.set-group[data-group="rewards"] .panel-sub + .hint') + ' / buttons: ' + (await all('.set-group[data-group="rewards"] .panel-sub + .hint + .row-actions button')).join(', '));
+  await click('#parent-bar [data-act="parent-done"]', 400);
+  note('parent mode done', await toast() + ' / bar shown=' + await has('#parent-bar:not([hidden])') + ' / ' + await text('.panel:has([data-act="parent-mode"])'));
+  note('her settings', 'grown-up settings shown=' + await has('#reward-on') + ' / restore shown=' + await has('[data-act="restore"]'));
+  await click('.tab[data-tab="progress"]', 500);
+  note('her progress', await text('#main .cash-in') + ' / grown-up buttons: ' + await grownButtons() + ' / ' + (await all('#piano .hint')).pop());
+  // Settings, Open parent mode, the passcode.
+  await click('.tab[data-tab="more"]', 400);
+  await click('[data-act="parent-mode"]', 300);
+  note('parent mode asks', await confirmText());
   await typeCode('1111');
   note('wrong code', await text('#passcode-error') + ' / box open=' + await boxOpen());
   await typeCode('2468');
-  note('unlocked', 'box open=' + await boxOpen() + ' / ' + await text('.panel-sub + .hint'));
-  // Locked again, the grown-up buttons on Progress, restoring a backup, and saving a quiz result all ask first.
-  await click('[data-act="lock-now"]', 300);
+  note('parent mode on', 'box open=' + await boxOpen() + ' / ' + await toast() + ' / ' + await text('#parent-bar') + ' / restore shown=' + await has('[data-act="restore"]'));
   await click('.tab[data-tab="progress"]', 500);
+  note('progress in parent mode', await text('#main .cash-in') + ' / grown-up buttons: ' + await grownButtons());
   await click('[data-act="minutes-given"]', 300);
-  note('minutes given asks', await confirmText());
-  await typeCode('2468');
-  note('then minutes box', await confirmText());
+  note('cash in anyway', await confirmText());
   await click('#confirm [data-act="close-confirm"]', 300);
-  await click('.tab[data-tab="more"]', 400);
-  await click('[data-act="lock-now"]', 300);
-  await click('[data-act="restore"]', 300);
-  note('restore asks', await confirmText());
-  await click('#confirm [data-act="close-confirm"]', 300);
+  await click('#parent-bar [data-act="parent-done"]', 400);
+  note('done on progress', await toast() + ' / ' + await text('#main .cash-in') + ' / grown-up buttons: ' + await grownButtons());
+  // Out of parent mode, she enters a quiz result herself and a grown-up approves it right there.
   await click('.tab[data-tab="explore"]', 400);
   await search('wonder');
   await openSheet('#items .card[data-id="wonder--r-j-palacio"]');
@@ -558,15 +563,17 @@ async function clickThrough(BASE) {
   note('quiz asks', await confirmText());
   await typeCode('2468');
   note('quiz saved by a grown-up', await toast() + ' / ' + await text('#shelf-box .earned'));
+  note('quiz result on her screen', await text('#shelf-box .quiz > p.hint') + ' / form shown=' + await has('#shelf-box form[data-form="quiz"]'));
   await closeSheet();
-  // Forgot the passcode: anyone can reset it, and the settings say when.
+  // Parent mode takes the passcode again, even a minute after it approved her quiz result. Forgot it? On a device that
+  // isn't signed in to the family account, anyone can reset it, and the settings say when.
   await click('.tab[data-tab="more"]', 400);
-  await click('[data-act="lock-now"]', 300);
-  await click('[data-act="unlock-panel"]', 300);
+  await click('[data-act="parent-mode"]', 300);
+  note('parent mode asks again', await confirmText());
   await click('[data-act="forgot-code"]', 300);
   note('forgot code', await confirmText());
   await click('[data-act="confirm-ok"]', 400);
-  note('code reset', await toast() + ' / ' + await text('.panel-sub + .hint') + ' / ' + await text('.panel-sub + .hint + .row-actions + .hint'));
+  note('code reset', await toast() + ' / ' + await text('.panel-sub + .hint') + ' / ' + await text('.panel-sub + .hint + .row-actions + .hint') + ' / bar shown=' + await has('#parent-bar:not([hidden])'));
 
   // ---- Someone opens a shared link, on a computer with no share sheet.
   const { ctx: ctx2, p: p2 } = await openPage(browser, { shareSheet: false });

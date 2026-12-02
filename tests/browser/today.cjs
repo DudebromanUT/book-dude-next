@@ -52,6 +52,7 @@ const at = hm => new Date(DAY + 'T' + hm + ':00-07:00').toISOString();
 // today, 10 points in the jar and 10 spent on 30 minutes of screen time, 90 minutes of piano this week, and four
 // spelling words today.
 const rec = (id, o) => ({ kind: 'record', id, data: Object.assign({ id }, o), client_at: at('14:00'), deleted: false });
+const REWARD = { on: true, every: 10, perPoint: 1, where: 'your Greenlight account', paid: 0, screen: true, minutes: 30, bonus: 0, toJar: 1, toMinutes: 1, given: 0, since: '2026-10-01' };
 const set = (id, v) => ({ kind: 'setting', id, data: { v }, client_at: at('14:00'), deleted: false });
 const ITEMS = [
   rec('hatchet--gary-paulsen', { status: 'finished', startedDate: '2026-11-10', finishedDate: DAY, quizScore: 90, earnedPoints: 5, quizDate: DAY }),
@@ -59,7 +60,7 @@ const ITEMS = [
   rec('matilda--roald-dahl', { status: 'finished', finishedDate: '2026-10-20', quizScore: 80, earnedPoints: 4, quizDate: '2026-10-20' }),
   rec('the-true-confessions-of-charlotte-doyle--avi', { status: 'finished', finishedDate: '2026-10-02', quizScore: 90, earnedPoints: 8, quizDate: '2026-10-02' }),
   rec('wonder--r-j-palacio', { status: 'reading', startedDate: DAY, progress: 12 }),
-  set('reward', { on: true, every: 10, perPoint: 1, where: 'your Greenlight account', paid: 0, screen: true, minutes: 30, bonus: 0, toJar: 1, toMinutes: 1, given: 0, since: '2026-10-01' }),
+  set('reward', REWARD),
   set('piano', { '2026-11-23': 2, '2026-11-25': 2, '2026-11-27': 2 }),
   set('spelling', { earned: { owl: { lv: 'one', d: DAY }, cat: { lv: 'one', d: DAY }, frog: { lv: 'one', d: DAY }, moon: { lv: 'one', d: DAY } } }),
   set('readerName', 'The Dude'),   // what she calls herself on her iPad; Today uses the name in her account
@@ -80,8 +81,9 @@ const EVENTS = [
 ];
 
 // What her iPad has besides: a gift of 30 minutes from Dad two minutes ago, on the clock now, and $5 from Mom earlier,
-// with the reason Mom chose to show her.
+// with the reason Mom chose to show her; and the grown-up passcode, 2468, set from a grown-up's phone.
 const HERS = [
+  Object.assign(set('reward', Object.assign({}, REWARD, { code: require(path.join(__dirname, '..', '..', 'docs', 'core.js')).codeHash('2468') })), { client_at: at('14:30') }),
   set('gifts', [{ id: 'gift0001', at: at('14:58'), from: 'Dad', minutes: 30, dollars: 0 },
     { id: 'gift0002', at: at('14:40'), from: 'Mom', minutes: 0, dollars: 5, say: 'Helped carry the groceries' }]),
   set('timer', { id: 'gift0001', minutes: 30, gift: 30, start: NOW.getTime() - 2 * 60000, used: 0, stopped: false, at: at('14:58') })
@@ -247,8 +249,8 @@ function handle(method, url, who, net, body) {
     await p.click('.set-group[data-group="rewards"] [data-act="set-code"]');
     await p.fill('#new-code', '2468'); await p.fill('#new-code-again', '2468');
     await p.click('#confirm form[data-form="new-code"] button[type="submit"]');
-    await says(p, 'Passcode saved. Grown-up things on her devices now ask for it.');
-    assert.match(clean(await p.$eval('.set-group[data-group="rewards"] .set-body', e => e.innerText)), /stays open for 5 minutes\. A device signed in as a grown-up, like this one, never asks\./);
+    await says(p, 'Passcode saved. On her devices, the grown-up controls are in parent mode now.');
+    assert.match(clean(await p.$eval('.set-group[data-group="rewards"] .set-body', e => e.innerText)), /On her devices the grown-up controls wait in parent mode .* A device signed in as a grown-up, like this one, never asks, and a new passcode set here reaches her devices by itself\./);
     assert.ok(!(await p.$('[data-act="lock-now"]')), 'no Lock now on a grown-up’s phone');
     // Family: who's signed in, and whose books this phone is showing.
     await p.click('.set-group[data-group="family"] > summary');
@@ -376,6 +378,21 @@ function handle(method, url, who, net, body) {
     assert.equal(await text(pad.p, '.jar-gifts'), 'Gifts in the ledger: $5 from Mom (Nov 28, 2026)');
     await shot(pad.p, 'her-gifts');
     assert.ok(!pad.net.calls.some(c => c.endsWith('/gift_notes')), 'her iPad never asks for the gift notes');
+    // The passcode reached her iPad: no grown-up controls on her screens, Cash in asks for it right there, and a
+    // forgotten one is changed from a grown-up's phone. Signed in as a reader, her iPad can't reset it.
+    assert.equal(await pad.p.$('#piano [data-act="piano-add"]'), null);
+    assert.equal(await pad.p.$('[data-act="reward-given"]'), null);
+    await pad.p.$eval('.screen-card [data-act="minutes-given"]', e => e.click());
+    await pad.p.waitForSelector('#confirm[open] #passcode');
+    await pad.p.$eval('#confirm [data-act="forgot-code"]', e => e.click());
+    await pad.p.waitForFunction(() => /^Forgot the passcode\?/.test(document.getElementById('confirm-title').textContent));
+    assert.equal(clean(await pad.p.innerText('#confirm')), 'Forgot the passcode? A grown-up can set a new one from their own phone, signed in to Book Dude as a grown-up: ' +
+      'Settings, then Rewards, then Change passcode. The new one reaches this device by itself. OK');
+    assert.equal(await pad.p.$('#confirm [data-act="confirm-ok"]'), null, 'no reset here');
+    await pad.p.$eval('#confirm [data-act="close-confirm"]', e => e.click());
+    await pad.p.click('.tab[data-tab="more"]');
+    await pad.p.waitForSelector('[data-act="parent-mode"]');
+    assert.equal(await pad.p.$('#reward-on'), null);
 
     assert.deepEqual(errors, []);
     console.log('Today: all checks passed.');
