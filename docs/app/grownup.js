@@ -41,6 +41,9 @@ let parentTimer = 0;
 // Whether the box on screen was opened in parent mode (the minutes to cash in, a deposit to mark, a new passcode). It
 // closes when parent mode ends, so nothing a grown-up left open can be finished without them. Her own boxes stay.
 let boxInParent = false;
+// Parent mode ended while the page was hidden or going away: her screen is drawn again when it's back, not while it
+// unloads (pictures asked for then can trip the page's own rules on some browsers).
+let redrawLater = false;
 export const parentOn = () => parent && hasCode() && Date.now() < openUntil;
 /** Whether the grown-up controls show here: a grown-up's phone, no passcode set, or parent mode. */
 export const grownupHere = () => isGrownup() || !hasCode() || parentOn();
@@ -63,8 +66,9 @@ function enterParent(said) {
   redraw();
   toast(typeof said === 'string' ? said : 'Parent mode is on. Tap Done at the top when you’re finished.');
 }
-/** Ends parent mode and closes the passcode's 5 minutes (quiet: the device is going to sleep, so no message). */
-export function endParent(quiet) {
+/** Ends parent mode and closes the passcode's 5 minutes. Quiet: no message. Away: the device is going to sleep or the
+ * page is closing, so her screen is drawn again when it's back. */
+export function endParent(quiet, away) {
   const was = parent;
   parent = false;
   openUntil = 0;
@@ -72,8 +76,14 @@ export function endParent(quiet) {
   paintParent();
   if (!was) return;
   if (boxInParent && confirmBox.open) confirmBox.close();
+  if (away || document.visibilityState === 'hidden') { redrawLater = true; return; }
   redraw();
   if (!quiet) toast('Parent mode is off.');
+}
+function back() {
+  if (!redrawLater || document.visibilityState === 'hidden') return;
+  redrawLater = false;
+  redraw();
 }
 /** Opens parent mode on her device. It always takes the passcode, even a minute after a grown-up typed it to approve
  * something she asked for, so she can't walk into parent mode behind them. */
@@ -96,8 +106,9 @@ export function startParent() {
   document.addEventListener('click', busy, true);
   document.addEventListener('keydown', busy, true);
   new window.MutationObserver(() => { boxInParent = confirmBox.open && parentOn(); }).observe(confirmBox, { attributes: true, attributeFilter: ['open'] });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') endParent(true); });
-  window.addEventListener('pagehide', () => endParent(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') endParent(true, true); else back(); });
+  window.addEventListener('pagehide', () => endParent(true, true));
+  window.addEventListener('pageshow', back);
 }
 
 // The way into parent mode, in her Settings (more.js) while a passcode is set.

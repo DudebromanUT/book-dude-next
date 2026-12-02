@@ -80,12 +80,12 @@ const at = min => new Date(NOON + min * 60000);
       await p.waitForSelector('#parent-bar:not([hidden])');
     };
     // The iPad going to sleep (or to another app), and waking up again.
-    const sleepWake = () => p.evaluate(() => {
+    const asleep = () => p.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
       document.dispatchEvent(new Event('visibilitychange'));
-      delete document.visibilityState;
-      document.dispatchEvent(new Event('visibilitychange'));
     });
+    const awake = () => p.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+    const sleepWake = async () => { await asleep(); await awake(); };
     const openWonder = async () => {
       await go('explore', '#q');
       await p.fill('#q', 'wonder');
@@ -230,9 +230,11 @@ const at = min => new Date(NOON + min * 60000);
     await openWonder();
     assert.equal(await controls(), 'clear-quiz');
     await arm();
-    await sleepWake();
-    await p.waitForFunction(() => !document.querySelector('#shelf-box form[data-form="quiz"]'));
+    await asleep();
     assert.equal(await bar(), false);
+    assert.ok(await has('#shelf-box form[data-form="quiz"]'), 'nothing is drawn while it sleeps or closes');
+    await awake();
+    await p.waitForFunction(() => !document.querySelector('#shelf-box form[data-form="quiz"]'));
     await p.waitForTimeout(300);
     assert.equal(clean(await p.$eval('#toast', e => e.textContent)), '', 'nothing to say to a sleeping iPad');
     await closeSheet();
