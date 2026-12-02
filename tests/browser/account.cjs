@@ -125,6 +125,12 @@ function serve() {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Opening the app again: a new visit, so it starts fresh instead of where she was (docs/app/place.js keeps her place
+// only for the visit, and a reload in the middle of one keeps it).
+const newVisit = async pg => {
+  await pg.evaluate(() => { const clear = () => sessionStorage.clear(); window.addEventListener('pagehide', clear); document.addEventListener('visibilitychange', clear); });
+  await pg.reload();
+};
 const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 async function until(what, check, ms) {
   const end = Date.now() + (ms || 8000);
@@ -578,7 +584,7 @@ async function until(what, check, ms) {
     assert.equal(item(MIA, 'setting', 'dudeChat').data.v, false);
     assert.equal(item(MIA, 'setting', 'accent').data.v, 'teal');
     // Asked once: the next start has nothing to ask.
-    await old.p.reload(); await ready(old.p);
+    await newVisit(old.p); await ready(old.p);
     await sleep(1500);
     assert.equal(await old.p.$('#confirm[open]'), null, 'not asked again');
     await old.ctx.close();
