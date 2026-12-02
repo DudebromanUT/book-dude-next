@@ -26,6 +26,7 @@ import { firstPull, startSync, checkAccount } from './sync.js';
 import { mirrorArcade, mirrorSpelling } from './games.js';
 import { startTimer } from './timer.js';
 import { startUsage, noteProblem } from './usage.js';
+import { takePlace, restoreState, restoreView } from './place.js';
 
 async function start() {
   if (!C || !BOOKS.length) {
@@ -84,8 +85,12 @@ async function start() {
   }
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { state.persisted = p; }).catch(() => {});
   state.tab = tabFor(location.hash.slice(1));
+  // Loaded again in the middle of a visit (back from a game, an update, iOS reloading it): she lands where she was.
+  const place = takePlace();
+  if (place) restoreState(place);
   newDudeLine();
   render();
+  if (place) restoreView(place);
   startUsage();
   // A shared book (?book=...) opens right away, instead of the welcome; the address then goes back to normal.
   const shared = new URLSearchParams(location.search).get('book');
@@ -93,9 +98,10 @@ async function start() {
   if (shared && BY_ID.has(shared)) openBook(shared);
   else {
     if (shared) toast('That book isn’t in the Reading Room.');
-    // A brand-new reader meets the crew first.
+    // A brand-new reader meets the crew first. In the middle of a visit that opened on a shared book, they wait for
+    // her next visit instead of covering where she was.
     const isNew = !Object.keys(state.records).length && !Object.keys(state.custom).length;
-    if (!state.settings.storySeen && isNew) openWelcome();
+    if (!state.settings.storySeen && isNew && !place) openWelcome();
   }
   startPets();
   startTimer();

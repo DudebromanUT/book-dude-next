@@ -33,6 +33,12 @@ function serve() {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Opening the app again: a new visit, so it starts fresh instead of where she was (docs/app/place.js keeps her place
+// only for the visit, and a reload in the middle of one keeps it).
+const newVisit = async pg => {
+  await pg.evaluate(() => { const clear = () => sessionStorage.clear(); window.addEventListener('pagehide', clear); document.addEventListener('visibilitychange', clear); });
+  await pg.reload();
+};
 const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
 
@@ -207,7 +213,7 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     assert.equal(told.length, 1, 'her parents are told about the payout');
     assert.deepEqual([told[0].n, told[0].amount, told[0].where, told[0].waiting], [1, 10, 'your Greenlight account', 10]);
     assert.equal(await p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.payoutTold), 1);
-    await p.reload(); await p.waitForSelector('.view-head'); await sleep(1500);
+    await newVisit(p); await p.waitForSelector('.view-head'); await sleep(1500);
     assert.equal(told.length, 1, 'opening the app again doesn\'t tell them twice');
     await p.evaluate(async () => { const m = await import('/book-dude-next/app/money.js'); await m.saveReward({ toJar: 0, toMinutes: 0 }); });
     await p.evaluate(async id => (await import('/book-dude-next/app/book.js')).openBook(id), id);

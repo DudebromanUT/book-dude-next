@@ -35,6 +35,12 @@ function serve() {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Opening the app again: a new visit, so it starts fresh instead of where she was (docs/app/place.js keeps her place
+// only for the visit, and a reload in the middle of one keeps it).
+const newVisit = async pg => {
+  await pg.evaluate(() => { const clear = () => sessionStorage.clear(); window.addEventListener('pagehide', clear); document.addEventListener('visibilitychange', clear); });
+  await pg.reload();
+};
 const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
 (async () => {
@@ -63,7 +69,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
     // Next start, file available: the history lands.
     offline.history = false;
-    await p.reload(); await p.waitForSelector('.view-head'); await sleep(2500);
+    await newVisit(p); await p.waitForSelector('.view-head'); await sleep(2500);
     const total = Object.keys(HISTORY.records).length;
     assert.match(await finished(), new RegExp('Finished ' + total + '(?!\\d)'), 'all history books on Finished');
     assert.match(await finished(), new RegExp('Read Books ' + Object.keys(HISTORY.customBooks).length + '(?!\\d)'));
@@ -113,10 +119,10 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
     // A second start adds nothing, and it all works offline.
     await p.evaluate(() => navigator.serviceWorker.ready); await sleep(1000);
-    await p.reload(); await p.waitForSelector('.view-head'); await sleep(1500);
+    await newVisit(p); await p.waitForSelector('.view-head'); await sleep(1500);
     assert.match(await finished(), new RegExp('Finished ' + total + '(?!\\d)'));
     await ctx.setOffline(true);
-    await p.reload(); await p.waitForSelector('.view-head'); await sleep(1500);
+    await newVisit(p); await p.waitForSelector('.view-head'); await sleep(1500);
     assert.match(await finished(), new RegExp('Finished ' + total + '(?!\\d)'), 'offline');
     assert.deepStrictEqual(errors, []);
     console.log('History lands once, keeps her own copies, and works offline (' + total + ' books).');
