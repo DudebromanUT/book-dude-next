@@ -7,7 +7,7 @@
 import { C, $, esc, plural } from './util.js';
 import { state, saveSetting } from './state.js';
 import { confirmBox, toast, showBox, showConfirm } from './page.js';
-import { asGrownup } from './grownup.js';
+import { asGrownup, grownupHere } from './grownup.js';
 import { saveReward, screenStatus, rewardPoints } from './money.js';
 import { alertClock, topics } from './alerts.js';
 import { WARN } from './ntfy.js';
@@ -143,9 +143,10 @@ function openClock() {
   showBox('Screen time', '<p class="timer-box-left"><b>' + minsLeft(C.timerLeft(t, now)) + ' min left</b>' +
       (st === 'paused' ? ', paused.' : ', until ' + esc(timeText(C.timerEnds(t))) + '.') + '</p>' +
     '<div class="row-actions"><a class="btn primary" href="' + esc(figHref(t, st, now)) + '">' + icon('clock') + 'Open the Fig-o-Clock</a></div>' +
-    '<p class="hint">For grown-ups:</p><div class="row-actions">' +
+    (grownupHere() ? '<p class="hint">For grown-ups:</p><div class="row-actions">' +
       (st === 'paused' ? boxBtn('timer-resume', 'Resume') : boxBtn('timer-pause', 'Pause')) +
-      (plus > 0 ? boxBtn('timer-plus', '+' + plus + ' min') : '') + boxBtn('timer-stop', 'Stop') + '</div>');
+      (plus > 0 ? boxBtn('timer-plus', '+' + plus + ' min') : '') + boxBtn('timer-stop', 'Stop') + '</div>'
+      : '<p class="hint">Pause, +15 and Stop are in parent mode, for grown-ups.</p>'));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

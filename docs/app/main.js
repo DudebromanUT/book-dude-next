@@ -27,6 +27,7 @@ import { mirrorArcade, mirrorSpelling } from './games.js';
 import { startTimer } from './timer.js';
 import { startUsage, noteProblem } from './usage.js';
 import { takePlace, restoreState, restoreView } from './place.js';
+import { startParent } from './grownup.js';
 
 async function start() {
   if (!C || !BOOKS.length) {
@@ -92,6 +93,7 @@ async function start() {
   render();
   if (place) restoreView(place);
   startNet();
+  startParent();
   startUsage();
   // A shared book (?book=...) opens right away, instead of the welcome; the address then goes back to normal.
   const shared = new URLSearchParams(location.search).get('book');

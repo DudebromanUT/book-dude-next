@@ -15,6 +15,7 @@ import { accountPanelHtml } from './account.js';
 import { guideButtonHtml } from './guide.js';
 import { activeKid, activeKidName } from './cloud.js';
 import { hasToday } from './today.js';
+import { grownupHere, parentOn, parentPanelHtml } from './grownup.js';
 import { APP_VERSION } from './version.js';
 
 const ACCENTS = { emerald: 'Emerald', leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
@@ -47,7 +48,7 @@ function backupsHtml({ total, added, reader }) {
     : 'Your shelves, notes, quiz points, and the books you added are saved only on this device. A backup file lets you move them to a new device or get them back if something goes wrong.') + '</p>' +
     '<p class="hint">' + (state.settings.lastExportAt ? 'Last backup: ' + esc(fmtDay(localDay(state.settings.lastExportAt))) : 'No backup saved yet.') + ' · ' + plural(total, 'book record') + (added ? ' and ' + plural(added, 'added book') : '') + ' on this device.</p>' +
     '<div class="row-actions"><button type="button" class="btn primary" data-act="export">' + icon('download') + 'Save a backup</button>' +
-    '<button type="button" class="btn" data-act="restore">' + icon('upload') + 'Restore from backup</button></div>' +
+    (grownupHere() ? '<button type="button" class="btn" data-act="restore">' + icon('upload') + 'Restore from backup</button>' : '') + '</div>' +
     '<input type="file" id="restore-file" accept=".json,application/json" hidden>' +
     '<p class="hint">Restoring adds books from the file and keeps whichever copy of each book was changed most recently. Nothing is deleted. Backup files contain your notes in plain text, so keep them somewhere private.</p>' +
   '</section>';
@@ -85,7 +86,7 @@ function aboutHtml({ withPoints, added, fromHistory }) {
 const PRIVACY = '<section class="panel"><h2>Privacy</h2><p class="lead">No ads, and nothing goes to anyone outside the family. Book Dude keeps a simple record of how it’s used, for the family’s grown-ups: which screens and buttons, for how long, and searches, never notes, chats or anything else typed. On a device that isn’t signed in, nothing you write leaves it unless you save a backup file or share something yourself. Signed in to a family account, a reader’s shelves, notes, points and settings are also kept in that account, where only their own family can read them, and the record of how it’s used goes there too, where only the grown-ups can read it. Sharing opens Messages, Mail, or another app with the message filled in, so you see it before it sends. Links to book sources open other websites. Covers for books from her reading history load from Open Library while online, which sees only which cover is asked for. Find the cover, on a book you added, sends that book’s title and author to Open Library’s search.</p></section>';
 
 export function renderMore() {
-  if (hasToday()) { renderSetup(); return; }
+  if (hasToday() || parentOn()) { renderSetup(); return; }
   const f = facts();
   main.innerHTML =
     '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Settings</h1></div></header>' +
@@ -102,8 +103,7 @@ export function renderMore() {
           '<button type="button" data-act="accent" data-accent="' + a + '" aria-label="' + ACCENTS[a] + '" aria-pressed="' + (state.settings.accent === a) + '"></button>').join('') + '</div></div>' +
         '<div class="field"><label class="switch"><input type="checkbox" id="pets-on"' + (state.settings.pets ? ' checked' : '') + '> Visiting pets</label><p class="hint">' + esc(petsHint()) + '</p></div>' +
       '</div></section>' +
-      rewardPanelHtml() +
-      alertsPanelHtml() +
+      (grownupHere() ? rewardPanelHtml() + alertsPanelHtml() : parentPanelHtml()) +
       backupsHtml(f) +
     '</div><div>' +
       deviceHtml(f) +
@@ -127,7 +127,7 @@ function renderSetup() {
   const open = new Set($$('details.set-group[open]', main).map(d => d.dataset.group));
   const f = facts();
   main.innerHTML =
-    '<header class="view-head"><div><p class="kicker">Setup for ' + esc(activeKidName() || 'her') + '</p><h1>Settings</h1></div></header>' +
+    '<header class="view-head"><div><p class="kicker">Setup for ' + esc(activeKidName() || state.settings.readerName || 'her') + '</p><h1>Settings</h1></div></header>' +
     GROUPS.map(([id, title, line, html]) => '<details class="set-group" data-group="' + id + '"' + (open.has(id) ? ' open' : '') + '>' +
       '<summary><span class="set-title">' + title + '</span><span class="set-line">' + line + '</span></summary>' +
       '<div class="set-body">' + html(f) + '</div></details>').join('') +

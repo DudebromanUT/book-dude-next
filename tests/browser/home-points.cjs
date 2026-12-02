@@ -142,14 +142,27 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     await p.waitForSelector('.jar-tally');
     assert.match(clean(await p.textContent('#main')), /Points from the school’s AR report, updated Nov 10, 2026\. Plus 4 home points from 1 book with no AR quiz\./);
 
-    // A passcode: changing them asks a grown-up.
+    // A passcode: on her screen the home points just show, and changing them is for parent mode.
     await p.evaluate(async () => { const m = await import('/book-dude-next/app/money.js'); await m.saveReward({ code: window.ReadingCore.codeHash('1234') }); });
     await p.evaluate(async id => (await import('/book-dude-next/app/book.js')).openBook(id), id);
     await p.waitForSelector('.home-points .big');
+    assert.equal(await p.$('[data-act="home-change"]'), null, 'no Change on her screen');
+    assert.match(clean(await p.textContent('.home-points')), /^Home points4home points/);
+    await p.click('[data-act="close-sheet"]');
+    // Parent mode: Settings, Open parent mode, then the passcode if it asks.
+    const parentMode = async () => {
+      await p.$eval('.tab[data-tab="more"]', e => e.click());
+      await p.waitForSelector('[data-act="parent-mode"]');
+      await p.$eval('[data-act="parent-mode"]', e => e.click());
+      if (await p.waitForSelector('#confirm[open] #passcode', { timeout: 1500 }).catch(() => null)) {
+        await p.fill('#passcode', '1234');
+        await p.$eval('form[data-form="passcode"] button[type="submit"]', e => e.click());
+      }
+      await p.waitForSelector('#parent-bar:not([hidden])');
+    };
+    await parentMode();
+    await p.evaluate(async id => (await import('/book-dude-next/app/book.js')).openBook(id), id);
     await p.click('[data-act="home-change"]');
-    await p.waitForSelector('#passcode');
-    await p.fill('#passcode', '1234');
-    await p.$eval('form[data-form="passcode"] button[type="submit"]', e => e.click());
     await p.waitForSelector('#home-input');
     assert.equal(await p.inputValue('#home-input'), '4');
     await p.fill('#home-input', '5');
@@ -219,10 +232,10 @@ const COVER = fs.readFileSync(path.join(DOCS, 'img', 'dude.jpg'));
     await p.evaluate(async id => (await import('/book-dude-next/app/book.js')).openBook(id), id);
     await p.waitForSelector('.home-points .big');
 
-    // And can be taken back.
-    await p.click('[data-act="home-change"]');
-    if (await p.$('#passcode')) { await p.fill('#passcode', '1234'); await p.$eval('form[data-form="passcode"] button[type="submit"]', e => e.click()); }
-    await p.click('#confirm [data-act="close-confirm"]');
+    // And can be taken back, in parent mode again (opening the app again ended it).
+    await parentMode();
+    await p.evaluate(async id => (await import('/book-dude-next/app/book.js')).openBook(id), id);
+    await p.waitForSelector('.home-points .big');
     await p.click('[data-act="home-clear"]');
     await p.click('#confirm [data-act="confirm-ok"]');
     await toast('Home points taken back.');

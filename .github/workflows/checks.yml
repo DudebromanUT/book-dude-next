@@ -95,6 +95,8 @@ jobs:
         run: node tests/browser/her-place.cjs
       - name: Endings with a next step, and the offline dot
         run: node tests/browser/endings.cjs
+      - name: Parent mode on her iPad, and approvals right there
+        run: node tests/browser/parent-mode.cjs
       - name: The family account on two devices, with Supabase's API played over the real database script
         run: node tests/browser/account.cjs
         env:

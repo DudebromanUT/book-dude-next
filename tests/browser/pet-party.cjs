@@ -98,11 +98,24 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(await screen(), /^Screen time 60 minutes waiting .* Piano first: 0 of 90 minutes this week\. Maple is holding the remote hostage\. Grown-up: cash in anyway/i);
     await p.evaluate(async () => { const m = await import('/book-dude-next/app/money.js'); await m.saveReward({ code: window.ReadingCore.codeHash('1234') }); });
     await progress();
+    // With a passcode, her screen shows the week, and checking piano off (or cashing in outside the rules) is parent mode's.
+    assert.match(clean(await p.innerText('#piano')), /^Piano practice 90 min a week unlocks screen time 0 min of 90 min this week .* Today Yesterday Fri, Nov 20 Thu, Nov 19 Wed, Nov 18 Tue, Nov 17 Mon, Nov 16 A grown-up checks off each 15 minutes you practice, in parent mode\./);
+    assert.equal(await p.$('#piano [data-act="piano-add"]'), null);
+    assert.doesNotMatch(await screen(), /cash in anyway/i);
+    // Parent mode: Settings, Open parent mode, the passcode. Five minutes without a tap ends it.
+    const parent = async () => {
+      await p.$eval('.tab[data-tab="more"]', e => e.click());
+      await p.waitForSelector('[data-act="parent-mode"]');
+      await p.$eval('[data-act="parent-mode"]', e => e.click());
+      await p.waitForSelector('#confirm[open] #passcode');
+      await p.fill('#passcode', '1234');
+      await p.$eval('form[data-form="passcode"] button[type="submit"]', e => e.click());
+      await p.waitForSelector('#parent-bar:not([hidden])');
+    };
+    await parent();
+    await progress();
     assert.match(clean(await p.innerText('#piano')), /^Piano practice 90 min a week unlocks screen time 0 min of 90 min this week .* Today \+ Yesterday \+ Fri, Nov 20 \+ Thu, Nov 19 \+ Wed, Nov 18 \+ Tue, Nov 17 \+ Mon, Nov 16 \+ Grown-ups/);
     await p.$eval('#piano .piano-day.today [data-act="piano-add"]', e => e.click());
-    await p.waitForSelector('#passcode');
-    await p.fill('#passcode', '1234');
-    await p.$eval('form[data-form="passcode"] button[type="submit"]', e => e.click());
     await p.waitForFunction(() => document.querySelectorAll('#piano .today .piano-check.done').length === 1);
     // One tap at a time, each waiting for the card to show it, like fingers on a phone.
     const tap = async (row, n) => {
@@ -117,7 +130,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(await screen(), /Cash-in is open! Any screen: iPad, Switch, laptop or TV\. Cash in \(a grown-up approves\)/);
     if (SHOTS) { await p.$eval('#toast', e => { e.style.display = 'none'; }); await p.$eval('#piano', e => e.scrollIntoView({ block: 'start' })); await p.screenshot({ path: path.join(SHOTS, 'piano.png') });
       await p.$eval('.screen-card', e => e.scrollIntoView({ block: 'start' })); await p.screenshot({ path: path.join(SHOTS, 'cash-in.png') }); await p.$eval('#toast', e => { e.style.display = ''; }); }
-    // Screen-time alerts go to ntfy, straight from Book Dude. Set up in Settings, behind the passcode (still open).
+    // Screen-time alerts go to ntfy, straight from Book Dude. Set up in Settings (parent mode is still on: its Alerts group).
     const G = 'bookdude-0123abcd456789ef0123', K = 'bookdude-kid-0123abcd456789ef0123';
     const ntfy = [];
     await p.route('https://ntfy.sh/**', r => {
@@ -126,8 +139,10 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     });
     await p.$eval('.tab[data-tab="more"]', e => e.click());
+    await p.waitForSelector('.set-group[data-group="alerts"]');
+    await p.$eval('.set-group[data-group="alerts"] > summary', e => e.click());
     await p.waitForSelector('#alerts-panel');
-    assert.match(clean(await p.innerText('#alerts-panel')), /^Screen-time alerts for grown-ups Get an alert in the free ntfy app .* Set up alerts$/i);
+    assert.match(clean(await p.innerText('#alerts-panel')), /^(Screen-time alerts for grown-ups )?Get an alert in the free ntfy app .* Set up alerts$/i);
     await p.$eval('#alerts-panel [data-act="alerts-open"]', e => e.click());
     await p.waitForSelector('#confirm[open] #alerts-grown');
     await p.$eval('#confirm [data-act="alerts-new"]', e => e.click());
@@ -146,7 +161,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.deepEqual([alertsSaved.grown, alertsSaved.kid], [G, K]);
     assert.match(alertsSaved.key, /^pk[0-9a-f]{40}$/, 'and a pause code for the grown-ups\' Pause and Resume buttons');
     const PK = alertsSaved.key;
-    assert.match(clean(await p.innerText('#alerts-panel')), /^Screen-time alerts for grown-ups On\. /i);
+    assert.match(clean(await p.innerText('#alerts-panel')), /^(Screen-time alerts for grown-ups )?On\. /i);
     await p.$eval('#confirm [data-act="alerts-test"]', e => e.click());
     await p.waitForFunction(() => /Test alerts sent/.test(document.getElementById('toast').textContent));
     assert.deepEqual(ntfy.map(n => [n.method, n.url, n.body.topic, n.body.title]).sort(), [['POST', 'https://ntfy.sh/', G, 'Book Dude alerts are on'], ['POST', 'https://ntfy.sh/', K, 'Hi from Fig!']]);
@@ -184,6 +199,11 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.waitForFunction(() => /^10 min left until 12:15 PM$/.test(document.getElementById('screen-timer').textContent));
     assert.equal(await p.$eval('#timer-bar', e => e.style.width), '66.7%', 'the bar drains: 10 of 15 minutes left');
     if (SHOTS) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: path.join(SHOTS, 'timer-line.png') }); }
+    // Five minutes without a tap ended parent mode: her box has the Fig-o-Clock, and the grown-ups' buttons wait for it.
+    await clockBox();
+    assert.match(clean(await p.innerText('#confirm')), /10 min left, until 12:15 PM\. Open the Fig-o-Clock Pause, \+15 and Stop are in parent mode, for grown-ups\./);
+    await p.$eval('#confirm [data-act="close-confirm"]', e => e.click());
+    await parent();
     await clockBox();
     assert.match(clean(await p.innerText('#confirm')), /10 min left, until 12:15 PM\. Open the Fig-o-Clock For grown-ups: Pause \+15 min Stop/);
     assert.match(await p.getAttribute('#confirm a.btn', 'href'), /timer\/#s=r&m=15&e=\d+&b=45&k=/, 'the Fig-o-Clock, with her clock and her topic');
@@ -194,6 +214,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.clock.setFixedTime(new Date('2026-11-22T12:30:00-07:00'));
     await p.waitForTimeout(1200);
     assert.match(await strip(), /^Paused 10 min left$/);
+    await parent();
     await clockBox();
     await grown('#confirm [data-act="timer-resume"]');
     await p.waitForFunction(() => /^10 min left until 12:40 PM$/.test(document.getElementById('screen-timer').textContent));
@@ -351,7 +372,12 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"][data-min="15"]');
     await p.$eval('#confirm [data-act="minutes-give"][data-min="15"]', e => e.click());
     await p.waitForFunction(() => /23/.test(document.querySelector('.screen-card .jar-count').textContent));
-    // +15 in the clock's box: 15 more minutes from her bank, like a cash-in.
+    // That passcode approved her cash-in right there: parent mode, which ran out at 12:36:30, stays off.
+    assert.equal(await p.isVisible('#parent-bar'), false);
+    assert.equal(await p.$('.screen-card [data-act="minutes-given"]') !== null, true);
+    // +15 in the clock's box (parent mode): 15 more minutes from her bank, like a cash-in.
+    await parent();
+    await progress();
     await clockBox();
     await grown('#confirm [data-act="timer-plus"]');
     await p.waitForFunction(() => /^30 min left until /.test(document.getElementById('screen-timer').textContent));

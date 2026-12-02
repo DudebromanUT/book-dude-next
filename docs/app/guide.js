@@ -35,7 +35,7 @@ function guideHtml() {
     sec('Where points come from', ul([
       '<b>AR quizzes at school.</b> When the school emails a quiz result, it lands in Book Dude by itself, with its points. Nothing to type.',
       '<b>Library tests in the COBOL tab.</b> Articles with a short test. Passing one earns 2 points for a short article or 4 for a long one, plus 1 bonus point for answering the think-about-it question.',
-      '<b>Home points.</b> For a book the school has no AR quiz for, a grown-up can give points on that book’s page (Home points box, passcode needed).',
+      '<b>Home points.</b> For a book the school has no AR quiz for, a grown-up can give points on that book’s page (Home points box; in parent mode on her devices).',
       '<b>Spelling BB</b> (Games tab). Spelling a word right twice in a row makes it a gem. Every 10 gems earn 1 point on One Bee, 2 on Two Bee, 3 on Three Bee; finishing a list adds 5, 10 or 15; Bee-round streaks of 10, 25 and 50 add 1 each. A word she had missed before counts double. Each word pays once, and points are never taken back.',
       'All of these count the same toward money and screen time.'
     ]) + '<p class="hint">AR points are also tracked on their own on the Progress tab, against the school goal: ' + fmtNum(ar.goal.quarter) + ' a quarter, ' + fmtNum(ar.goal.year) + ' for the year. Library tests, home points and spelling never count as AR.</p>') +
@@ -52,19 +52,20 @@ function guideHtml() {
       cfg.bonus ? 'Finishing a book from the Book Dude list adds ' + cfg.bonus + ' extra minutes (a few special books earn more).' : '',
       '<b>Cashing in</b> opens Friday after school (3 pm) through Sunday, and only once she has practiced piano <b>' + C.PIANO_GOAL + ' minutes</b> that week (Monday to Sunday).',
       'She taps <b>Cash in</b>, a grown-up enters the passcode and picks how many minutes she’s using (15, 30, 60 or all). <b>The clock starts right away</b>: a countdown at the top of every tab, the same on every phone signed in to the family account. Cashing in more while it runs adds to it.',
-      '<b>Pause</b> and <b>Stop</b> are on the countdown (passcode). Stopping early puts the unused minutes back in her bank. When it runs out, any phone with Book Dude open chimes and says so.',
+      '<b>Pause</b> and <b>Stop</b> are on the countdown (on her devices, in parent mode). Stopping early puts the unused minutes back in her bank. When it runs out, any phone with Book Dude open chimes and says so.',
       '<b>Alerts:</b> in the free <b>ntfy</b> app when the clock starts, changes, has 5 minutes left and runs out, even with Book Dude closed. Grown-ups get the facts and her bank; her iPad gets Fig talking to her. Each comes with a picture of Fig; tap it for the <b>Fig-o-Clock</b>, a live countdown where Fig gets sleepier as time runs out. Your alerts have <b>Pause</b> and <b>Resume</b> buttons, for either grown-up. Turn them on in <b>Settings → Screen-time alerts</b>.',
-      'Sick week or a holiday? <b>Grown-up: cash in anyway</b> skips the rules.',
-      '<b>Piano:</b> on the Piano practice card, tap <b>+</b> for each 15 minutes she practices (passcode). Piano doesn’t earn minutes; it unlocks cashing in.'
+      'Sick week or a holiday? <b>Grown-up: cash in anyway</b> (in parent mode on her devices) skips the rules.',
+      '<b>Piano:</b> on the Piano practice card, tap <b>+</b> for each 15 minutes she practices (on her devices, in parent mode). Piano doesn’t earn minutes; it unlocks cashing in.'
     ].filter(Boolean))) : '') +
 
     sec('The Sunday email', '<p>Every Sunday morning the grown-ups on the list get an email about ' + esc(her === 'her' ? 'her' : her.replace(/’s$/, '') + '’s') + ' week: quizzes and points, money and minutes waiting, books finished and being read, Library tests passed, a few dinner-table questions about each book, and a summary of her chats with COBOL (anything worrying is emailed right away, too). The same list gets the money emails.</p>' +
       '<p class="hint">The list is kept in the school-email Google script, not in Book Dude, so a Book Dude invite or sign-in doesn’t add anyone. The grown-up who set up the script adds each address there (Script Properties, DIGEST_TO, with commas between addresses).</p>') +
 
-    sec('The grown-up passcode', '<p>A 4-digit passcode keeps the grown-up parts grown-up: entering points, approving screen time, checking off piano, marking money deposited, and changing settings. Once typed, it stays open for 5 minutes. Forgot it? <b>Forgot the passcode?</b> on the passcode box resets it.</p>') +
+    sec('The grown-up passcode and parent mode', '<p>A 4-digit passcode keeps the grown-up parts grown-up. On her devices, the grown-up controls (deposits, school points, piano, home points, the clock’s Pause and Stop, and the settings) wait in <b>parent mode</b>: Settings, then <b>Parent mode</b>, then the passcode. A bar across the top says it’s on. It turns off with <b>Done</b>, after 5 minutes without a tap, or when the device sleeps. What she asks for herself, like cashing in screen time or saving a quiz result, asks for the passcode right there. A phone signed in as a grown-up never asks.</p>' +
+      '<p>Forgot it? Change it from your own phone, signed in as a grown-up: Settings, then Rewards, then <b>Change passcode</b>. It reaches her devices by itself. Only a device that isn’t signed in to the family account can reset it with <b>Forgot the passcode?</b></p>') +
 
     sec('Your to-do list', ul([
-      '<b>During the week:</b> tap + on Piano practice after she practices.',
+      '<b>During the week:</b> tap + on Piano practice after she practices (on Today on your phone, or in parent mode on her device).',
       '<b>Friday to Sunday:</b> approve screen time when she cashes it in, and give it on the device.',
       '<b>Sunday:</b> read the weekly email, and ask her a dinner-table question or two.',
       '<b>When the money email comes:</b> add it to ' + esc(where || 'her account') + ', then mark it deposited.',
