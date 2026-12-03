@@ -993,7 +993,7 @@
   // The settings that travel with a reader between her devices, the school quiz link among them (so a grown-up
   // pastes it once, not on every device; it is as private as her password). The others belong to one device: when a
   // backup was last saved, when the weekly numbers were last sent, and how far this device has read the account.
-  const SYNCED_SETTINGS = ['goals', 'readerName', 'accent', 'storySeen', 'pets', 'reward', 'schoolSeen', 'schoolLink', 'dudeChat', 'thinkReplies', 'arcade', 'payoutTold', 'arTrack', 'piano', 'spelling', 'timer', 'alerts', 'gifts'];
+  const SYNCED_SETTINGS = ['goals', 'readerName', 'accent', 'storySeen', 'pets', 'reward', 'schoolSeen', 'schoolLink', 'dudeChat', 'thinkReplies', 'arcade', 'payoutTold', 'arTrack', 'piano', 'spelling', 'timer', 'alerts', 'gifts', 'trail'];
 
   /**
    * One saved thing as the account stores it. `kind` is 'record' (a book's journal entry), 'book' (a book she added)
@@ -1058,6 +1058,42 @@
   }
 
   /**
+   * Her trip on The Millcreek Trail (docs/games/millcreek-trail), checked before it is kept or handed to the game: the
+   * game's own save, as it is, when it has what the game needs (a party, the wagon's numbers, a diary of lines) and
+   * fits in 150,000 bytes; null otherwise, so a broken copy never reaches her game. The game marks a trip with `id`
+   * when it starts and `saved` (when it was saved) each time; a trip saved before it did that has neither.
+   */
+  function trail(x) {
+    if (!isPlain(x)) return null;
+    const num = v => typeof v === 'number' && Number.isFinite(v);
+    const text = (v, max) => typeof v === 'string' && v.length <= max;
+    if (!Array.isArray(x.party) || x.party.length < 1 || x.party.length > 12) return null;
+    if (!x.party.every(m => isPlain(m) && text(m.n, 40) && m.n !== '' && text(m.kind, 20) && typeof m.alive === 'boolean' && num(m.hp))) return null;
+    if (!['t', 'miles', 'li', 'cash', 'oxen', 'food'].every(k => num(x[k])) || !text(x.prof, 20) || !text(x.mode, 20)) return null;
+    if (!Array.isArray(x.log) || x.log.length > 2000 || !x.log.every(line => text(line, 500))) return null;
+    if (x.over !== undefined && typeof x.over !== 'boolean') return null;
+    if (x.id !== undefined && !(typeof x.id === 'string' && /^[a-z0-9]{1,40}$/.test(x.id))) return null;
+    if (x.saved !== undefined && !(num(x.saved) && x.saved >= 0)) return null;
+    let size = Infinity;
+    try { size = new TextEncoder().encode(JSON.stringify(x)).length; } catch (e) { /* not something JSON can hold */ }
+    return size <= 150000 ? x : null;
+  }
+
+  /**
+   * Two copies of her trip put together (this device's and the account's), as one trip, never a mix. Copies of the
+   * same trip (the same id) keep the one further along the trail, by its date on the trail, then the one saved last;
+   * two different trips keep the one saved last, so a trip she started over somewhere else takes over. A copy that
+   * isn't a trip (see trail) never wins, and the result is null when neither is one. With nothing to tell them apart,
+   * the first copy stays.
+   */
+  function trailMerge(a, b) {
+    const x = trail(a), y = trail(b);
+    if (!x || !y) return x || y;
+    if (x.id && x.id === y.id && x.t !== y.t) return y.t > x.t ? y : x;
+    return (y.saved || 0) > (x.saved || 0) ? y : x;
+  }
+
+  /**
    * Whether the account's copy replaces this device's. It does, unless this device has a change of its own to the
    * same thing still waiting to be saved that is as new or newer (`pendingAt`): then this device's goes up instead.
    */
@@ -1067,7 +1103,7 @@
   }
 
   return {
-    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
+    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
     schoolQuizzes, findBook, readNextCandidates
