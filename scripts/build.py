@@ -47,6 +47,9 @@ ASSETS = [
     'games/arcade.js',
     'games/back-bar.css',
     *sorted(str(p.relative_to(DOCS)).replace('\\', '/') for p in (DOCS / 'games').glob('*/**/*') if p.is_file() and p.suffix != '.md'),
+    # Fig-o-Clock, the clock's own page, which the clock box and the alerts open. Its pictures in timer/img are for the
+    # alerts, which load them from the web, so they stay out.
+    *sorted('timer/' + p.name for p in (DOCS / 'timer').glob('*') if p.is_file()),
     'img/dude.jpg',
     'img/dude-face.jpg',
     'img/dog.jpg',

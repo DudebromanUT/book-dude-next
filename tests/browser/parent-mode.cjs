@@ -67,6 +67,8 @@ const at = min => new Date(NOON + min * 60000);
     const progress = () => go('progress', '#piano');
     const settings = () => go('more', '#main .view-head');
     const parentOn = () => p.evaluate(async () => (await import('/book-dude-next/app/grownup.js')).parentOn());
+    // The cash-in box's buttons, the highlighted one marked with *.
+    const cashChoices = () => p.$$eval('#confirm .row-actions .btn', b => b.map(e => (e.classList.contains('primary') ? '*' : '') + e.textContent.trim()));
     const paidNow = () => p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.reward.paid || 0);
     // The grown-up controls on the screen (a book's page included), by what they do.
     const GROWN = ['minutes-given', 'reward-given', 'school-update', 'piano-add', 'piano-undo', 'paid-plus', 'restore', 'clear-quiz', 'set-code', 'change-code'];
@@ -195,6 +197,8 @@ const at = min => new Date(NOON + min * 60000);
     await shot('cash-in-asks', '.screen-card');
     await typeCode('2468');
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"][data-min="30"]');
+    // A modest 30 minutes is the highlighted choice, not All (audit issue 16).
+    assert.deepEqual(await cashChoices(), ['15 minutes', '*30 minutes', 'All 60', 'Cancel']);
     await arm();
     await tap('#confirm [data-act="minutes-give"][data-min="30"]');
     await says('30 minutes of screen time cashed in.');
@@ -271,7 +275,13 @@ const at = min => new Date(NOON + min * 60000);
     await openParent();
     await progress();
     await tap('.screen-card [data-act="minutes-given"]');
+    await p.waitForSelector('#confirm[open] [data-act="minutes-give"][data-min="30"]');
+    await arm();
+    await tap('#confirm [data-act="minutes-give"][data-min="30"]');
+    await says('30 minutes of screen time cashed in.');   // Progress is drawn again first, so the next tap finds the new button
+    await tap('.screen-card [data-act="minutes-given"]');
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"]');
+    assert.deepEqual(await cashChoices(), ['15 minutes', '*All 30', 'Cancel'], 'All is the highlighted choice once it’s 30 minutes or less');
     await sleepWake();
     await p.waitForFunction(() => !document.getElementById('confirm').open);
     assert.equal(await bar(), false);
