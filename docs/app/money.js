@@ -423,8 +423,9 @@ export const actions = {
     if (!owed) return;
     showBox('Cash in screen time',
       '<p>' + plural(owed, 'minute is', 'minutes are') + ' waiting. Tap how many she’s using now, on any screen. The clock starts right away, on every phone signed in; the rest stays saved for later.</p>' +
-      '<div class="row-actions">' + [15, 30, 60].filter(n => n < owed).map(n => '<button type="button" class="btn" data-act="minutes-give" data-min="' + n + '">' + n + ' minutes</button>').join('') +
-        '<button type="button" class="btn primary" data-act="minutes-give" data-min="' + owed + '">All ' + fmtNum(owed) + '</button>' +
+      // A modest 30 minutes is the highlighted choice; All is highlighted only when it's 30 minutes or less.
+      '<div class="row-actions">' + [15, 30, 60].filter(n => n < owed).map(n => '<button type="button" class="btn' + (n === 30 ? ' primary' : '') + '" data-act="minutes-give" data-min="' + n + '">' + n + ' minutes</button>').join('') +
+        '<button type="button" class="btn' + (owed <= 30 ? ' primary' : '') + '" data-act="minutes-give" data-min="' + owed + '">All ' + fmtNum(owed) + '</button>' +
         '<button type="button" class="btn" data-act="close-confirm">Cancel</button></div>');
   }),
   'minutes-give': async el => {

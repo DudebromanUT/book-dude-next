@@ -1,8 +1,8 @@
 /* The Games tab and the first game in the arcade, Maple's Big Day (Maple Madness), on a device that isn't signed in:
  * the tab lists the game, the game's page opens with its own look and fonts and nothing loaded from another site, a
  * level starts and runs, scores from the game's old standalone site on this device come along once, a score saved by
- * the game shows on the Games tab, the way back works, and all of it works offline. (A signed-in reader's scores
- * travelling between her devices is in account.cjs.)
+ * the game shows on the Games tab, the way back works, and all of it works offline, Fig-o-Clock (the clock's own page)
+ * included. (A signed-in reader's scores travelling between her devices is in account.cjs.)
  *
  *   Run:  node tests/browser/games.cjs
  *
@@ -109,6 +109,12 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.waitForSelector('#levels .lvl');
     assert.equal((await p.$$('#levels .lvl')).length, 4, 'the game opens with no internet');
     assert.deepEqual(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('800 20px "Baloo 2"'))), true);
+    // Fig-o-Clock opens offline too, from a link like the clock box's, and counts down from the link alone.
+    await p.goto(BASE + 'timer/#e=' + (Math.floor(Date.now() / 1000) + 1800) + '&m=30&s=r&n=Maddy');
+    await p.waitForFunction(() => /^\d+:\d\d$/.test(document.getElementById('left').textContent));
+    assert.match(clean(await p.textContent('h1')), /^Fig-o-Clock$/);
+    assert.ok(await p.$eval('#fig', e => e.childElementCount > 0), 'Fig is drawn');
+    assert.ok(await p.$eval('link[href="../games/back-bar.css"]', e => !!e.sheet), 'the back bar\'s look came from the offline copy');
 
     step('offline ok');
     assert.deepStrictEqual(outside, [], 'nothing is loaded from another site');
