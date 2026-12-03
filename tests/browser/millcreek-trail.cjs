@@ -95,13 +95,17 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.waitForSelector('#panel #go');
     const trip = await p.evaluate(() => window.BookDudeArcade.open('millcreek-trail').get('trip'));
     assert.ok(trip && trip.miles > 0 && trip.oxen >= 5 && trip.mode === 'gentle', 'the trip saves through the arcade');
+    // Marked for travelling between her devices: the trip's own id, and when it was saved.
+    assert.match(trip.id, /^[a-z0-9]{8,40}$/);
+    assert.ok(Math.abs(trip.saved - Date.now()) < 60000, 'saved just now');
     assert.equal(await p.evaluate(() => localStorage.getItem('mct-save')), null, 'not under the old standalone key');
 
-    // Coming back offers the saved trip.
+    // Coming back offers the saved trip, still the same trip.
     await p.reload();
     await p.waitForSelector('#panel #cont');
     await press('cont');
     await p.waitForSelector('#panel #go');
+    assert.equal(await p.evaluate(() => S.id), trip.id);
 
     // Hunting, big-game style: drag to aim, Fire, wind, drop, heart shots and wounded animals.
     await p.evaluate(() => { S.bullets = 40; });

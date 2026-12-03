@@ -27,7 +27,10 @@ const UNIT={oxen:'oxen',food:'lbs of food',clothes:'sets of clothes',bullets:'bu
 const SPD={plains:20,hills:17,mountains:11,desert:15,redrock:13,forest:13};
 let S=null,H={},mode='idle',off=0,last=0,hunt=null,timer=null,tombInfo=null;
 const ARCADE=window.BookDudeArcade.open('millcreek-trail');
-const save=()=>ARCADE.set('trip',S);
+// Each trip gets its own id when it starts, and each save the time it was saved, so when her trip travels between her
+// devices (docs/app/games.js) the newest one is kept (core.js trailMerge).
+const tripId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const save=()=>{S.saved=Date.now();ARCADE.set('trip',S)};
 const load=()=>ARCADE.get('trip');
 const dateStr=()=>{const d=new Date(S.t);return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`};
 const month=()=>new Date(S.t).getUTCMonth();
@@ -57,12 +60,12 @@ If they don't make it, neither do you.</div>
   <label><span class="small">Mode</span><select id="mode"><option value="classic">Classic: travelers can die</option><option value="gentle">Gentle: worn out travelers ride in the wagon</option></select></label></div>
   <p class="small">Bankers start rich. Farmers start poor but score triple. Leave too late and the Mojave will bake you. Leave too early and the Utah passes are still full of snow.</p>
   <div class="btns"><button class="pri" id="go">Start the journey</button>${sv&&!sv.over?'<button id="cont">Continue saved trip</button>':''}<button id="hof">Hall of fame</button></div>`,
-  {go:()=>{const pr=$('#prof').value;S={party:DEF.map(d=>({n:d.n,kind:d.k,l:d.l,hp:100,sick:null,alive:true,ride:false})),prof:pr,cash:PROF[pr].cash,mode:$('#mode').value,t:Date.UTC(1862,+$('#mon').value,1),miles:0,li:0,forts:0,oxen:0,food:0,clothes:0,bullets:0,wheel:0,axle:0,tongue:0,pace:0,rat:0,log:[],weather:'clear',over:false,pend:null};
+  {go:()=>{const pr=$('#prof').value;S={id:tripId(),party:DEF.map(d=>({n:d.n,kind:d.k,l:d.l,hp:100,sick:null,alive:true,ride:false})),prof:pr,cash:PROF[pr].cash,mode:$('#mode').value,t:Date.UTC(1862,+$('#mon').value,1),miles:0,li:0,forts:0,oxen:0,food:0,clothes:0,bullets:0,wheel:0,axle:0,tongue:0,pace:0,rat:0,log:[],weather:'clear',over:false,pend:null};
     say(`Before leaving, ${S.party[0].n} should stock up at a San Francisco outfitter before heading inland. You have $${S.cash.toFixed(2)}.\n\n(That big red bridge in the picture? It won't be built for another 75 years. Don't tell ${S.party[0].n}.)`,()=>store(true))},
    cont:()=>{S=sv;resume()},hof:showHof});
 }
 // A trip saved while the wagon was rolling comes back stopped (the clock that moved it didn't survive the reload).
-function resume(){S.going=false;S.photoNow=null;S.sightNow=null;if(S.pend==='river')river();else menu()}
+function resume(){if(!S.id)S.id=tripId();S.going=false;S.photoNow=null;S.sightNow=null;if(S.pend==='river')river();else menu()}
 function have(k){return k==='food'?Math.round(S.food)+' lbs':S[k]}
 function store(first){
   mode='idle';const f=1+.15*S.forts,cart={};ITEMS.forEach(i=>cart[i.k]=0);

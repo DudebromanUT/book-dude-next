@@ -23,7 +23,7 @@ import { HISTORY, addHistory, offerCarry } from './backup.js';
 import { syncSchool } from './school.js';
 import { account, activeKid, activeKidName, takeNotice } from './cloud.js';
 import { firstPull, startSync, checkAccount } from './sync.js';
-import { mirrorArcade, mirrorSpelling } from './games.js';
+import { mirrorArcade, mirrorSpelling, mirrorTrail } from './games.js';
 import { startTimer } from './timer.js';
 import { startUsage, noteProblem } from './usage.js';
 import { takePlace, restoreState, restoreView } from './place.js';
@@ -64,6 +64,8 @@ async function start() {
   if (account()) await mirrorArcade();
   // Spelling gems from the Spelling Bee page on this device (it keeps them where the games keep things).
   await mirrorSpelling(true);
+  // Her Millcreek Trail trip, from the game on this device and from the account: the newest one, in both places.
+  await mirrorTrail();
   // The first start with screen time on this device: extra minutes count for books finished from today on, and the
   // points she already earned stay in the jar, where every point went before she could choose screen time.
   const first = {};

@@ -4,8 +4,9 @@
  * scratch Postgres with supabase/001_foundation.sql installed (and Supabase's own parts from tests/db/supabase-stub.sql),
  * so every sign-up, sign-in and save goes through the same rules as the real project. It checks that a grown-up signs
  * up with an invite code and adds a reader; the reader signs in on her own device and gets her books; changes travel
- * both ways, wait while offline, and the newest wins; a device's own books never mix with a reader's; signing out
- * (here, or everywhere by a grown-up) removes the reader's copy from the device; a backup restored into her account
+ * both ways, wait while offline, and the newest wins; her Millcreek Trail trip goes with her account (a grown-up's
+ * stays his); a device's own books never mix with a reader's; signing out (here, or everywhere by a grown-up) removes
+ * the reader's copy from the device, and signing in again brings it back; a backup restored into her account
  * (the move from the old Book Dude) reaches a new device; and another family sees none of it.
  *
  *   Run:  BOOKDUDE_TEST_DB=postgres://postgres:postgres@127.0.0.1:5432/postgres node tests/browser/account.cjs
@@ -414,6 +415,36 @@ async function until(what, check, ms) {
     if (process.env.SHOTS) { await pad.p.$eval('#scoreboard', e => e.scrollIntoView({ block: 'center' })); await shot(pad.p, '6-family-scoreboard'); }
     assert.match(await boardText(pad.p), /Poop Patrol\s*Dad\s*★★★\s*90\s*Mia \(you\)\s*★★★\s*100.*Tug of War\s*Mia \(you\)/, 'she sees him ahead of her');
 
+    /* ---- Her Millcreek Trail trip goes with her account: up when she's back in Book Dude ---- */
+    const tripKey = 'book-dude:arcade:/book-dude-next/kid:' + MIA + ':millcreek-trail:trip';
+    const tripOn = (p, key) => p.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), key);
+    await pad.p.$eval('.tab[data-tab="games"]', e => e.click()); await sleep(300);
+    await pad.p.goto(BASE + 'games/millcreek-trail/');
+    await pad.p.waitForSelector('#panel #go');
+    assert.equal(await pad.p.$('#panel #cont'), null, 'no trip yet');
+    // She starts one and stocks the wagon in San Francisco (the game saves as she goes).
+    await pad.p.click('#panel #go');
+    await pad.p.waitForSelector('#panel #ok');
+    await pad.p.click('#panel #ok');
+    for (let i = 0; i < 3; i++) await pad.p.click('#panel [data-p="oxen"]');
+    for (let i = 0; i < 20; i++) await pad.p.click('#panel [data-p="food"]');
+    await pad.p.click('#panel #buy');
+    await pad.p.click('#panel #lv');
+    await pad.p.waitForSelector('#panel #go');
+    const mine = await tripOn(pad.p, tripKey);
+    assert.ok(mine && /^[a-z0-9]{8,40}$/.test(mine.id) && mine.oxen === 6 && mine.food === 500, 'her trip, marked with its own id');
+    await Promise.all([pad.p.waitForNavigation(), pad.p.click('a.bd-back')]);
+    await ready(pad.p);
+    await until('her trip in her account', () => { const row = item(MIA, 'setting', 'trail'); return row && row.data.v.id === mine.id && row.data.v.oxen === 6; });
+    // Her dad's trip, played on his phone as himself, stays his: hers in the account doesn't change.
+    await dad.p.goto(BASE + 'games/millcreek-trail/');
+    await dad.p.waitForSelector('#panel #go');
+    await dad.p.evaluate(t => window.BookDudeArcade.open('millcreek-trail').set('trip', t), Object.assign({}, mine, { id: 'dadstrip01', saved: Date.now() + 60000, oxen: 2 }));
+    await Promise.all([dad.p.waitForNavigation(), dad.p.click('a.bd-back')]);
+    await ready(dad.p);
+    await saveNow(dad.p);
+    assert.equal(item(MIA, 'setting', 'trail').data.v.id, mine.id, 'his trip isn\'t hers');
+
     /* ---- Offline: changes wait on the device, then go up ---- */
     await pad.offline(true);
     await save(pad.p, 'hatchet--gary-paulsen', { note: 'Written on the bus.' });
@@ -474,6 +505,7 @@ async function until(what, check, ms) {
     await says(pad.p, 'This device was signed out of the family account.');
     assert.deepEqual(await kidDbs(pad.p), [], 'her copy is gone from the iPad');
     assert.equal(await pad.p.evaluate(key => localStorage.getItem(key), scoresKey), null, 'and her game scores with it (they are in the account)');
+    assert.equal(await tripOn(pad.p, tripKey), null, 'and her trip (it is in the account too)');
     assert.equal((await rec(pad.p, 'holes--louis-sachar')).note, 'The iPad\'s own book.', 'the iPad\'s own books were never touched');
     assert.notEqual(((await rec(pad.p, 'hatchet--gary-paulsen')) || {}).note, 'Dad fixed a typo.', 'her Hatchet is not here (the iPad\'s own shelves have the built-in history\'s)');
     assert.match(await more(pad.p), /This device isn’t signed in/);
@@ -485,6 +517,15 @@ async function until(what, check, ms) {
     await pad.p.click('#confirm [data-act="carry-no"]');
     assert.equal((await rec(pad.p, 'hatchet--gary-paulsen')).note, 'Dad fixed a typo.');
     assert.equal((await rec(pad.p, 'frindle--andrew-clements')).status, 'reading');
+    // Her trip is back too: the game offers it, the same trip with the wagon she stocked.
+    assert.equal((await tripOn(pad.p, tripKey) || {}).id, mine.id);
+    await pad.p.goto(BASE + 'games/millcreek-trail/');
+    await pad.p.waitForSelector('#panel #cont');
+    await pad.p.click('#panel #cont');
+    await pad.p.waitForSelector('#panel #go');
+    assert.deepEqual(await pad.p.evaluate(() => [S.id, S.oxen, S.food]), [mine.id, 6, 500]);
+    await Promise.all([pad.p.waitForNavigation(), pad.p.click('a.bd-back')]);
+    await ready(pad.p);
 
     /* ---- A lost iPad: the grown-up signs her out everywhere ---- */
     await more(dad.p);
@@ -496,7 +537,7 @@ async function until(what, check, ms) {
     await ready(pad.p);
     assert.deepEqual(await kidDbs(pad.p), []);
     assert.deepEqual(owner('select jsonb_agg(kind || \':\' || id order by kind, id) from public.items where kid_id = ' + lit(MIA) + ' and not deleted'),
-      ['record:frindle--andrew-clements', 'record:hatchet--gary-paulsen', 'setting:accent', 'setting:arcade', 'setting:payoutTold', 'setting:reward', 'setting:schoolLink', 'setting:storySeen', 'setting:timer'], 'nothing in the account was lost');
+      ['record:frindle--andrew-clements', 'record:hatchet--gary-paulsen', 'setting:accent', 'setting:arcade', 'setting:payoutTold', 'setting:reward', 'setting:schoolLink', 'setting:storySeen', 'setting:timer', 'setting:trail'], 'nothing in the account was lost');
 
     /* ---- The grown-up signs out, and back in ---- */
     await more(dad.p);

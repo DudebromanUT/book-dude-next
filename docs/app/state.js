@@ -29,7 +29,7 @@ export const state = {
   limit: PAGE,
   records: {},
   custom: {},
-  settings: { goals: {}, readerName: '', accent: 'emerald', lastExportAt: '', storySeen: false, reward: C.reward({}), pets: true, schoolLink: '', schoolSeen: [], dudeChat: true, reportAt: '', thinkReplies: {}, arcade: {}, spelling: C.spelling({}), timer: null, alerts: null },
+  settings: { goals: {}, readerName: '', accent: 'emerald', lastExportAt: '', storySeen: false, reward: C.reward({}), pets: true, schoolLink: '', schoolSeen: [], dudeChat: true, reportAt: '', thinkReplies: {}, arcade: {}, spelling: C.spelling({}), timer: null, alerts: null, trail: null },
   dudeLine: null,
   dudePs: '',
   offline: 'checking',
@@ -283,7 +283,10 @@ const TAKE = {
   alerts: v => { state.settings.alerts = C.alerts(v); },
   // Gifts from her grown-ups (gifts.js): a copy from the account is put together with this one, so a gift given on each
   // grown-up's phone at once both stay (core.js giftMerge).
-  gifts: v => { state.settings.gifts = C.giftMerge(state.settings.gifts, v); }
+  gifts: v => { state.settings.gifts = C.giftMerge(state.settings.gifts, v); },
+  // Her Millcreek Trail trip: a copy from the account is put together with this one, keeping the newest trip (core.js
+  // trailMerge). The game keeps its own copy too (games.js mirrorTrail).
+  trail: v => { state.settings.trail = C.trailMerge(state.settings.trail, v); }
 };
 export function takeSettings(s) {
   for (const key of Object.keys(TAKE)) if (Object.prototype.hasOwnProperty.call(s, key)) TAKE[key](s[key]);

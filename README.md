@@ -78,6 +78,11 @@ code in `game.js` and its two fonts shipped in the app, so it loads nothing from
   first, then the higher score. Only your own family is on it for now; widening it to every invited family later is
   a change to one database function.
 - **Scores from the old Maple Madness site** on a device come along the first time the game opens here.
+- **Her Millcreek Trail trip** travels with her account too. The game marks each trip with its own id and each save
+  with its time, and Book Dude keeps her newest trip in the game and in the account (`core.js` `trailMerge`: copies of
+  the same trip keep the one further along the trail, two different trips the one saved last). It goes up when she's
+  back in Book Dude and comes down when Book Dude opens on her other device. A grown-up's trip, and one on a device
+  that isn't signed in, stay on that device, and each device keeps its own hall of fame.
 - **The way back.** Every page outside the app (each game and the Fig-o-Clock) has the same back bar at the top
   left: a Book Dude pill in the app's Emerald colors, from `docs/games/back-bar.css` (the markup is at the top of
   that file). Each page keeps its own look everywhere else, follows dark mode (the Millcreek Trail is always dark,
