@@ -18,7 +18,7 @@ import { activeKid, call, refreshMe, account } from './cloud.js';
 import { render } from './tabs.js';
 import { applyAccent } from './more.js';
 import { syncSchool } from './school.js';
-import { mirrorArcade, mirrorSpelling } from './games.js';
+import { mirrorArcade, mirrorSpelling, mirrorTrail } from './games.js';
 import { noteProblem } from './usage.js';
 import { paintNet } from './offline.js';
 
@@ -116,7 +116,7 @@ async function push() {
 async function take(rows, last, markFull) {
   const waiting = new Map((await db.outbox()).map(e => [e.key, e.at]));
   const put = { records: [], dropRecords: [], books: [], dropBooks: [], settings: {}, dropOutbox: [], rev: last, fullAt: markFull };
-  let books = false, settings = false, any = false, better = null, betterSpell = null, betterGifts = null;
+  let books = false, settings = false, any = false, better = null, betterSpell = null, betterGifts = null, betterTrail = null;
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   for (const row of rows) {
     const v = C.cloudValue(row);
@@ -144,6 +144,14 @@ async function take(rows, last, markFull) {
       if (!same(both, C.gifts(v.value))) betterGifts = both;
       continue;
     }
+    // Her Millcreek Trail trip too: the account's and this device's make one trip, the newest (core.js trailMerge),
+    // and if that is this device's, it goes back up.
+    if (key === 'setting:trail') {
+      const both = C.trailMerge(state.settings.trail, v.value);
+      if (!same(both, C.trail(state.settings.trail))) { put.settings.trail = both; settings = any = true; }
+      if (both && !same(both, C.trail(v.value))) betterTrail = both;
+      continue;
+    }
     if (!C.cloudWins(row.client_at, waiting.get(key))) continue;
     if (waiting.has(key)) put.dropOutbox.push(key);
     if (v.kind === 'record') {
@@ -167,11 +175,13 @@ async function take(rows, last, markFull) {
     // Game scores from her other devices: put together with this device's, and handed to the games here.
     if (put.settings.arcade && !quiet) mirrorArcade();
     if (put.settings.spelling && !quiet) mirrorSpelling();
+    if (put.settings.trail && !quiet) mirrorTrail();
   }
   if (books) rebuildBooks(state.custom);
   if (better) await saveSetting('arcade', better);
   if (betterSpell) await saveSetting('spelling', betterSpell);
   if (betterGifts) await saveSetting('gifts', betterGifts);
+  if (betterTrail) await saveSetting('trail', betterTrail);
   return any;
 }
 

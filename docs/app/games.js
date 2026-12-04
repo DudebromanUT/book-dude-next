@@ -86,6 +86,23 @@ export async function mirrorSpelling(starting) {
   if (news) { const show = () => { toast('Spelling BB: ' + news); celebrate(); }; if (starting) setTimeout(show, 1500); else show(); }
 }
 
+/*
+ * The Millcreek Trail keeps her trip on the device where the games keep things (games/arcade.js), under 'trip'. A
+ * reader's trip also travels with her other settings ('trail'): the app puts the game's copy and the setting together
+ * (core.js trailMerge: one trip, the newest) and hands the result back, so the same trip is waiting on any device she
+ * signs in on. A grown-up's trip, and one on a device that isn't signed in, stay on that device.
+ */
+const trailKey = who => 'book-dude:arcade:' + BASE + who.key + ':millcreek-trail:trip';
+export async function mirrorTrail() {
+  const who = player();
+  if (who.kind !== 'reader') return;
+  const here = read(trailKey(who));
+  const both = C.trailMerge(state.settings.trail, here);
+  if (!both) return;
+  if (!same(both, C.trail(state.settings.trail))) await saveSetting('trail', both);
+  if (!same(both, C.trail(here))) { try { localStorage.setItem(trailKey(who), JSON.stringify(both)); } catch (e) { /* the game keeps its own */ } }
+}
+
 let board = {};        // game id -> the family's rows, or null when it couldn't be fetched
 let boardFor = '';     // which player the board was fetched for
 
