@@ -1,5 +1,6 @@
-/* Today: the first screen on a grown-up's phone (the parent side, Phase 4B). Her bank and the screen-time clock, what
- * she did today, and what's waiting for a grown-up, each job a tap away. It shows only on a phone signed in as a
+/* Today: the first screen on a grown-up's phone (the parent side, Phase 4B). Her bank, the screen-time clock and piano
+ * (the jobs a grown-up does most, in one card at the top), what she did today, and what's waiting for a grown-up, each
+ * job a tap away. It shows only on a phone signed in as a
  * grown-up with a reader open (hasToday); her own devices never show it.
  *
  * Every button here is a job that already lives on Progress, done the same way (the same data-act), so Today adds no
@@ -118,6 +119,15 @@ function clockText(t, now) {
   return C.timerState(t, now, 0) === 'paused' ? 'Paused with ' + left + ' min left' : left + ' min left, until ' + clockFmt.format(C.timerEnds(t));
 }
 
+// Piano, checked off 15 minutes at a time. It sits in the Screen time card, with the clock: piano unlocks the weekend's
+// cash-in, and the two are the jobs a grown-up does most (audit section e, Dec 3).
+function pianoRow(day) {
+  const p = C.piano(state.settings.piano), wk = C.pianoWeek(p, day), n = (p[day] || 0) * C.PIANO_STEP;
+  return '<ul class="today-lines jobs today-piano">' + line('piano', 'Piano today',
+    (n ? fmtNum(n) + ' min' : 'Not checked off yet') + ' · ' + fmtNum(wk.minutes) + ' of ' + wk.goal + ' this week',
+    button('piano-add', '+15 min', { day })) + '</ul>';
+}
+
 function clockHtml() {
   const cfg = C.reward(state.settings.reward);
   if (!cfg.screen) return '';
@@ -133,6 +143,7 @@ function clockHtml() {
     '<div class="today-buttons">' + (st.owed ? '<button type="button" class="btn primary" data-act="minutes-given">Cash in</button>' : '') +
       '<button type="button" class="btn" data-act="gift-open" data-kind="30">' + icon('gift') + 'Gift 30</button>' +
       '<button type="button" class="btn" data-act="gift-open" data-kind="60">' + icon('gift') + 'Gift 60</button></div>' +
+    pianoRow(today()) +
   '</section>';
 }
 
@@ -187,11 +198,6 @@ function didHtml(u) {
 
 function waitHtml() {
   const day = today(), cfg = C.reward(state.settings.reward), lines = [];
-  if (cfg.screen) {
-    const p = C.piano(state.settings.piano), wk = C.pianoWeek(p, day), n = (p[day] || 0) * C.PIANO_STEP;
-    lines.push(line('piano', 'Piano today', (n ? fmtNum(n) + ' min' : 'Not checked off yet') + ' · ' + fmtNum(wk.minutes) + ' of ' + wk.goal + ' this week',
-      button('piano-add', '+15 min', { day })));
-  }
   if (cfg.on) {
     const st = C.rewardStatus(C.choices(rewardPoints(), cfg).jarPoints, cfg);
     if (st.owed) {
@@ -203,6 +209,7 @@ function waitHtml() {
   const year = C.schoolYear(day), track = C.arTrack(state.settings.arTrack), r = C.arReport(state.records, state.settings.arTrack, year, state.settings.spelling);
   const now = r.quarters[C.quarterOf(day, track) - 1];
   if (now) lines.push(line('school', 'AR points this quarter', fmtNum(now.ar) + ' of ' + fmtNum(r.goal.quarter) + ' so far', button('ar-match', 'Match')));
+  if (!lines.length) return '';
   return '<section class="panel today-card" aria-labelledby="today-wait"><h2 class="today-h" id="today-wait">Waiting for you</h2>' +
     '<ul class="today-lines jobs">' + lines.join('') + '</ul></section>';
 }

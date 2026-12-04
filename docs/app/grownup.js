@@ -8,7 +8,8 @@
  * Parent mode (audit issue 3): with a passcode set, the grown-up controls (deposits, school points, cash in anyway,
  * piano check-offs, the AR report, the clock's Pause, +15 and Stop, home points, a quiz result's Update and Clear,
  * restoring a backup, and the grown-up settings) stay off her screens until a grown-up opens parent mode: Settings,
- * Parent mode, then the passcode. A bar across the top says it's on. It ends with Done, after 5 minutes without a tap,
+ * Parent mode, then the passcode. A bar across the top says it's on, with Piano +15 for today's practice on it, and
+ * the clock's Pause, +15 and Stop sit right in its strip, as on a grown-up's phone. It ends with Done, after 5 minutes without a tap,
  * or as soon as the device sleeps or switches apps. A phone signed in as a grown-up has no parent mode: it is the
  * parent side. With no passcode set, the controls show as they always did. */
 
@@ -53,9 +54,12 @@ function redraw() {
   render(true);
   if (sheet.open && state.openId && $('#shelf-box', sheet)) refreshShelf();
 }
+// The bar across the top while parent mode is on, with the job done most right on it: today's piano (when screen time
+// is on, since piano unlocks it). The clock's own buttons sit in its strip just under the bar (timer.js).
 function paintParent() {
-  const bar = document.getElementById('parent-bar');
+  const bar = document.getElementById('parent-bar'), piano = document.getElementById('parent-piano');
   if (bar) bar.hidden = !parent;
+  if (piano) piano.hidden = !parent || !C.reward(state.settings.reward).screen;
 }
 function enterParent(said) {
   parent = true;

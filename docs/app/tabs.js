@@ -31,10 +31,11 @@ function setTabs() {
   });
 }
 
-/** After a grown-up job done from Today or Progress (piano, cash-in, a deposit, the AR report), redraw the one showing. */
+/** After a grown-up job (piano, cash-in, a deposit, the AR report), redraw Today or Progress if one is showing. Piano +15
+ * on the parent mode bar works from any tab, and the tab it was tapped on stays as it is. */
 export function refreshJobs() {
   if (state.tab === 'today') renderToday();
-  else renderProgress();
+  else if (state.tab === 'progress') renderProgress();
 }
 
 export function render(keepScroll) {

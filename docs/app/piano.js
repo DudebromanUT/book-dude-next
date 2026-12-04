@@ -55,6 +55,7 @@ async function change(k, by) {
 }
 
 export const actions = {
-  'piano-add': el => { const k = el.dataset.day; asGrownup(() => change(k, 1)); },
+  // With no day (Piano +15 on the parent mode bar), it's today's.
+  'piano-add': el => { const k = el.dataset.day || today(); asGrownup(() => change(k, 1)); },
   'piano-undo': el => { const k = el.dataset.day; asGrownup(() => change(k, -1)); }
 };
