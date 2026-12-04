@@ -105,7 +105,7 @@ async function saveHome(form) {
   confirmBox.close();
   refreshShelf();
   const news = pointsNews(before, rewardPoints());
-  if (pts > 0 && r.homePoints === null) celebrate();
+  if (pts > 0 && r.homePoints === null) celebrate('small', $('#shelf-box .home-points', sheet));
   toast((r.homePoints === null ? plural(pts, 'home point') + ' for this book!' : 'Home points updated.') + (news ? ' ' + news : ''));
 }
 
@@ -301,7 +301,7 @@ export const actions = {
     $$('[data-act="rate"]', sheet).forEach(s => s.setAttribute('aria-pressed', String(r.rating !== null && Number(s.dataset.n) <= r.rating)));
     const says = $('#rating-says', sheet);
     if (says) says.textContent = r.rating ? ratingSays(r.rating) : 'Rating cleared.';
-    if (r.rating === 5) celebrate();
+    if (r.rating === 5) celebrate('small', $('.stars', sheet));
   },
   'home-change': () => asGrownup(() => homeForm(state.openId)),
   'home-clear': () => asGrownup(() => {

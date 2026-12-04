@@ -868,6 +868,17 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
 .confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall var(--d, 1.4s) cubic-bezier(.25, .6, .4, 1) forwards; }
 @keyframes fall { to { transform: translate(var(--x, 0), 105vh) rotate(var(--r, 540deg)); opacity: .9; } }
+/* The small celebration: four-point stars that burst out from where she tapped and fade. */
+.confetti i.spark {
+  width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: spark .9s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+@keyframes spark {
+  from { transform: translate(0, 0) scale(.3) rotate(0); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translate(var(--x, 0), var(--y, 0)) scale(1.1) rotate(90deg); opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

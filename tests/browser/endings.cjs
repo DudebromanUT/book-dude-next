@@ -5,7 +5,9 @@
  * card: what went where, the jar or her bank, and what's next (more to spend, the jar to show a grown-up, minutes to cash
  * in, or her book), for five minutes. A toast while a box is open goes above the box, not over it. And a quiet dot after
  * the greeting on every tab says when the internet (or the family account) can't be reached, with a box that says what
- * still works. The clock is fixed at Sunday, November 22, 2026, noon (cash-in is open on weekends).
+ * still works. Celebrations are sized to what she did: a sparkle from the stars for a 5 star rating, the confetti for a
+ * finished book, two bursts for book money paying out, and none with reduced motion. The clock is fixed at Sunday,
+ * November 22, 2026, noon (cash-in is open on weekends).
  *
  *   Run:  node tests/browser/endings.cjs
  *
@@ -58,6 +60,12 @@ const clean = s => String(s).replace(/\s+/g, ' ').trim();
     const open = id => p.evaluate(async id => (await import('/book-dude-next/app/book.js')).openBook(id), id);
     const openId = () => p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.openId);
     const toastNow = () => p.$eval('#toast', e => (e.classList.contains('show') ? e.textContent : ''));
+    // What's in the confetti layer: the confetti, the sparkle's stars, and the confetti in the second burst.
+    const bits = () => p.evaluate(() => {
+      const all = [...document.querySelectorAll('#confetti i')];
+      return { confetti: all.filter(e => !e.classList.contains('spark')).length, spark: all.filter(e => e.classList.contains('spark')).length,
+        second: all.filter(e => parseFloat(e.style.animationDelay) >= 0.7).length };
+    });
 
     await p.goto(BASE);
     await p.waitForSelector('#sheet[open] .welcome');
@@ -77,9 +85,26 @@ const clean = s => String(s).replace(/\s+/g, ' ').trim();
     assert.equal(await p.$eval('#shelf-box .ending', e => e.getAttribute('role')), 'status', 'said to screen readers');
     assert.equal(await p.$('#shelf-box .extra-line'), null, 'the minutes are said once, in the ending');
     assert.equal(await toastNow(), '', 'no toast that\'s gone in three seconds');
-    // It stays while she rates the book, and the next step opens the book she's reading.
+    assert.deepEqual(await bits(), { confetti: 44, spark: 0, second: 0 }, 'finishing a book is the usual confetti');
+    // It stays while she rates the book, and the next step opens the book she's reading. A 5 star rating gets the small
+    // celebration: a sparkle that bursts out from the stars she tapped.
     await tap('#shelf-box [data-act="rate"][data-n="5"]');
+    await p.waitForSelector('#confetti i.spark', { state: 'attached' });
+    assert.deepEqual(await bits(), { confetti: 0, spark: 14, second: 0 });
+    assert.ok(await p.evaluate(() => {
+      const s = document.querySelector('#sheet .stars').getBoundingClientRect(), box = document.getElementById('confetti').getBoundingClientRect();
+      return [...document.querySelectorAll('#confetti i.spark')].every(e => Math.abs(box.left + parseFloat(e.style.left) - (s.left + s.width / 2)) < 2 &&
+        Math.abs(box.top + parseFloat(e.style.top) - (s.top + s.height / 2)) < 2);
+    }), 'from the middle of the stars');
+    // With reduced motion, nothing moves: the rating just changes.
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await tap('#shelf-box [data-act="rate"][data-n="4"]');
+    await sleep(1400);
+    await tap('#shelf-box [data-act="rate"][data-n="5"]');
+    await p.waitForFunction(() => /\S/.test(document.getElementById('rating-says').textContent) && document.querySelectorAll('[data-act="rate"][aria-pressed="true"]').length === 5);
     await sleep(200);
+    assert.deepEqual(await bits(), { confetti: 0, spark: 0, second: 0 }, 'no celebration with reduced motion');
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
     assert.ok(await p.$('#shelf-box .ending'), 'still there after rating it');
     await tap('#shelf-box .ending [data-act="open"]');
     await p.waitForFunction(async () => (await import('/book-dude-next/app/state.js')).state.openId === 'wonder--r-j-palacio');
@@ -140,6 +165,13 @@ const clean = s => String(s).replace(/\s+/g, ' ').trim();
     await p.$eval('.party', e => e.click()).catch(() => {});
     await tap('#pet-meters .fig .ending [data-act="ps-go"][data-to="jar"]');
     await p.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('jar-card'));
+    // Book money paying out when she moves minutes to the jar gets the big celebration: two bursts of confetti. (With
+    // $10 for every 10 points now, her 60 minutes make the next $10.)
+    await p.evaluate(async () => (await import('/book-dude-next/app/money.js')).saveReward({ every: 10, perPoint: 1 }));
+    await tab('explore'); await tab('progress');
+    await tap('.screen-card [data-act="move-to-jar"]');
+    await p.waitForSelector('#confetti i', { state: 'attached' });
+    assert.deepEqual(await bits(), { confetti: 112, spark: 0, second: 56 });
 
     /* ---- A toast while a box is open goes above the box ---- */
     await p.evaluate(async () => (await import('/book-dude-next/app/page.js')).showConfirm('A box', '<p>Something she needs to read.</p>', null));

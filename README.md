@@ -166,7 +166,7 @@ A file opened from the iOS Files preview is not a reliable installation method. 
 - JSON backup and restore (including added books and their cover photos). On iPhone and iPad, **Save a backup** opens the share sheet (choose **Save to Files**). Restore shows what will change before it changes anything, merges newer book records, and preserves newer device records. Annual goals already on the device take precedence. Unknown book records are retained in backups and totals.
 - Compatibility with the earlier reading-list version 1/2 JSON backups. Old notes and checkmarks migrate on import; they never become earned quiz points automatically.
 - Offline app and catalog after installation; external source links require a connection.
-- Dark mode, larger touch controls, safe-area spacing, accessible labels, reduced-motion support, and a small celebration when a book is finished or a quiz is recorded.
+- Dark mode, larger touch controls, safe-area spacing, accessible labels, reduced-motion support, and celebrations sized to what she did: a sparkle from the stars for a 5 star rating or from home points, confetti for a finished book, a quiz result, new school points, a Library test or Spelling BB points, two bursts when book money pays out, and a pet party when she spends 10 points (none of them move with reduced motion).
 
 ## Privacy and storage
 
@@ -267,7 +267,7 @@ In `docs/app/`:
 | Saving a reader's books to her family's account and bringing changes back | `sync.js` |
 | The Games tab, the list of games, and keeping a reader's scores in her account | `games.js` (the games are in `docs/games/`) |
 | The Family account panel: sign-in boxes, a grown-up's readers, passwords and invite codes | `account.js` |
-| Toasts (above an open box or sheet), confetti, and the sheet and confirm boxes | `page.js` |
+| Toasts (above an open box or sheet), celebrations in three sizes, and the sheet and confirm boxes | `page.js` |
 | Shared helpers and icons | `util.js`, `icons.js` |
 | How taps, typing, and forms reach the right file | `events.js` |
 | The usage record for the grown-ups: what is noted, kept on the device, and sent to the family account | `usage.js` |
