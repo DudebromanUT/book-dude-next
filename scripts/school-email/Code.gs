@@ -1,14 +1,15 @@
 /* Book Dude's helper in Google. Runs in the Google account that gets Maddy's Renaissance quiz emails, and does four jobs:
  *   1. School quizzes: once a day it copies each new quiz result out of those emails (title, author, % score, points,
  *      book level, date), with a Dude joke about the book, for Book Dude to pick up at a private link.
- *   2. A weekly email to her parents: her week in reading, dinner-table questions about the books she read, and her
- *      chats with COBOL (a short summary, everything flagged, and the whole week's log).
+ *   2. A weekly email to her parents (DIGEST_TO): her week in reading, dinner-table questions about the books she read,
+ *      and her chats with COBOL (a short summary, everything flagged, and the whole week's log). The Reading Room crew
+ *      take turns with it: a different one each week says hello, signs it, and is who it comes from.
  *   3. "What should I read next?": three picks from a list of books Book Dude sends, each with the Dude's reason.
  *   4. COBOL, the chat: kid-safe answers under her parents' instructions (COBOL_PROMPT), and replies to her answers to
  *      the Library tests' think-about-it questions (shown in the weekly email as "What she thought"). Every chat is logged in a
  *      Google Sheet her parents can read, and anything a parent should know about, or a tap of "Talk to a grown-up",
- *      is emailed to them right away.
- *   5. Book money: when she puts enough points in the Book Money Jar for a payout, her parents get an email to add
+ *      is emailed right away to the alerts list (ALERTS_TO).
+ *   5. Book money: when she puts enough points in the Book Money Jar for a payout, the alerts list gets an email to add
  *      the money to her account (no Claude needed).
  * Her name is never sent to Claude. Setup steps: scripts/school-email/README.md.
  *
@@ -31,7 +32,9 @@ var DEFAULTS = {
   CHAT_LIMIT: '40',            // Messages she can send COBOL in a day.
   PICKS_LIMIT: '10',           // "What should I read next?" asks in a day.
   REPLY_LIMIT: '2500',         // The longest answer COBOL can give, in characters (a longer one ends at a full sentence).
-  DIGEST_TO: '',               // Who gets the weekly email and alerts (commas between addresses); blank = this account.
+  DIGEST_TO: '',               // Who gets the Sunday email (commas between addresses); blank = this account.
+  ALERTS_TO: '',               // Who gets the emails that can't wait: COBOL flagging something, a tap of Talk to a
+                               // grown-up, and book money to add (commas between addresses); blank = this account.
   DIGEST_HOUR: '9'             // The weekly email goes out Sunday at this hour.
 };
 // Dollars per million tokens (input, output), for the cost line in the weekly email.
@@ -211,6 +214,47 @@ var DUDE = 'You are the Dude, the host of Book Dude, a reading app a dad made fo
   'sunglasses, Fig knocking books off shelves, Maple sniffing everything, and at most a little taco-night potty humor. He is never ' +
   'mean, never sarcastic about her, and never scary.';
 
+// The crew take turns with the Sunday email, in the order of Book Dude's crew list (docs/crew.js): a different one each
+// week says hello, signs it, and is the name it comes from. `voice` is for Claude (her name is never in it); `hello` is
+// their line for a week Claude doesn't write one (no key, no books that week, or no good answer).
+var CREW = [
+  { name: 'BB', title: 'Head of Spelling',
+    voice: 'BB (Birdie Blanky), a sentient blanket with green bows who runs Spelling BB. She shouts "HOW ARE YOU!!?" ' +
+      'really loudly, then remembers her inside voice; cozy, proud of her job and very enthusiastic.',
+    hello: 'HOW ARE YOU!!? Sorry. Inside voice. Here is her week, all bundled up and cozy.' },
+  { name: 'Bobby Joe', title: 'Head of Points',
+    voice: 'Bobby Joe, a secretary bird who keeps the points ledger in his best handwriting, struts instead of flying, is ' +
+      'proud of his long legs and real eyelashes, and stomps on bad math on sight. Precise, proper and a little vain.',
+    hello: 'Every number below is from my ledger. I checked them twice, then stomped on them to be sure.' },
+  { name: 'Maple', title: 'Gamemaster',
+    voice: 'Maple, a Welsh terrier who runs the Games tab, chases plot twists the way her breed chases foxes, listens ' +
+      'hardest when a snack drops, and sometimes brings back a random bone. Eager, loyal and easily distracted.',
+    hello: 'Woof. That means: here is her week. Also, has anyone seen my bone?' },
+  { name: 'Fig', title: 'Head of Naps',
+    voice: 'Fig, a gray tabby cat who runs the screen-time clock and the breaks, naps only on very good books, knocks ' +
+      'bookmarks off tables and apologizes for nothing. Dry, sure of herself and secretly fond of everyone.',
+    hello: 'Fig here. I checked this email the way I check everything: by sitting on it. Here is her week.' },
+  { name: 'Reddy', title: 'Head of Lookout',
+    voice: 'Reddy, a red-tailed hawk who spots things from high above the rooftops (new books first), is always ready ' +
+      'for the next chapter, and lets out a dramatic screech now and then. Dramatic and sharp-eyed.',
+    hello: 'Kee-eeee-arrr! I spotted her whole week from up here. Here it is.' },
+  { name: 'Gerald', title: 'Head of Mischief',
+    voice: 'Gerald, an octopus with eight arms and three hearts. Nobody knows why he is in the Reading Room, including ' +
+      'Gerald. He reads eight books at once, writes his book reports in ink, and knows nothing about anybody\'s missing ' +
+      'sunglasses. Silly and mischievous, never mean.',
+    hello: 'Gerald here. I carried this email with all eight arms, so nothing fell out. Mostly.' },
+  { name: 'The Dude', title: 'Head of Cardigans', from: 'The Dude',
+    voice: 'the Dude himself, the host.',
+    hello: 'Pull up a chair (mind the milk). Here is her week in reading.' }
+];
+
+// Whose turn it is this week: weeks counted from a Sunday, Utah time, so each Sunday's email has the next one.
+function crewTurn(when) {
+  var day = Date.parse(Utilities.formatDate(when || new Date(), ZONE, 'yyyy-MM-dd') + 'T00:00:00Z') / 864e5;
+  var week = Math.floor((day - 3) / 7);   // day 3 is Sunday, January 4, 1970
+  return CREW[((week % CREW.length) + CREW.length) % CREW.length];
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 1. A Dude joke about a book she just passed a quiz on, or '' (no key, or no good answer).
 
@@ -242,6 +286,7 @@ function weeklyEmail() {
   quizzes.concat(finished).forEach(function (b) { if (titles.indexOf(b.title) < 0) titles.push(b.title); });
   var chats = chatRows(since);
   var flagged = (chats || []).filter(function (c) { return c.flag; });
+  var crew = crewTurn();
 
   var talk = null;
   if (titles.length && aiOn()) {
@@ -249,7 +294,10 @@ function weeklyEmail() {
       'two or three open-ended dinner-table questions a 10-year-old would enjoy answering: about choices characters made, how ' +
       'something felt, what she would have done. No yes-or-no questions. She has finished these books, so the questions can ' +
       'mention what happens, but keep them gentle and age-appropriate. If you don\'t know a book well, ask about it in a ' +
-      'general way instead of making up details. Also write one short, warm sentence in the Dude\'s voice to start the email.',
+      'general way instead of making up details. Also write one short, warm sentence to start the email, as "hello". ' +
+      'The crew take turns saying hello each week, and this week it comes from ' + crew.name + ': ' + crew.voice +
+      ' Write it as ' + crew.name + ', in the first person and in that voice, about her week of reading; it will be signed ' +
+      'with the name, so don\'t sign it.',
       [{ role: 'user', content: 'Books this week:\n' + titles.map(function (t) { return '- ' + clip(t, 200); }).join('\n') }],
       { type: 'object', additionalProperties: false, required: ['hello', 'books'], properties: {
         hello: { type: 'string' },
@@ -264,7 +312,10 @@ function weeklyEmail() {
   var text = [];
   var add = function (htmlPart, textPart) { html.push(htmlPart); text.push(textPart); };
   add('<h1 style="font-size:24px;margin:0 0 4px">Maddy\'s week in reading</h1>', 'Maddy\'s week in reading');
-  if (talk && talk.hello) add('<p><i>' + h(clip(talk.hello, 300)) + '</i> — the Dude</p>', clip(talk.hello, 300) + ' (the Dude)');
+  // This week's crew member says hello and signs it: Claude's line in their voice, or their own when there isn't one.
+  var hello = (talk && clip(talk.hello, 300)) || crew.hello;
+  add('<p><i>' + h(hello) + '</i><br><span style="color:#7a6a58">' + h(crew.name + ', ' + crew.title) + '</span></p>',
+    hello + '\n' + crew.name + ', ' + crew.title);
   add('<h2 style="font-size:18px;margin:20px 0 6px">AR quizzes</h2>', '\nAR QUIZZES');
   if (quizzes.length) {
     add('<ul>' + quizzes.map(function (q) {
@@ -362,7 +413,8 @@ function weeklyEmail() {
     }
   }
   html.push('</div>');
-  MailApp.sendEmail({ to: parents(), subject: 'Maddy\'s week in reading', htmlBody: html.join(''), body: text.join('\n') });
+  MailApp.sendEmail({ to: digestTo(), name: crew.from || crew.name + ' from Book Dude', subject: 'Maddy\'s week in reading',
+    htmlBody: html.join(''), body: text.join('\n') });
 }
 
 // Run this from the editor to get this week's email now (it still goes out on Sunday, too).
@@ -405,7 +457,10 @@ function chatSummary(chats) {
   return out && !out.refused && out.summary ? clip(out.summary, 1500) : '';
 }
 
-function parents() { return setting('DIGEST_TO') || Session.getEffectiveUser().getEmail(); }
+// Who gets what: the Sunday email goes to DIGEST_TO, and the emails that can't wait (COBOL flagging something, a tap of
+// Talk to a grown-up, book money to add) go to ALERTS_TO. Either one left blank means this account.
+function digestTo() { return setting('DIGEST_TO') || Session.getEffectiveUser().getEmail(); }
+function alertsTo() { return setting('ALERTS_TO') || Session.getEffectiveUser().getEmail(); }
 
 function weekCost(all, since) {
   var cost = 0;
@@ -690,7 +745,7 @@ function chat(r) {
   return { reply: reply, left: left };
 }
 
-// One row in the "Book Dude chats" Google Sheet (made the first time); a flagged one is emailed to her parents too.
+// One row in the "Book Dude chats" Google Sheet (made the first time); a flagged one is emailed to the alerts list too.
 // Text starting with = + - or @ is kept as text, so the Sheet never reads it as a formula.
 function logChat(said, reply, flag, why) {
   var props = PropertiesService.getScriptProperties();
@@ -710,7 +765,7 @@ function logChat(said, reply, flag, why) {
   }
   if (flag === 'tell_parent') {
     var url = props.getProperty('CHAT_LOG_URL');
-    MailApp.sendEmail({ to: parents(), subject: 'Book Dude: something Maddy said to COBOL',
+    MailApp.sendEmail({ to: alertsTo(), subject: 'Book Dude: something Maddy said to COBOL',
       body: 'COBOL flagged this for you (' + why + ').\n\nMaddy: ' + said + '\n\nCOBOL: ' + reply +
         '\n\nCOBOL told her to talk to you.' + (url ? '\n\nAll chats: ' + url : '') });
   }
@@ -759,7 +814,7 @@ function think(r) {
 }
 
 // Money from the Book Money Jar is due: she put enough points in the jar for a payout (her "ask" for the money).
-// Her parents (DIGEST_TO, like the weekly email) get one email per payout, telling them to add it to her account.
+// The alerts list (ALERTS_TO) gets one email per payout, telling them to add it to her account.
 // `n` is how many payouts she has earned in all; one already told about is never told again (so two devices, or the
 // app asking again, send one email). This works whether or not Claude is on.
 function payout(r) {
@@ -775,7 +830,7 @@ function payout(r) {
     var money = amount ? '$' + (amount % 1 ? amount.toFixed(2) : amount) : 'Her reward';
     var where = clip(r.where, 60) || 'her account';
     var waiting = Number(r.waiting) > amount ? Math.round(Number(r.waiting) * 100) / 100 : 0;
-    MailApp.sendEmail({ to: parents(), subject: 'Book Dude: add ' + money + ' to Maddy\'s ' + where.replace(/^(your|her) /, ''),
+    MailApp.sendEmail({ to: alertsTo(), subject: 'Book Dude: add ' + money + ' to Maddy\'s ' + where.replace(/^(your|her) /, ''),
       body: 'Maddy put enough points in the Book Money Jar for a payout: ' + money + ' to go into ' + where.replace(/^your /, 'her ') + '.\n\n' +
         (waiting ? 'Waiting in all now: $' + (waiting % 1 ? waiting.toFixed(2) : waiting) + '.\n\n' : '') +
         'After you add it, mark it in Book Dude: Progress tab, "Grown-up: mark as deposited". That keeps the jar right.' });
@@ -787,7 +842,7 @@ function payout(r) {
 }
 
 // She tapped "Talk to a grown-up" in COBOL. It works whether or not Claude or the chat is on: it goes in the chat log,
-// and her parents get an email right away with the last few messages (up to 10 emails a day).
+// and the alerts list (ALERTS_TO) gets an email right away with the last few messages (up to 10 emails a day).
 function grownup(r) {
   var recent = (Array.isArray(r.messages) ? r.messages : []).slice(-6).map(function (m) {
     return (m && m.role === 'assistant' ? 'COBOL: ' : 'Maddy: ') + clip(m && m.text, replyLimit());
@@ -795,7 +850,7 @@ function grownup(r) {
   logChat('(tapped Talk to a grown-up)', '', 'grownup', 'She tapped Talk to a grown-up.');
   if (!countToday('grownup', 10)) return { ok: true };
   var url = PropertiesService.getScriptProperties().getProperty('CHAT_LOG_URL');
-  MailApp.sendEmail({ to: parents(), subject: 'Book Dude: Maddy tapped "Talk to a grown-up"',
+  MailApp.sendEmail({ to: alertsTo(), subject: 'Book Dude: Maddy tapped "Talk to a grown-up"',
     body: 'Maddy tapped "Talk to a grown-up" in COBOL at ' + Utilities.formatDate(new Date(), ZONE, 'h:mm a') + '. ' +
       'Book Dude told her to go talk to Mom or Dad right now.\n\n' +
       (recent.length ? 'The last messages before she tapped it:\n' + recent.join('\n') : 'She had not chatted yet.') +

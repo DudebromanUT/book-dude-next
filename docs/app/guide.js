@@ -42,7 +42,7 @@ function guideHtml() {
 
     (both ? sec('Spending 10 points', ul([
       'On the Progress tab, Fig’s litter box gets cleaner with every point. At 10 it’s clean, and two buttons appear: <b>' + esc(tenMoney) + '</b> or <b>' + cfg.minutes + ' minutes</b>. It’s her choice; no passcode.',
-      '<b>Money:</b> everyone on the Sunday email list (below) gets an email saying to add the money. Add it, then tap <b>Grown-up: mark as deposited</b> on the Book Money Jar.',
+      '<b>Money:</b> the grown-ups on the alerts list (below) get an email saying to add the money. Add it, then tap <b>Grown-up: mark as deposited</b> on the Book Money Jar.',
       '<b>Minutes:</b> they wait on the Screen time card until she cashes them in (below).',
       'Tapped the wrong one? Settings → Book money and screen time → Her choices fixes it.'
     ])) : '') +
@@ -58,8 +58,9 @@ function guideHtml() {
       '<b>Piano:</b> on the Piano practice card, tap <b>+</b> for each 15 minutes she practices (on her devices, in parent mode). Piano doesn’t earn minutes; it unlocks cashing in.'
     ].filter(Boolean))) : '') +
 
-    sec('The Sunday email', '<p>Every Sunday morning the grown-ups on the list get an email about ' + esc(her === 'her' ? 'her' : her.replace(/’s$/, '') + '’s') + ' week: quizzes and points, money and minutes waiting, books finished and being read, Library tests passed, a few dinner-table questions about each book, and a summary of her chats with COBOL (anything worrying is emailed right away, too). The same list gets the money emails.</p>' +
-      '<p class="hint">The list is kept in the school-email Google script, not in Book Dude, so a Book Dude invite or sign-in doesn’t add anyone. The grown-up who set up the script adds each address there (Script Properties, DIGEST_TO, with commas between addresses).</p>') +
+    sec('The Sunday email', '<p>Every Sunday morning the grown-ups on the Sunday list get an email about ' + esc(her === 'her' ? 'her' : her.replace(/’s$/, '') + '’s') + ' week: quizzes and points, money and minutes waiting, books finished and being read, Library tests passed, a few dinner-table questions about each book, and a summary of her chats with COBOL. A different member of the crew says hello and signs it each week.</p>' +
+      '<p>Anything worrying COBOL notices, a tap of Talk to a grown-up, and book money to add are emailed right away to the alerts list, which can be different.</p>' +
+      '<p class="hint">Both lists are kept in the school-email Google script, not in Book Dude, so a Book Dude invite or sign-in doesn’t add anyone. The grown-up who set up the script adds each address there, in Script Properties: DIGEST_TO for the Sunday email and ALERTS_TO for the alerts, with commas between addresses.</p>') +
 
     sec('The grown-up passcode and parent mode', '<p>A 4-digit passcode keeps the grown-up parts grown-up. On her devices, the grown-up controls (deposits, school points, piano, home points, the clock’s Pause and Stop, and the settings) wait in <b>parent mode</b>: Settings, then <b>Parent mode</b>, then the passcode. A bar across the top says it’s on. It turns off with <b>Done</b>, after 5 minutes without a tap, or when the device sleeps. What she asks for herself, like cashing in screen time or saving a quiz result, asks for the passcode right there. A phone signed in as a grown-up never asks.</p>' +
       '<p>Forgot it? Change it from your own phone, signed in as a grown-up: Settings, then Rewards, then <b>Change passcode</b>. It reaches her devices by itself. Only a device that isn’t signed in to the family account can reset it with <b>Forgot the passcode?</b></p>') +
