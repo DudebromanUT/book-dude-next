@@ -29,21 +29,56 @@ export function toast(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
 }
 
-export function celebrate() {
+/**
+ * A celebration sized to what she did (audit issue 19). None of them move with reduced motion; the message still shows.
+ *   'small': a sparkle from `near` (the stars she tapped, the home points), for a 5 star rating or home points.
+ *   'medium', the usual: confetti, for a finished book, a quiz result, new school points, a Library test or Spelling BB.
+ *   'big': two bursts of confetti, more of it gold, for book money paying out.
+ * Spending 10 points has its own party (meters.js party).
+ */
+let confettiTimer = 0;
+export function celebrate(size = 'medium', near = null) {
   if (reducedMotion()) return;
   topLayer().appendChild(confettiEl);
-  const colors = ['#E8654A', '#F2B441', '#2E8380', '#7A58A8', '#4F8FC0', '#E58B9C', '#9DB88E'];
-  for (let i = 0; i < 44; i++) {
-    const bit = document.createElement('i');
-    bit.style.left = (Math.random() * 100) + 'vw';
-    bit.style.background = colors[i % colors.length];
-    bit.style.setProperty('--x', (Math.random() * 180 - 90) + 'px');
-    bit.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
-    bit.style.setProperty('--d', (1.2 + Math.random()) + 's');
-    bit.style.animationDelay = (Math.random() * 0.3) + 's';
-    confettiEl.appendChild(bit);
+  confettiEl.replaceChildren();
+  clearTimeout(confettiTimer);
+  if (size === 'small') {
+    // From the middle of what she tapped (or the top of the screen), measured from the confetti layer itself, which a
+    // sliding sheet can move.
+    const box = confettiEl.getBoundingClientRect();
+    const at = near && near.isConnected ? near.getBoundingClientRect() : null;
+    const x = at ? at.left + at.width / 2 - box.left : box.width / 2, y = at ? at.top + at.height / 2 - box.top : box.height * 0.22;
+    const colors = ['#F2B441', '#E8654A', '#2E8380', '#E58B9C'];
+    for (let i = 0; i < 14; i++) {
+      const bit = document.createElement('i');
+      bit.className = 'spark';
+      const angle = (i / 14) * Math.PI * 2 + Math.random() * 0.4, far = 40 + Math.random() * 50;
+      bit.style.left = Math.round(x) + 'px';
+      bit.style.top = Math.round(y) + 'px';
+      bit.style.background = colors[i % colors.length];
+      bit.style.setProperty('--x', Math.round(Math.cos(angle) * far) + 'px');
+      bit.style.setProperty('--y', Math.round(Math.sin(angle) * far) + 'px');
+      bit.style.animationDelay = (Math.random() * 0.12) + 's';
+      confettiEl.appendChild(bit);
+    }
+    confettiTimer = setTimeout(() => confettiEl.replaceChildren(), 1300);
+    return;
   }
-  setTimeout(() => confettiEl.replaceChildren(), 2800);
+  const big = size === 'big';
+  const colors = big ? ['#F2B441', '#E9C46A', '#2E8380', '#9DB88E', '#F2B441', '#E8654A', '#4F8FC0'] : ['#E8654A', '#F2B441', '#2E8380', '#7A58A8', '#4F8FC0', '#E58B9C', '#9DB88E'];
+  for (const wave of big ? [0, 0.7] : [0]) {
+    for (let i = 0; i < (big ? 56 : 44); i++) {
+      const bit = document.createElement('i');
+      bit.style.left = (Math.random() * 100) + 'vw';
+      bit.style.background = colors[i % colors.length];
+      bit.style.setProperty('--x', (Math.random() * 180 - 90) + 'px');
+      bit.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+      bit.style.setProperty('--d', (1.2 + Math.random()) + 's');
+      bit.style.animationDelay = (wave + Math.random() * 0.3) + 's';
+      confettiEl.appendChild(bit);
+    }
+  }
+  confettiTimer = setTimeout(() => confettiEl.replaceChildren(), big ? 3600 : 2800);
 }
 
 export function sheetBar(title) {

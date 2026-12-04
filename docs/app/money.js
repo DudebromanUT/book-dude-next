@@ -390,7 +390,7 @@ export const actions = {
     await saveReward({ toJar: ch.toJar + 1, toMinutes: ch.toMinutes - 1 });
     const payout = C.rewardStatus(C.choices(total, state.settings.reward).jarPoints, cfg).earned > before;
     renderProgress();
-    if (payout) { celebrate(); tellPayouts(); }
+    if (payout) { celebrate('big'); tellPayouts(); }
     toast(payout ? fill(DUDE.jarFull, { prize: rewardLabel(cfg) })
       : cfg.minutes + ' minutes moved into the jar: ' + (cfg.perPoint > 0 ? money(10 * cfg.perPoint) : '10 points') + '. ' + DUDE.dog + ' heard it clink.');
   },
