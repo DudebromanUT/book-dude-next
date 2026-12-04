@@ -2,7 +2,9 @@
  * the tab lists the game, the game's page opens with its own look and fonts and nothing loaded from another site, a
  * level starts and runs, scores from the game's old standalone site on this device come along once, a score saved by
  * the game shows on the Games tab, the way back works, and all of it works offline, Fig-o-Clock (the clock's own page)
- * included. (A signed-in reader's scores travelling between her devices is in account.cjs.)
+ * included. FIG, on its own site, counts against her screen-time clock: on her device its card opens it only while
+ * the clock runs, with the clock in the link; a grown-up's phone opens it as always. (A signed-in reader's scores
+ * travelling between her devices is in account.cjs.)
  *
  *   Run:  node tests/browser/games.cjs
  *
@@ -64,9 +66,15 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(clean(await p.textContent('#main')), /Games\s*Maple’s Big Day\s*Poop Patrol, Catch Fig, Garden Duty and Tug of War.*No stars yet\. 4 levels to play\.\s*Play.*Scores are kept on this device\./);
 
     step('tab ok');
-    // FIG lives on its own site: its card opens it there.
-    assert.deepEqual(await p.$$eval('.game-elsewhere', c => c.map(e => [e.querySelector('h2').textContent, e.querySelector('a.btn').getAttribute('href')])),
-      [['FIG', 'https://dudebromanut.github.io/FIG/']]);
+    // FIG lives on its own site and counts against her screen-time clock. With no clock running, Play says how it works.
+    assert.equal(clean(await p.textContent('#game-fig .hint')), 'Opens on its own page, with its own family leaderboard. ' +
+      'It runs on your screen-time clock: when a grown-up starts it, FIG opens here.');
+    await p.click('#game-fig [data-act="play-elsewhere"]');
+    await p.waitForSelector('#confirm[open]');
+    assert.equal(clean(await p.innerText('#confirm .confirm-body')), 'FIG counts on your screen-time clock. While it runs, FIG opens from here and shows ' +
+      'how much time is left. When time’s up, it stops and saves your place. Cash in minutes on the Progress tab (a grown-up approves), and the clock starts. OK');
+    await p.click('#confirm [data-act="close-confirm"]');
+    assert.ok(p.url().startsWith(BASE), 'still in Book Dude');
     // The game's own page.
     await Promise.all([p.waitForNavigation(), p.click('.game-card a.btn')]);
     await p.waitForSelector('#levels .lvl');
@@ -118,8 +126,37 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
     step('offline ok');
     assert.deepStrictEqual(outside, [], 'nothing is loaded from another site');
+
+    // Her clock starts (30 minutes cashed in): FIG's card says until when, and Play opens FIG with the clock in the
+    // link. (FIG itself is played here by a stand-in page.)
+    await ctx.setOffline(false);
+    const f = await ctx.newPage();
+    f.on('pageerror', e => errors.push(e.message));
+    await f.route('https://dudebromanut.github.io/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>FIG</title>FIG' }));
+    await f.goto(BASE + '#games');
+    await f.click('.tab[data-tab="games"]');
+    await f.waitForSelector('#game-fig');
+    await f.evaluate(async () => { await (await import('/book-dude-next/app/timer.js')).cashIn(30); });
+    await f.waitForFunction(() => /Counts on your screen-time clock, which runs until \d+:\d\d [AP]M\.$/.test(document.querySelector('#game-fig .hint').textContent));
+    assert.ok(await f.$('#game-fig [data-act="play-elsewhere"].primary'), 'Play is the button to press now');
+    const before = Math.floor(Date.now() / 1000);
+    await Promise.all([f.waitForURL(/^https:\/\/dudebromanut\.github\.io\/FIG\/#/), f.click('#game-fig [data-act="play-elsewhere"]')]);
+    const q = new URLSearchParams(new URL(f.url()).hash.slice(1));
+    assert.deepEqual([q.get('bd'), q.get('s'), q.get('m'), q.get('back'), q.has('n'), q.has('k')], ['1', 'r', '30', '/book-dude-next/', false, false]);
+    assert.ok(Math.abs(Number(q.get('e')) - (before + 1800)) <= 2, 'when it ends');
+    assert.ok(Math.abs(Number(q.get('t')) - before) <= 2, 'when the link was made');
+    await f.goto(BASE);
+    await f.click('.tab[data-tab="games"]');
+    await f.waitForSelector('#game-fig');
+    // Paused, FIG waits: Play says so instead of opening it.
+    await f.evaluate(async () => { (await import('/book-dude-next/app/timer.js')).actions['timer-pause'](); });   // no passcode set here
+    await f.waitForFunction(() => /It runs on your screen-time clock/.test(document.querySelector('#game-fig .hint').textContent));
+    await f.click('#game-fig [data-act="play-elsewhere"]');
+    await f.waitForSelector('#confirm[open]');
+    assert.match(clean(await f.innerText('#confirm .confirm-body')), /Your clock is paused right now\. It opens when a grown-up starts it again\./);
+    await f.close();
     assert.deepStrictEqual(errors, []);
-    console.log('The Games tab lists Maple\'s Big Day; the game opens, plays, keeps scores, brings its old ones along once, and works offline, loading nothing from anywhere else.');
+    console.log('The Games tab lists Maple\'s Big Day; the game opens, plays, keeps scores, brings its old ones along once, and works offline, loading nothing from anywhere else. FIG opens only while her clock runs, with the clock in the link.');
   } finally {
     await browser.close();
     server.close();

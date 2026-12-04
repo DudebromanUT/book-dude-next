@@ -78,6 +78,12 @@ code in `game.js` and its two fonts shipped in the app, so it loads nothing from
   first, then the higher score. Only your own family is on it for now; widening it to every invited family later is
   a change to one database function.
 - **Scores from the old Maple Madness site** on a device come along the first time the game opens here.
+- **FIG counts against her screen-time clock** (Adam's pick, Dec 3; only FIG for now). FIG lives on its own site
+  (`DudebromanUT/FIG`), with a card on the Games tab. On her devices the card opens it only while her clock runs, with
+  the clock in the link (`timer.js` `clockGameLink`: the Fig-o-Clock's words, plus where to come back to). FIG shows
+  the time left, says to find a stopping place at 5 minutes and 1, follows a grown-up's pause, more minutes or stop
+  through her ntfy alerts, and when time's up stops the level with her run saved. With no clock running, Play says how
+  it works. A grown-up's phone opens FIG as always.
 - **Her Millcreek Trail trip** travels with her account too. The game marks each trip with its own id and each save
   with its time, and Book Dude keeps her newest trip in the game and in the account (`core.js` `trailMerge`: copies of
   the same trip keep the one further along the trail, two different trips the one saved last). It goes up when she's

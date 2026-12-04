@@ -55,6 +55,7 @@ function guideHtml() {
       '<b>Pause</b> and <b>Stop</b> are on the countdown (on her devices, in parent mode). Stopping early puts the unused minutes back in her bank. When it runs out, any phone with Book Dude open chimes and says so.',
       '<b>Alerts:</b> in the free <b>ntfy</b> app when the clock starts, changes, has 5 minutes left and runs out, even with Book Dude closed. Grown-ups get the facts and her bank; her iPad gets Fig talking to her. Each comes with a picture of Fig; tap it for the <b>Fig-o-Clock</b>, a live countdown where Fig gets sleepier as time runs out. Your alerts have <b>Pause</b> and <b>Resume</b> buttons, for either grown-up. Turn them on in <b>Settings → Screen-time alerts</b>.',
       'Sick week or a holiday? <b>Grown-up: cash in anyway</b> (in parent mode on her devices) skips the rules.',
+      '<b>FIG</b> (Games tab) counts against the clock: on her devices it opens only while the clock runs, shows the time left, and stops and saves when time’s up.',
       '<b>Piano:</b> for each 15 minutes she practices, tap <b>+15 min</b> on Today on your phone, or <b>Piano +15</b> on the parent mode bar on her devices. A day you missed is on the Piano practice card (Progress). Piano doesn’t earn minutes; it unlocks cashing in.'
     ].filter(Boolean))) : '') +
 
