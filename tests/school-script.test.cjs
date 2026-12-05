@@ -172,13 +172,13 @@ test('COBOL: personal details never reach Claude', () => {
   assert.equal(ok.post({ action: 'chat', messages: [{ role: 'user', text: 'I read 3 books and 250 pages this week' }] }).reply, 'Nice!');
 });
 
-test('COBOL: something a parent should know about is emailed to them right away', () => {
-  const s = load({ props: Object.assign({ DIGEST_TO: 'mom@example.com, dad@example.com' }, AI), claude: () => ({
+test('COBOL: something a parent should know about is emailed right away, to the alerts list', () => {
+  const s = load({ props: Object.assign({ DIGEST_TO: 'mom@example.com, dad@example.com', ALERTS_TO: 'dad@example.com' }, AI), claude: () => ({
     reply: 'I\'m really glad you told me. Please tell Mom or Dad today. They love you and want to help.', flag: 'tell_parent', why: 'Says kids at school are being mean' }) });
   const out = s.post({ action: 'chat', messages: [{ role: 'user', text: 'kids at school keep being mean to me' }] });
   assert.match(out.reply, /tell Mom or Dad/);
   assert.equal(s.sent.mail.length, 1);
-  assert.equal(s.sent.mail[0].to, 'mom@example.com, dad@example.com');
+  assert.equal(s.sent.mail[0].to, 'dad@example.com', 'the alerts list, not the Sunday one');
   assert.match(s.sent.mail[0].body, /kids at school keep being mean to me/);
   assert.match(s.sent.mail[0].subject, /something Maddy said to COBOL/);
   assert.match(s.sent.mail[0].body, /COBOL flagged this for you \(Says kids at school are being mean\)/);
@@ -254,6 +254,11 @@ test('the weekly email: quizzes, her shelf, tests passed, dinner questions, COBO
   const m = s.sent.mail[0];
   assert.equal(m.to, 'mom@example.com');
   assert.equal(m.subject, 'Maddy\'s week in reading');
+  // From this week's crew member, who says Claude's hello and signs it.
+  const crew = s.ctx.crewTurn();
+  assert.equal(m.name, crew.from || crew.name + ' from Book Dude');
+  assert.ok(m.htmlBody.includes('<p><i>What a week!</i><br><span style="color:#7a6a58">' + crew.name + ', ' + crew.title + '</span></p>'));
+  assert.match(m.body, new RegExp('^Maddy\'s week in reading\nWhat a week!\n' + crew.name + ', ' + crew.title + '\n'));
   assert.match(m.htmlBody, /Adventure in Grand Canyon National Park<\/b> by Aaron Johnson: 7 of 7 points, 100%/);
   assert.match(m.htmlBody, /&lt;script&gt;alert\(1\)&lt;\/script&gt;Frindle \(5 stars\)/);
   assert.doesNotMatch(m.htmlBody, /<script>/);
@@ -330,6 +335,35 @@ test('the weekly email still goes out on a quiet week, without asking Claude', (
   assert.match(s.sent.mail[0].htmlBody, /No quiz emails this week\./);
   assert.match(s.sent.mail[0].htmlBody, /She didn't chat with COBOL this week\./);
   assert.equal(s.sent.mail[0].to, 'owner@example.com');
+  // This week's crew member still says hello, with their own line.
+  const crew = s.ctx.crewTurn();
+  assert.ok(s.sent.mail[0].htmlBody.includes('<p><i>' + crew.hello + '</i><br><span style="color:#7a6a58">' + crew.name + ', ' + crew.title + '</span></p>'));
+  assert.equal(s.sent.mail[0].name, crew.from || crew.name + ' from Book Dude');
+});
+
+test('the Sunday email: the crew take turns, a different one each week, and Claude writes the hello in their voice', () => {
+  const s = load({ props: Object.assign({ DIGEST_TO: 'adam@example.com, kristina@example.com', ALERTS_TO: 'adam@example.com' }, AI), emails: [EMAIL], claude: byShape(WEEK) });
+  // Seven Sundays, seven crew members, in the crew list's order, then round again; any time on a Sunday counts the same.
+  const sunday = n => new Date(Date.parse('2026-12-06T16:00:00Z') + n * 7 * 864e5);
+  const names = [0, 1, 2, 3, 4, 5, 6, 7].map(n => s.ctx.crewTurn(sunday(n)).name);
+  assert.deepEqual(names, ['Maple', 'Fig', 'Reddy', 'Gerald', 'The Dude', 'BB', 'Bobby Joe', 'Maple']);
+  assert.equal(s.ctx.crewTurn(new Date('2026-12-06T06:30:00Z')).name, 'Bobby Joe', 'Saturday night in Utah is still the week before');
+  assert.equal(s.ctx.crewTurn(new Date('2026-12-12T23:59:00-07:00')).name, 'Maple', 'through Saturday night');
+  // Every crew member has a voice for Claude, without her name, and a line of their own.
+  for (const c of s.ctx.CREW) {
+    assert.ok(c.name && c.title && c.voice && c.hello, c.name);
+    assert.doesNotMatch(c.voice, /Maddy|Madeleine/);
+  }
+  // The weekly email goes to the Sunday list, from this week's crew member, and asks Claude for their hello.
+  s.ctx.collect();
+  s.sent.mail.length = 0;
+  s.ctx.weeklyEmail();
+  const crew = s.ctx.crewTurn();
+  assert.equal(s.sent.mail.length, 1);
+  assert.equal(s.sent.mail[0].to, 'adam@example.com, kristina@example.com');
+  const ask = s.sent.requests.find(r => r.body.output_config.format.schema.properties.hello);
+  assert.ok(ask.body.system.includes('this week it comes from ' + crew.name + ': ' + crew.voice), 'their voice');
+  assert.match(ask.body.system, /don't sign it/);
 });
 
 test('setup makes the key, both schedules, and prints the link', () => {
@@ -341,8 +375,8 @@ test('setup makes the key, both schedules, and prints the link', () => {
   assert.ok(s.sent.log.some(l => /No Claude key yet/.test(l)));
 });
 
-test('Talk to a grown-up: logged, and her parents get an email right away with the last messages, even with the chat off', () => {
-  const s = load({ props: { DIGEST_TO: 'mom@example.com', CHAT: 'off' } });
+test('Talk to a grown-up: logged, and the alerts list gets an email right away with the last messages, even with the chat off', () => {
+  const s = load({ props: { DIGEST_TO: 'mom@example.com, dad@example.com', ALERTS_TO: 'mom@example.com', CHAT: 'off' } });
   const out = s.post({ action: 'grownup', messages: [{ role: 'user', text: 'someone online asked for my picture' }, { role: 'assistant', text: 'Please tell Mom or Dad.' }] });
   assert.deepEqual(out, { ok: true });
   assert.equal(s.sent.requests.length, 0, 'Claude is not involved');
@@ -422,12 +456,12 @@ test('the weekly email: "What she thought" shows each answer once, with COBOL\'s
   assert.match(m.body, /WHAT SHE THOUGHT\nThe Guard Dog, the Wise Owl, and Dopamine: What experiment would you design\?\nMaddy: I would ring/);
 });
 
-test('book money: her parents get one email per payout to add the money, with or without Claude, and never twice for the same one', () => {
-  const s = load({ props: { DIGEST_TO: 'adam@example.com, kristina@example.com' } });
+test('book money: the alerts list gets one email per payout to add the money, with or without Claude, and never twice for the same one', () => {
+  const s = load({ props: { DIGEST_TO: 'adam@example.com, kristina@example.com', ALERTS_TO: 'adam@example.com' } });
   assert.deepEqual(s.post({ action: 'payout', n: 3, amount: 10, where: 'your Greenlight account', waiting: 10 }), { ok: true });
   assert.equal(s.sent.mail.length, 1);
   const m = s.sent.mail[0];
-  assert.equal(m.to, 'adam@example.com, kristina@example.com');
+  assert.equal(m.to, 'adam@example.com', 'the alerts list, not the Sunday one');
   assert.equal(m.subject, 'Book Dude: add $10 to Maddy\'s Greenlight account');
   assert.match(m.body, /^Maddy put enough points in the Book Money Jar for a payout: \$10 to go into her Greenlight account\./);
   assert.doesNotMatch(m.body, /Waiting in all/, 'one payout waiting says nothing more');
