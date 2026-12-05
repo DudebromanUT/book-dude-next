@@ -15,9 +15,11 @@ import { C, BASE, esc, plural, fmtNum } from './util.js';
 import { state, saveSetting } from './state.js';
 import { main } from './page.js';
 import { greeting } from './cards.js';
-import { account, activeKidName, saveScores, scoreboard } from './cloud.js';
-import { toast, celebrate } from './page.js';
+import { account, activeKidName, saveScores, scoreboard, isGrownup } from './cloud.js';
+import { toast, celebrate, showBox } from './page.js';
 import { rewardPoints, pointsNews } from './money.js';
+import { clockGameLink } from './timer.js';
+import { keepPlace } from './place.js';
 
 export const GAMES = [
   { id: 'maple-madness', title: 'Maple’s Big Day', blurb: 'Poop Patrol, Catch Fig, Garden Duty and Tug of War, starring Maple and Fig. In English and Spanish.', href: 'games/maple-madness/',
@@ -28,12 +30,53 @@ export const GAMES = [
     levels: [['trip', 'The trip to Millcreek']] }
 ];
 
-// Games that live on their own site: a card that opens them, with their own scores and leaderboard.
+// Games that live on their own site: a card that opens them, with their own scores and leaderboard. One with clock:
+// true counts against her screen-time clock (FIG, Adam's pick on Dec 3): on her devices it opens only while the clock
+// runs, with the clock in the link, and the game shows the time left, saves and stops when it's up. A grown-up's phone
+// opens it as always.
 export const ELSEWHERE = [
-  { id: 'fig', title: 'FIG', href: 'https://dudebromanut.github.io/FIG/',
+  { id: 'fig', title: 'FIG', href: 'https://dudebromanut.github.io/FIG/', clock: true,
     blurb: 'Fig frees a house full of flies, mice and spiders from the Gloom with love beams. Fig fights smart. Maple can’t be stopped. Hold the iPad sideways.',
     note: 'Opens on its own page, with its own family leaderboard.' }
 ];
+const onClock = g => !!g.clock && C.reward(state.settings.reward).screen && !isGrownup();
+const endsFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+
+// An outside game's card. On the clock: what the clock says, and Play only while it runs.
+function elsewhereHtml(g) {
+  const link = onClock(g) ? clockGameLink(g.href) : g.href;
+  const t = C.timer(state.settings.timer);
+  const clock = !onClock(g) ? '' : link ? ' Counts on your screen-time clock, which runs until ' + endsFmt.format(C.timerEnds(t)) + '.'
+    : ' It runs on your screen-time clock: when a grown-up starts it, ' + g.title + ' opens here.';
+  return '<section class="panel game-card game-elsewhere" id="game-' + g.id + '"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
+    '<p class="hint">' + esc(g.note + clock) + '</p></div>' +
+    '<div class="row-actions"><button type="button" class="btn' + (link ? ' primary' : '') + '" data-act="play-elsewhere" data-id="' + g.id + '">Play</button></div></section>';
+}
+
+let watching = false;
+// The Games tab is drawn again when her clock starts, pauses or ends (timer.js says so), so FIG's card keeps up.
+function watchClock() {
+  if (watching) return;
+  watching = true;
+  document.addEventListener('book-dude:clock', () => { if (state.tab === 'games') renderGames(); });
+}
+
+export const actions = {
+  // Off to an outside game, her place kept for coming back. On the clock, the link is made at the tap, so it carries
+  // the clock as it is now; with no clock running, a box says how FIG works instead.
+  'play-elsewhere': el => {
+    const g = ELSEWHERE.find(x => x.id === el.dataset.id);
+    if (!g) return;
+    const link = onClock(g) ? clockGameLink(g.href) : g.href;
+    if (link) { keepPlace(); location.assign(link); return; }
+    const paused = C.timerState(C.timer(state.settings.timer), Date.now()) === 'paused';
+    showBox(g.title + ' runs on screen time', '<p>' + esc(g.title) + ' counts on your screen-time clock. While it runs, ' + esc(g.title) +
+      ' opens from here and shows how much time is left. When time’s up, it stops and saves your place.</p>' +
+      '<p class="hint">' + (paused ? 'Your clock is paused right now. It opens when a grown-up starts it again.'
+        : 'Cash in minutes on the Progress tab (a grown-up approves), and the clock starts.') + '</p>' +
+      '<div class="row-actions"><button type="button" class="btn primary" data-act="close-confirm">OK</button></div>');
+  }
+};
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
@@ -179,10 +222,9 @@ export function renderGames() {
       return '<section class="panel game-card"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
         '<p class="hint">' + (who.name ? 'Playing as ' + esc(who.name) + '. ' : '') + (got ? plural(got, 'star') + ' of ' + of + ' so far.' : 'No stars yet. ' + plural(g.levels.length, 'level') + ' to play.') + '</p></div>' +
         '<div class="row-actions"><a class="btn primary" href="' + esc(g.href) + '">Play</a></div></section>';
-    }).join('') + ELSEWHERE.map(g => '<section class="panel game-card game-elsewhere"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
-        '<p class="hint">' + esc(g.note) + '</p></div>' +
-        '<div class="row-actions"><a class="btn primary" href="' + esc(g.href) + '" rel="noopener">Play</a></div></section>').join('') + '</div>' + boardHtml(who) +
+    }).join('') + ELSEWHERE.map(elsewhereHtml).join('') + '</div>' + boardHtml(who) +
     '<p class="hint game-note">' + (who.kind === 'device' ? 'Scores are kept on this device. Sign in under Settings to keep scores in the family account and play against your family.'
       : esc(who.name) + '’s scores are saved to the family account, so they are on every device ' + esc(who.name) + ' plays on.') + '</p>';
   if (who.kind !== 'device' && boardFor !== who.key) loadBoard(who).then(() => { if (state.tab === 'games') renderGames(); });
+  watchClock();
 }
