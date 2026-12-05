@@ -175,22 +175,24 @@ function handle(method, url, who, net, body) {
     assert.equal(await tabs(p), 'today* explore shelves progress cobol games', 'Today first, and Settings is off the bar');
     assert.equal(await text(p, '#today-seen'), 'Sat, Nov 28 · Maddy’s iPad, last used 8 min ago');
 
-    // Screen time: the same 30 minutes Progress shows, and cash-in is open.
-    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Cash-in is open 30 minutes in her bank Cash in Gift 30 Gift 60');
+    // Screen time: the same 30 minutes Progress shows, and cash-in is open. Piano is in the same card, so the two jobs a
+    // grown-up does most (piano and the clock) are on the first screen, with nothing to scroll.
+    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Cash-in is open 30 minutes in her bank Cash in Gift 30 Gift 60 ' +
+      'Piano today Not checked off yet · 90 of 90 this week +15 min');
+    assert.ok(await p.$eval('.today-piano [data-act="piano-add"]', b => b.getBoundingClientRect().bottom <= window.innerHeight), 'piano without scrolling');
     // What she did: from her things (Hatchet finished with its quiz, four spelling words, Wonder started) and from her
     // iPad's record (COBOL, a book's page, her search, and 10 minutes in Book Dude in all). Hatchet's page isn't said twice.
     assert.equal(await cardOf(p, 'today-did'), 'WHAT SHE DID 10 min in Book Dude Finished Hatchet AR quiz: Hatchet +5 pts Spelling BB: 4 new words Started Wonder ' +
       'COBOL, 1 test 15 min Looked at Charlotte\'s Web Searched for “dragons”');
-    assert.equal(await cardOf(p, 'today-wait'), 'WAITING FOR YOU Piano today Not checked off yet · 90 of 90 this week +15 min ' +
-      '$10 to deposit Book money, for her Greenlight account Deposited AR points this quarter 12 of 62.5 so far Match');
+    assert.equal(await cardOf(p, 'today-wait'), 'WAITING FOR YOU $10 to deposit Book money, for her Greenlight account Deposited AR points this quarter 12 of 62.5 so far Match');
     assert.ok(dad.net.calls.includes('GET /rest/v1/usage_events'), 'Today asks for her usage record');
     await shot(p, 'today-light');
 
     // Piano from Today: no passcode on a grown-up's phone, and Today redraws, not Progress.
-    await p.click('[data-act="piano-add"]');
+    await p.click('.today-piano [data-act="piano-add"]');
     await says(p, 'Piano done for the week!');
     assert.equal(await tabs(p), 'today* explore shelves progress cobol games');
-    assert.match(await cardOf(p, 'today-wait'), /Piano today 15 min · 105 of 90 this week \+15 min/);
+    assert.match(await cardOf(p, 'today-screen'), /Piano today 15 min · 105 of 90 this week \+15 min$/);
 
     // The deposit: the same box as on Progress, and the line goes once it's marked.
     await p.click('[data-act="reward-given"]');
@@ -206,7 +208,8 @@ function handle(method, url, who, net, body) {
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"]');
     await p.click('#confirm [data-act="minutes-give"][data-min="15"]');
     await says(p, '15 minutes of screen time cashed in.');
-    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 15 min left, until 3:15 PM Cash in Gift 30 Gift 60');
+    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 15 min left, until 3:15 PM Cash in Gift 30 Gift 60 ' +
+      'Piano today 15 min · 105 of 90 this week +15 min');
     assert.ok(await p.$('#screen-timer:not([hidden])'), 'the clock line shows at the top too');
 
     // The AR report opens the same box as on Progress.
@@ -280,8 +283,8 @@ function handle(method, url, who, net, body) {
     await p.fill('#gift-note', 'Read to Maple without being asked');
     await p.click('#confirm button[type="submit"]');
     await says(p, '30 minutes from Dad, on the clock now.');
-    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 45 min left, until 3:45 PM Cash in Gift 30 Gift 60',
-      'her bank stays at 15: the gift came on top');
+    assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Clock running 15 minutes in her bank 45 min left, until 3:45 PM Cash in Gift 30 Gift 60 ' +
+      'Piano today 15 min · 105 of 90 this week +15 min', 'her bank stays at 15: the gift came on top');
     assert.match(await text(p, '#timer-sub'), /until 3:45 PM · a gift from Dad/);
     await p.waitForFunction(() => /Read to Maple/.test(document.querySelector('#today-gifts').closest('section').innerText), null, { timeout: 8000 });
     assert.equal(await cardOf(p, 'today-gifts'), 'GIFTS THIS WEEK 30 min 30 min from Dad, today “Read to Maple without being asked” Give a gift Minutes or money, with a note for you two Give…');

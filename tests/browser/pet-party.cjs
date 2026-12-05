@@ -177,7 +177,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.$eval('#confirm [data-act="minutes-give"][data-min="15"]', e => e.click());
     await p.waitForFunction(() => /45/.test(document.querySelector('.screen-card .jar-count').textContent));
     // Cashing in starts the clock: a slim line at the top of every tab, the same on every phone signed in. On her
-    // device (this one isn't a grown-up's) a tap on the line opens a box with the Fig-o-Clock and the grown-ups' buttons.
+    // device (this one isn't a grown-up's) a tap on the line opens a box with the Fig-o-Clock; in parent mode, which is
+    // still on here, the grown-ups' Pause, +15 and Stop sit right in the line instead, as on a grown-up's phone.
     const strip = async () => clean(await p.innerText('#screen-timer'));
     // A grown-up's tap: the passcode is asked again when it has been more than 5 minutes.
     const grown = async sel => {
@@ -188,7 +189,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       }
     };
     await p.waitForSelector('#screen-timer:not([hidden])');
-    assert.match(await strip(), /^15 min left until 12:15 PM$/);
+    assert.match(await strip(), /^15 min left until 12:15 PM \+15$/);
+    assert.deepEqual(await p.$$eval('#screen-timer [data-act]', e => e.map(b => b.dataset.act)), ['timer-pause', 'timer-plus', 'timer-stop']);
     const clockBox = async () => { await p.$eval('#screen-timer [data-act="timer-open"]', e => e.click()); await p.waitForSelector('#confirm[open] .timer-box-left'); };
     assert.match(clean(await p.innerText('#toast')), /15 minutes of screen time cashed in\. The clock is running: it ends at 12:15 PM\./);
     const timerNow = () => p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.timer);
@@ -199,29 +201,29 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.waitForFunction(() => /^10 min left until 12:15 PM$/.test(document.getElementById('screen-timer').textContent));
     assert.equal(await p.$eval('#timer-bar', e => e.style.width), '66.7%', 'the bar drains: 10 of 15 minutes left');
     if (SHOTS) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: path.join(SHOTS, 'timer-line.png') }); }
-    // Five minutes without a tap ended parent mode: her box has the Fig-o-Clock, and the grown-ups' buttons wait for it.
+    // Five minutes without a tap ended parent mode: the line is hers again, and her box has the Fig-o-Clock while the
+    // grown-ups' buttons wait for parent mode.
     await clockBox();
     assert.match(clean(await p.innerText('#confirm')), /10 min left, until 12:15 PM\. Open the Fig-o-Clock Pause, \+15 and Stop are in parent mode, for grown-ups\./);
-    await p.$eval('#confirm [data-act="close-confirm"]', e => e.click());
-    await parent();
-    await clockBox();
-    assert.match(clean(await p.innerText('#confirm')), /10 min left, until 12:15 PM\. Open the Fig-o-Clock For grown-ups: Pause \+15 min Stop/);
     assert.match(await p.getAttribute('#confirm a.btn', 'href'), /timer\/#s=r&m=15&e=\d+&b=45&k=/, 'the Fig-o-Clock, with her clock and her topic');
+    await p.$eval('#confirm [data-act="close-confirm"]', e => e.click());
+    // Parent mode again: the buttons are back in the line.
+    await parent();
+    await p.waitForSelector('#screen-timer [data-act="timer-pause"]');
     if (SHOTS) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: path.join(SHOTS, 'timer-running.png') }); }
-    // A grown-up pauses it (the passcode is still open from cashing in): it holds still.
-    await grown('#confirm [data-act="timer-pause"]');
-    await p.waitForFunction(() => /^Paused 10 min left$/.test(document.getElementById('screen-timer').textContent));
+    // A grown-up pauses it, right from the line: it holds still.
+    await grown('#screen-timer [data-act="timer-pause"]');
+    await p.waitForFunction(() => /^Paused 10 min left\+15$/.test(document.getElementById('screen-timer').textContent));
     await p.clock.setFixedTime(new Date('2026-11-22T12:30:00-07:00'));
     await p.waitForTimeout(1200);
     assert.match(await strip(), /^Paused 10 min left$/);
     await parent();
-    await clockBox();
-    await grown('#confirm [data-act="timer-resume"]');
-    await p.waitForFunction(() => /^10 min left until 12:40 PM$/.test(document.getElementById('screen-timer').textContent));
+    await p.waitForSelector('#screen-timer [data-act="timer-resume"]');
+    await grown('#screen-timer [data-act="timer-resume"]');
+    await p.waitForFunction(() => /^10 min left until 12:40 PM\+15$/.test(document.getElementById('screen-timer').textContent));
     // Stopping early (with a yes) puts the whole minutes not used back in her bank.
     await p.clock.setFixedTime(new Date('2026-11-22T12:31:30-07:00'));
-    await clockBox();
-    await grown('#confirm [data-act="timer-stop"]');
+    await grown('#screen-timer [data-act="timer-stop"]');
     await p.waitForSelector('#confirm[open] [data-act="confirm-ok"]');
     assert.match(clean(await p.innerText('#confirm')), /Stop screen time\? The 8 minutes not used yet go back to her bank for later\./);
     await p.$eval('#confirm [data-act="confirm-ok"]', e => e.click());
@@ -233,8 +235,8 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await grown('.screen-card [data-act="minutes-given"]');
     await p.waitForSelector('#confirm[open] [data-act="minutes-give"][data-min="15"]');
     await p.$eval('#confirm [data-act="minutes-give"][data-min="15"]', e => e.click());
-    await p.waitForFunction(() => /^15 min left until 12:46 PM$/.test(document.getElementById('screen-timer').textContent));
-    // The last 5 minutes, and the last 1: the line turns amber and nudges her.
+    await p.waitForFunction(() => /^15 min left until 12:46 PM\+15$/.test(document.getElementById('screen-timer').textContent));
+    // The last 5 minutes, and the last 1 (parent mode has long ended): the line turns amber and nudges her.
     await p.clock.setFixedTime(new Date('2026-11-22T12:42:00-07:00'));
     await p.waitForFunction(() => /^5 min left find a good stopping place$/.test(document.getElementById('screen-timer').textContent));
     assert.equal(await p.getAttribute('#screen-timer', 'class'), 'banner timer running warn');
@@ -375,16 +377,15 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     // That passcode approved her cash-in right there: parent mode, which ran out at 12:36:30, stays off.
     assert.equal(await p.isVisible('#parent-bar'), false);
     assert.equal(await p.$('.screen-card [data-act="minutes-given"]') !== null, true);
-    // +15 in the clock's box (parent mode): 15 more minutes from her bank, like a cash-in.
+    // +15 in the clock's line (parent mode): 15 more minutes from her bank, like a cash-in.
     await parent();
     await progress();
-    await clockBox();
-    await grown('#confirm [data-act="timer-plus"]');
+    await p.waitForSelector('#screen-timer [data-act="timer-plus"]');
+    await grown('#screen-timer [data-act="timer-plus"]');
     await p.waitForFunction(() => /^30 min left until /.test(document.getElementById('screen-timer').textContent));
     await p.waitForFunction(() => /8/.test(document.querySelector('.screen-card .jar-count').textContent));
     assert.match(clean(await p.innerText('#toast')), /^15 more minutes from her bank\. Added 15 minutes to the clock\. It now ends at .+ On the Switch\? Add them in Nintendo’s Parental Controls app too\.$/);
-    await clockBox();
-    await grown('#confirm [data-act="timer-stop"]');
+    await grown('#screen-timer [data-act="timer-stop"]');
     await p.waitForSelector('#confirm[open] [data-act="confirm-ok"]');
     await p.$eval('#confirm [data-act="confirm-ok"]', e => e.click());
     await p.waitForFunction(() => /38/.test(document.querySelector('.screen-card .jar-count').textContent));

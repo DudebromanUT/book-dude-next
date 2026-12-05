@@ -199,6 +199,7 @@ main {
 /* Parent mode (grownup.js): plain to see, so nobody forgets it's on. */
 .banner.parent-bar { background: var(--accent); color: var(--accent-ink); }
 .banner.parent-bar .btn { background: var(--surface); color: var(--ink); border-color: transparent; }
+.banner.parent-bar .parent-btns { display: inline-flex; gap: 8px; }
 /* The screen-time clock, at the top of every tab while it runs. */
 .banner.timer { display: block; padding: calc(var(--safe-t) + 4px) 0 0; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); font-weight: 400; text-align: left; }
 .banner:not([hidden]) ~ .banner.timer { padding-top: 4px; }
@@ -1245,6 +1246,8 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .today-lines .what small { display: block; font-weight: 500; font-size: .8rem; color: var(--muted); }
 .today-lines .n { font-weight: 700; font-size: .9rem; color: var(--ink-2); white-space: nowrap; }
 .today-lines .btn { white-space: nowrap; }
+/* Piano, under the Screen time card's buttons, set off by a rule. */
+.today-piano { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 2px; }
 .today-buttons .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .today-buttons .btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 

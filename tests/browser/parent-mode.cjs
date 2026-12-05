@@ -54,7 +54,9 @@ const at = min => new Date(NOON + min * 60000);
     await p.click('.welcome .btn[data-act="close-sheet"]');
 
     const has = sel => p.evaluate(s => !!document.querySelector(s), sel);
-    const tap = sel => p.$eval(sel, e => e.click());
+    // Finding the button and tapping it happen in one step, so a screen drawn again in between (a book page closing
+    // redraws the tab, a moment later) can't leave the tap on the old button.
+    const tap = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error('Nothing on screen matches ' + s); e.click(); }, sel);
     const bar = () => has('#parent-bar:not([hidden])');
     const arm = () => p.evaluate(() => { document.querySelector('#toast').textContent = ''; });
     const says = t => p.waitForFunction(x => document.querySelector('#toast').textContent.replace(/\s+/g, ' ').trim().startsWith(x), t, { timeout: 8000 });
@@ -135,7 +137,7 @@ const at = min => new Date(NOON + min * 60000);
     await tap('form[data-form="new-code"] button[type="submit"]');
     await says('Passcode saved. Parent mode is on: tap Done at the top when you’re finished.');
     assert.equal(await bar(), true);
-    assert.equal(clean(await p.innerText('#parent-bar')), 'Parent mode is on Done');
+    assert.equal(clean(await p.innerText('#parent-bar')), 'Parent mode is on Piano +15 Done');
     assert.equal(clean(await p.innerText('#main .view-head')), 'Setup for Maddy Settings');
     assert.deepEqual(await p.$$eval('#main .set-group .set-title', e => e.map(x => x.textContent)), ['Rewards', 'School', 'Alerts', 'Family and this device']);
     await tap('.set-group[data-group="rewards"] > summary');
@@ -175,12 +177,24 @@ const at = min => new Date(NOON + min * 60000);
     await says('Parent mode is on. Tap Done at the top when you’re finished.');
     assert.equal(await bar(), true);
     assert.equal(await p.$eval('#confirm', e => e.open), false);
-    // Piano, in parent mode: 90 minutes this week unlock cashing in.
+    // Piano, in parent mode: Piano +15 on the bar checks off today's 15 minutes from any tab, and Settings stays as it
+    // was. The card on Progress does the same (and any day this week). 90 minutes this week unlock cashing in.
+    const pianoToday = () => p.evaluate(async () => (await import('/book-dude-next/app/state.js')).state.settings.piano['2026-11-22'] || 0);
+    await arm();
+    await tap('#parent-bar [data-act="piano-add"]');
+    await says('+15 minutes of piano. 75 to go this week.');
+    assert.equal(await pianoToday(), 1);
+    assert.ok(await has('#main [data-act="parent-mode"]') || await has('#main .set-group'), 'still on Settings');
+    assert.equal(await has('#piano'), false, 'Progress isn’t drawn over Settings');
+    await arm();
+    await tap('#parent-bar [data-act="piano-add"]');
+    await says('+15 minutes of piano. 60 to go this week.');
     await progress();
-    assert.equal(await controls(), 'minutes-given piano-add reward-given');
-    for (let n = 1; n <= 6; n++) {
+    assert.equal(await controls(), 'minutes-given piano-add piano-undo reward-given');
+    assert.equal(await p.$$eval('#piano .today .piano-check.done', e => e.length), 2);
+    for (let n = 3; n <= 6; n++) {
       if (n === 6) await arm();
-      await tap('#piano .piano-day.today [data-act="piano-add"]');
+      await tap(n === 3 ? '#parent-bar [data-act="piano-add"]' : '#piano .piano-day.today [data-act="piano-add"]');
       await p.waitForFunction(k => document.querySelectorAll('#piano .today .piano-check.done').length === k, n);
     }
     await says('Piano done for the week! Weekend screen time is unlocked.');
@@ -229,8 +243,23 @@ const at = min => new Date(NOON + min * 60000);
     assert.equal(await bar(), false);
     await closeSheet();
 
-    // In parent mode the same page has the fix. The iPad going to sleep ends parent mode, quietly, and the page goes back.
+    // In parent mode the clock's Pause, +15 and Stop sit right in its strip, as on a grown-up's phone: one tap each.
+    assert.ok(await has('#screen-timer [data-act="timer-open"]'), 'before, her strip opens a box');
     await openParent();
+    await p.waitForSelector('#screen-timer [data-act="timer-pause"]');
+    assert.ok(await has('#screen-timer [data-act="timer-stop"]'));
+    assert.equal(await has('#screen-timer [data-act="timer-open"]'), false);
+    await arm();
+    await tap('#screen-timer [data-act="timer-pause"]');
+    await says('Screen time paused.');
+    await p.waitForSelector('#screen-timer [data-act="timer-resume"]');
+    await arm();
+    await tap('#screen-timer [data-act="timer-resume"]');
+    await says('Screen time is going again');
+    await p.waitForSelector('#screen-timer [data-act="timer-pause"]');
+    assert.equal(await bar(), true, 'no passcode asked, and parent mode stays on');
+
+    // In parent mode the same page has the fix. The iPad going to sleep ends parent mode, quietly, and the page goes back.
     await openWonder();
     assert.equal(await controls(), 'clear-quiz');
     await arm();
@@ -239,6 +268,7 @@ const at = min => new Date(NOON + min * 60000);
     assert.ok(await has('#shelf-box form[data-form="quiz"]'), 'nothing is drawn while it sleeps or closes');
     await awake();
     await p.waitForFunction(() => !document.querySelector('#shelf-box form[data-form="quiz"]'));
+    await p.waitForSelector('#screen-timer [data-act="timer-open"]', { state: 'attached' });
     await p.waitForTimeout(300);
     assert.equal(clean(await p.$eval('#toast', e => e.textContent)), '', 'nothing to say to a sleeping iPad');
     await closeSheet();
