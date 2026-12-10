@@ -402,11 +402,11 @@ function handle(method, url, who, net, body) {
     // the button to press; Dad's phone opens it as always, with nothing in the link.
     await pad.p.click('.tab[data-tab="games"]');
     await pad.p.waitForSelector('#game-fig');
-    assert.match(await text(pad.p, '#game-fig .hint'), /Counts on your screen-time clock, which runs until \d+:\d\d [AP]M\.$/);
+    assert.match(await text(pad.p, '#game-fig p.hint:not(.fig-top)'), /Counts on your screen-time clock, which runs until \d+:\d\d [AP]M\.$/);
     assert.ok(await pad.p.$('#game-fig .btn.primary[data-act="play-elsewhere"]'));
     await p.click('.tab[data-tab="games"]');
     await p.waitForSelector('#game-fig');
-    assert.equal(await text(p, '#game-fig .hint'), 'Opens on its own page, with its own family leaderboard.');
+    assert.equal(await text(p, '#game-fig p.hint:not(.fig-top)'), 'Opens on its own page, with its own family leaderboard.');
     await p.route('https://dudebromanut.github.io/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>FIG</title>FIG' }));
     await Promise.all([p.waitForURL('https://dudebromanut.github.io/FIG/'), p.click('#game-fig .btn.primary[data-act="play-elsewhere"]')]);
 

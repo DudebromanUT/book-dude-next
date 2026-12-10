@@ -1045,6 +1045,29 @@
   }
 
   /**
+   * FIG's family board, ranked the way FIG's own Champions tab ranks it: each player's best score on each level, added
+   * up. rows are FIG's saved scores (fig_scores: player, map_id, score), any order. Returns [{ name, total, levels,
+   * best }], highest total first (then the best single level, then the name). Rows that don't make sense are left out.
+   */
+  function figChamps(rows) {
+    const per = new Map();
+    for (const r of Array.isArray(rows) ? rows.slice(0, 5000) : []) {
+      if (!isPlain(r)) continue;
+      const name = typeof r.player === 'string' ? r.player.trim().slice(0, 20) : '';
+      const map = typeof r.map_id === 'string' && /^E[1-4]M[1-9]$/.test(r.map_id) ? r.map_id : '';
+      const score = Number(r.score);
+      if (!name || !map || !Number.isFinite(score) || score < 0) continue;
+      const p = per.get(name) || { maps: {} };
+      p.maps[map] = Math.max(p.maps[map] || 0, Math.round(score));
+      per.set(name, p);
+    }
+    return [...per].map(([name, p]) => {
+      const scores = Object.values(p.maps);
+      return { name, total: scores.reduce((a, b) => a + b, 0), levels: scores.length, best: Math.max(...scores) };
+    }).sort((a, b) => b.total - a.total || b.best - a.best || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+
+  /**
    * Arcade scores from two places, put together: { game: { level: { stars, score } } }, keeping for each level the
    * better result (more stars, then the higher score). Anything that isn't a score is left out, so this is also how
    * scores from outside are checked. A score never goes down by saving.
@@ -1117,7 +1140,7 @@
   }
 
   return {
-    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
+    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, figChamps, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
     schoolQuizzes, schoolHealth, findBook, readNextCandidates

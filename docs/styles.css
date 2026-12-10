@@ -1099,6 +1099,11 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .board-level .b-stars { color: var(--accent-text); letter-spacing: .05em; margin-right: 8px; }
 .board-level .b-stars i { font-style: normal; opacity: .25; }
 .board-level .b-pts { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* FIG's leaderboard: the top 3 on its card, the Champions table in the scoreboard. */
+.fig-top { margin: 8px 0 4px; }
+ol.fig-top { padding-left: 1.4em; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+ol.fig-top li.me { font-weight: 700; }
+.fig-table td:first-child { text-align: left; width: 1%; padding-right: 8px; }
 
 /* ---------- The family account ---------- */
 .reader-list { display: grid; gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; }

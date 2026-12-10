@@ -44,7 +44,9 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith('data:')) outside.push(r.url()); });
+    // Play reads FIG's leaderboard from the family's database (played here, with no scores); nothing else leaves.
+    await p.route('https://coolooehjmqrxnndremb.supabase.co/rest/v1/fig_scores**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith('data:')) { if (!r.url().includes('/rest/v1/fig_scores')) outside.push(r.url()); }; });
     const panel = async () => clean(await p.innerText('#panel'));
     const press = async id => { await p.click('#panel #' + id); };
 

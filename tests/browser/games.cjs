@@ -54,7 +54,12 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith('data:')) outside.push(r.url()); });
+    // FIG's leaderboard is the one thing Play reads from another site (the family's database); played here.
+    const FIG_ROWS = [{ player: 'Dad', map_id: 'E1M2', score: 4230 }, { player: 'Dad', map_id: 'E1M1', score: 2930 }, { player: 'Maddy', map_id: 'E1M3', score: 2325 },
+      { player: 'Maddy', map_id: 'E1M9', score: 1745 }, { player: 'Maddy', map_id: 'E1M2', score: 1648 }, { player: 'Grandpa', map_id: 'E1M1', score: 900 }, { player: 'Kristina', map_id: 'E1M1', score: 700 }];
+    let figAsked = 0;
+    await p.route('https://coolooehjmqrxnndremb.supabase.co/rest/v1/fig_scores**', r => { figAsked++; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FIG_ROWS) }); });
+    p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith('data:') && !r.url().includes('/rest/v1/fig_scores')) outside.push(r.url()); });
 
     const step = s => { if (process.env.STEPS) console.log('step: ' + s); };
     await p.goto(BASE);
@@ -63,11 +68,17 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     await p.waitForSelector('.game-card');
     assert.equal(await p.evaluate(() => location.hash), '#games');
-    assert.match(clean(await p.textContent('#main')), /Play\s*COBOL\s*The Reading Room’s mainframe\..*Open COBOL\s*Maple’s Big Day\s*Poop Patrol, Catch Fig, Garden Duty and Tug of War.*No stars yet\. 4 levels to play\.\s*Play.*Scores are kept on this device\./);
+    // FIG first, with its top 3, then COBOL, then the arcade's games; the scoreboard starts with FIG's Champions table.
+    await p.waitForSelector('#game-fig ol.fig-top');
+    assert.equal(figAsked, 1);
+    assert.deepEqual(await p.$$eval('#game-fig ol.fig-top li', l => l.map(e => e.textContent)), ['Dad: 7,160 (2 levels)', 'Maddy: 5,718 (3 levels)', 'Grandpa: 900 (1 level)']);
+    assert.deepEqual(await p.$$eval('.game-card', l => l.map(e => e.id || e.querySelector('h2').textContent)).then(a => a.slice(0, 3)), ['game-fig', 'game-cobol', 'Maple’s Big Day']);
+    assert.match(clean(await p.innerText('#scoreboard')), /^Family scoreboard FIG # Player Total Levels Best level 1 Dad 7,160 2 4,230 2 Maddy 5,718 3 2,325 3 Grandpa 900 1 900 4 Kristina 700 1 700 Each player’s best/);
+    assert.match(clean(await p.textContent('#main')), /Play\s*FIG.*Open COBOL\s*Maple’s Big Day\s*Poop Patrol, Catch Fig, Garden Duty and Tug of War.*No stars yet\. 4 levels to play\.\s*Play.*Scores are kept on this device\./);
 
     step('tab ok');
     // FIG lives on its own site and counts against her screen-time clock. With no clock running, Play says how it works.
-    assert.equal(clean(await p.textContent('#game-fig .hint')), 'Opens on its own page, with its own family leaderboard. ' +
+    assert.equal(clean(await p.textContent('#game-fig p.hint:not(.fig-top)')), 'Opens on its own page, with its own family leaderboard. ' +
       'It runs on your screen-time clock: when a grown-up starts it, FIG opens here.');
     await p.click('#game-fig [data-act="play-elsewhere"]');
     await p.waitForSelector('#confirm[open]');
@@ -102,11 +113,11 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.evaluate(() => { const a = window.BookDudeArcade.open('maple-madness'); const r = a.get('records'); r.Maddy.chase = { stars: 3, score: 41 }; a.set('records', r); });
     await Promise.all([p.waitForNavigation(), p.click('#menu .bd-bar a.bd-back')]);
     await p.waitForSelector('.game-card');
-    assert.match(clean(await p.textContent('.game-card:not(.game-cobol)')), /7 stars of 12 so far\./, 'the best on each level: 3 + 3 + 1');
+    assert.match(clean(await p.textContent('.game-card:not(.game-cobol):not(.game-elsewhere)')), /7 stars of 12 so far\./, 'the best on each level: 3 + 3 + 1');
     // The old standalone scores are taken once: clearing a score here doesn't bring the old one back.
     await p.evaluate(() => localStorage.setItem('book-dude:arcade:/book-dude-next/device:maple-madness:records', JSON.stringify({ Maddy: {} })));
     await p.reload(); await p.waitForSelector('.game-card');
-    assert.match(clean(await p.textContent('.game-card:not(.game-cobol)')), /No stars yet/);
+    assert.match(clean(await p.textContent('.game-card:not(.game-cobol):not(.game-elsewhere)')), /No stars yet/);
 
     step('scores ok');
     // Offline: the tab and the game both open.

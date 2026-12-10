@@ -20,6 +20,7 @@ import { toast, celebrate, showBox } from './page.js';
 import { rewardPoints, pointsNews } from './money.js';
 import { clockGameLink } from './timer.js';
 import { keepPlace } from './place.js';
+import { CLOUD } from './config.js';
 
 export const GAMES = [
   { id: 'maple-madness', title: 'Maple’s Big Day', blurb: 'Poop Patrol, Catch Fig, Garden Duty and Tug of War, starring Maple and Fig. In English and Spanish.', href: 'games/maple-madness/',
@@ -49,6 +50,43 @@ function cobolCard() {
     '<div class="row-actions"><button type="button" class="btn primary" data-act="tab" data-tab="cobol">Open COBOL</button></div></section>';
 }
 
+// FIG's family board. FIG saves every finished level to the family's database (fig_scores, in the FIG repository's
+// supabase.sql), where anyone with the app's public key can read it, so Play shows it too: the top 3 on FIG's card and
+// the whole Champions table first in the scoreboard. figRows is null until the first answer, false when it couldn't be
+// reached, else FIG's scores. It asks again when Play is drawn a minute or more after the last answer.
+let figRows = null, figAt = 0, figBusy = false;
+function loadFig() {
+  if (figBusy || Date.now() - figAt < 60000) return;
+  figBusy = true;
+  fetch(CLOUD.url + '/rest/v1/fig_scores?select=player,map_id,score&order=score.desc&limit=2000', { headers: { apikey: CLOUD.key } })
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then(rows => { figRows = Array.isArray(rows) ? rows : false; }, () => { if (!figRows) figRows = false; })
+    .finally(() => { figBusy = false; figAt = Date.now(); if (state.tab === 'games') renderGames(); });
+}
+const isMe = (name, who) => !!who.name && name.toLowerCase() === String(who.name).toLowerCase();
+const figLine = (p, who) => esc(p.name) + (isMe(p.name, who) ? ' (you)' : '') + ': ' + fmtNum(p.total) + ' (' + plural(p.levels, 'level') + ')';
+
+// The top 3 on FIG's card.
+function figTopHtml(who) {
+  if (figRows === null) return '<p class="hint fig-top">Getting FIG’s leaderboard…</p>';
+  if (figRows === false) return '<p class="hint fig-top">FIG’s leaderboard can’t be reached right now.</p>';
+  const list = C.figChamps(figRows).slice(0, 3);
+  if (!list.length) return '<p class="hint fig-top">No FIG scores yet. Be the first on the board.</p>';
+  return '<ol class="fig-top" aria-label="FIG leaderboard, top 3">' + list.map(p => '<li' + (isMe(p.name, who) ? ' class="me"' : '') + '>' + figLine(p, who) + '</li>').join('') + '</ol>';
+}
+
+// FIG's whole Champions table, first in the scoreboard.
+function figBoardHtml(who) {
+  const head = '<h3 class="panel-sub">FIG</h3>';
+  if (figRows === null) return head + '<p class="hint">Getting FIG’s scores…</p>';
+  if (figRows === false) return head + '<p class="hint">FIG’s leaderboard can’t be reached right now.</p>';
+  const list = C.figChamps(figRows);
+  if (!list.length) return head + '<p class="hint">No FIG scores yet.</p>';
+  return head + '<div class="check-scroll"><table class="ar-table fig-table"><thead><tr><th>#</th><th>Player</th><th>Total</th><th>Levels</th><th>Best level</th></tr></thead><tbody>' +
+    list.map((p, i) => '<tr' + (isMe(p.name, who) ? ' class="now"' : '') + '><td>' + (i + 1) + '</td><th>' + esc(p.name) + (isMe(p.name, who) ? ' (you)' : '') + '</th><td>' + fmtNum(p.total) + '</td><td>' + p.levels + '</td><td>' + fmtNum(p.best) + '</td></tr>').join('') +
+    '</tbody></table></div><p class="hint">Each player’s best score on each level, added up, the same as FIG’s Champions board. Names are the ones typed in FIG.</p>';
+}
+
 // An outside game's card. On the clock: what the clock says, and Play only while it runs.
 function elsewhereHtml(g) {
   const link = onClock(g) ? clockGameLink(g.href) : g.href;
@@ -56,6 +94,7 @@ function elsewhereHtml(g) {
   const clock = !onClock(g) ? '' : link ? ' Counts on your screen-time clock, which runs until ' + endsFmt.format(C.timerEnds(t)) + '.'
     : ' It runs on your screen-time clock: when a grown-up starts it, ' + g.title + ' opens here.';
   return '<section class="panel game-card game-elsewhere" id="game-' + g.id + '"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
+    (g.id === 'fig' ? figTopHtml(player()) : '') +
     '<p class="hint">' + esc(g.note + clock) + '</p></div>' +
     '<div class="row-actions"><button type="button" class="btn' + (link ? ' primary' : '') + '" data-act="play-elsewhere" data-id="' + g.id + '">Play</button></div></section>';
 }
@@ -203,8 +242,9 @@ function stars(game, who) {
 }
 
 function boardHtml(who) {
-  if (who.kind === 'device') return '';
-  const head = '<section class="panel" id="scoreboard"><h2>Family scoreboard</h2>';
+  // FIG first, on every device (its board doesn't need a sign-in); the arcade's own games only for someone signed in.
+  const head = '<section class="panel" id="scoreboard"><h2>Family scoreboard</h2>' + figBoardHtml(who);
+  if (who.kind === 'device') return head + '</section>';
   if (boardFor !== who.key) return head + '<p class="hint">Getting the family’s scores…</p></section>';
   return head + GAMES.map(g => {
     const rows = board[g.id];
@@ -224,14 +264,16 @@ export function renderGames() {
   const who = player();
   main.innerHTML =
     '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Play</h1></div></header>' +
-    '<div class="game-list">' + cobolCard() + GAMES.map(g => {
+    // FIG first (Adam's pick, Dec 10), then COBOL, then the arcade's own games.
+    '<div class="game-list">' + ELSEWHERE.map(elsewhereHtml).join('') + cobolCard() + GAMES.map(g => {
       const got = stars(g, who), of = g.levels.length * 3;
       return '<section class="panel game-card"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
         '<p class="hint">' + (who.name ? 'Playing as ' + esc(who.name) + '. ' : '') + (got ? plural(got, 'star') + ' of ' + of + ' so far.' : 'No stars yet. ' + plural(g.levels.length, 'level') + ' to play.') + '</p></div>' +
         '<div class="row-actions"><a class="btn primary" href="' + esc(g.href) + '">Play</a></div></section>';
-    }).join('') + ELSEWHERE.map(elsewhereHtml).join('') + '</div>' + boardHtml(who) +
+    }).join('') + '</div>' + boardHtml(who) +
     '<p class="hint game-note">' + (who.kind === 'device' ? 'Scores are kept on this device. Sign in under Settings to keep scores in the family account and play against your family.'
       : esc(who.name) + '’s scores are saved to the family account, so they are on every device ' + esc(who.name) + ' plays on.') + '</p>';
+  loadFig();
   if (who.kind !== 'device' && boardFor !== who.key) loadBoard(who).then(() => { if (state.tab === 'games') renderGames(); });
   watchClock();
 }

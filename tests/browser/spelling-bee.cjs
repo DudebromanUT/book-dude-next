@@ -55,7 +55,9 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.clock.setFixedTime(new Date('2026-11-26T12:00:00-07:00'));
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith(LINK.split('?')[0]) && !r.url().startsWith('data:')) outside.push(r.url()); });
+    // Play reads FIG's leaderboard from the family's database (played here, with no scores); nothing else leaves.
+    await p.route('https://coolooehjmqrxnndremb.supabase.co/rest/v1/fig_scores**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    p.on('request', r => { if (!r.url().startsWith(ORIGIN) && !r.url().startsWith(LINK.split('?')[0]) && !r.url().startsWith('data:')) { if (!r.url().includes('/rest/v1/fig_scores')) outside.push(r.url()); }; });
 
     await p.goto(BASE);
     await p.waitForSelector('#sheet[open] .welcome');

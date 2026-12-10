@@ -369,3 +369,16 @@ test('screen-time alert topics: two long, random-looking names, or nothing', () 
   assert.deepEqual(C.alerts({ grown: 'bookdude-0123abcd456789ef0123', key: 'too-short' }), { grown: 'bookdude-0123abcd456789ef0123', kid: '' });
   assert.ok(C.SYNCED_SETTINGS.includes('alerts'));
 });
+
+test('FIG’s board: each player’s best on each level, added up, like FIG’s Champions tab', () => {
+  const rows = [
+    { player: 'Dad', map_id: 'E1M1', score: 2350 }, { player: 'Dad', map_id: 'E1M1', score: 2930 }, { player: 'Dad', map_id: 'E1M2', score: 4230 },
+    { player: 'Maddy', map_id: 'E1M1', score: 1480 }, { player: 'Maddy', map_id: 'E1M3', score: 2325 }, { player: 'Maddy', map_id: 'E1M9', score: 1745.4 },
+    { player: ' ', map_id: 'E1M1', score: 9 }, { player: 'X', map_id: 'nope', score: 9 }, { player: 'Y', map_id: 'E1M1', score: 'lots' }, null
+  ];
+  assert.deepEqual(C.figChamps(rows), [
+    { name: 'Dad', total: 7160, levels: 2, best: 4230 },
+    { name: 'Maddy', total: 5550, levels: 3, best: 2325 }
+  ]);
+  assert.deepEqual(C.figChamps(null), []);
+});
