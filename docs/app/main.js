@@ -20,7 +20,7 @@ import { rewardPoints, tellPayouts } from './money.js';
 import { tabFor, render } from './tabs.js';
 import { listen } from './events.js';
 import { HISTORY, addHistory, offerCarry } from './backup.js';
-import { syncSchool } from './school.js';
+import { syncSchool, warnSchool } from './school.js';
 import { account, activeKid, activeKidName, takeNotice } from './cloud.js';
 import { firstPull, startSync, checkAccount } from './sync.js';
 import { mirrorArcade, mirrorSpelling, mirrorTrail } from './games.js';
@@ -119,7 +119,7 @@ async function start() {
   if (kid) offerCarry(s);
   // Her reading history lands first, so a new school quiz for one of those books finds it. It is Maddy's own history,
   // built into the site, so it only lands on a device's own books: a reader from a family account has her books there.
-  (s.history !== HISTORY && state.storage === 'ok' && !kid ? addHistory() : Promise.resolve()).then(() => syncSchool(true)).then(() => tellPayouts());
+  (s.history !== HISTORY && state.storage === 'ok' && !kid ? addHistory() : Promise.resolve()).then(() => syncSchool(true)).then(() => { warnSchool(); return tellPayouts(); });
 }
 
 listen();

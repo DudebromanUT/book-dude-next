@@ -9,7 +9,7 @@ import { confirmBox, toast, celebrate, showBox, showConfirm } from './page.js';
 import { renderProgress } from './progress.js';
 import { renderMore } from './more.js';
 import { asGrownup, isOpen, keepOpen, codePanelHtml, grownupHere, parentLapsed } from './grownup.js';
-import { findLink, syncSchool } from './school.js';
+import { findLink, syncSchool, schoolTrouble } from './school.js';
 import { refreshBubble, nextReadHtml } from './dude-talk.js';
 import { hoursText } from './cobol.js';
 import { post } from './dude-ai.js';
@@ -265,6 +265,7 @@ function schoolFieldsHtml(cfg, total) {
     '<p class="hint">' + (link
       ? 'Each time Book Dude opens online, new quiz results from her Renaissance emails land on her shelf with their points and % score. ' + plural((state.settings.schoolSeen || []).length, 'quiz', 'quizzes') + ' added so far.'
       : 'Paste the link from the Google script that reads her Renaissance quiz emails, and new quizzes add themselves. Setup steps are in the Book Dude repository, scripts/school-email.') + '</p>' +
+    (link && schoolTrouble() ? '<p class="error">' + esc(schoolTrouble()) + ' Open script.google.com, open the Book Dude project, choose setup at the top, and tap Run.</p>' : '') +
     (link ? '<div class="row-actions"><button type="button" class="btn small" data-act="school-sync">Check for new quizzes now</button></div>' : '') +
     (link && state.ai && state.ai.on
       ? '<label class="switch"><input type="checkbox" id="dude-chat-on"' + (state.settings.dudeChat !== false ? ' checked' : '') + '> Let her chat with COBOL</label>' +

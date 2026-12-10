@@ -95,7 +95,18 @@ function collect() {
     var day = /^(count_\w+|tokens)_(\d{4}-\d\d-\d\d)$/.exec(name);
     if (day && day[2] < old) props.deleteProperty(name);
   });
+  // When it last ran, so Book Dude can tell a grown-up when the daily run has stopped (Google sometimes drops it).
+  props.setProperty('collectedAt', new Date().toISOString());
   Logger.log(saved + ' new quiz result(s) saved.');
+}
+
+// Whether the daily quiz run is still set up: true or false, or null when Google won't say.
+function dailyOn() {
+  try {
+    return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'collect'; });
+  } catch (err) {
+    return null;
+  }
 }
 
 // One email's quiz result, or null when it isn't a Reading Practice Quiz result of hers. Book Dude checks every value again.
@@ -872,7 +883,7 @@ function doGet(e) {
   if (!keyOk(e && e.parameter && e.parameter.key)) return json({ error: 'That link is not right.' });
   var all = PropertiesService.getScriptProperties().getProperties();
   var quizzes = Object.keys(all).filter(function (n) { return n.indexOf('q_') === 0; }).map(function (n) { return JSON.parse(all[n]); });
-  return json({ app: 'book-dude-school', quizzes: quizzes, ai: aiOn(), chat: chatState() });
+  return json({ app: 'book-dude-school', quizzes: quizzes, ai: aiOn(), chat: chatState(), collected: all.collectedAt || null, daily: dailyOn() });
 }
 
 // Book Dude sending something: { action: 'chat' | 'picks' | 'report' | 'grownup' | 'think', ... }, with the key in the link.

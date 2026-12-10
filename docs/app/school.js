@@ -3,15 +3,18 @@
  * device. Each time the app opens online (or comes back after a few minutes away), new results land: the book is marked Finished with her points and % score,
  * or added to her books first when it isn't here. A result already typed in by hand is never changed. */
 
-import { C, plural } from './util.js';
+import { C, plural, fmtDay, localDay, today, UI_KEY } from './util.js';
 import { BOOKS, rebuildBooks } from './books.js';
 import { state, db, rec, save, saveSetting } from './state.js';
-import { toast, celebrate } from './page.js';
+import { toast, celebrate, confirmBox, showConfirm } from './page.js';
 import { rewardPoints, pointsNews, saveReward } from './money.js';
 import { render } from './tabs.js';
 import { refreshBubble } from './dude-talk.js';
 import { refreshCobol } from './cobol.js';
+import { renderMore } from './more.js';
 import { sendReport } from './dude-ai.js';
+import { isGrownup, activeKid } from './cloud.js';
+import { hasCode } from './grownup.js';
 
 const LINK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?key=[\w-]+$/;
 export const linkOk = url => LINK.test(String(url || '').trim());
@@ -45,13 +48,41 @@ export function syncSchool(quiet) {
   // After the check (and any new quizzes), the weekly email's numbers go to the script.
   if (!busy) {
     state.schoolChecking = true;
+    const trouble = schoolTrouble();
     busy = check(quiet).then(sendReport).finally(() => {
       busy = null;
       state.schoolChecking = false;
       if (state.tab === 'cobol') refreshCobol();
+      // The settings show when the daily quiz run has stopped: drawn again when that changes, unless she's typing there.
+      if (state.tab === 'more' && schoolTrouble() !== trouble && !(document.activeElement && document.activeElement.matches('input, textarea, select'))) renderMore();
     });
   }
   return busy;
+}
+
+// When the Google script's daily quiz run has stopped (Google sometimes drops it): one sentence for a grown-up, or ''.
+// The script says so in its feed; one from before Dec 2026 doesn't, and then this stays ''.
+export function schoolTrouble() {
+  const h = state.schoolHealth;
+  if (!h || !h.state) return '';
+  const day = h.since ? fmtDay(localDay(h.since)) : '';
+  return h.state === 'off'
+    ? 'The Google script’s daily check for quiz emails isn’t set up any more' + (day ? ' (it last ran ' + day + ')' : '') + ', so new quizzes won’t come in.'
+    : 'The Google script hasn’t checked for quiz emails since ' + day + ', so new quizzes aren’t coming in.';
+}
+const FIX = 'To fix it: open script.google.com, open the Book Dude project, choose setup in the menu at the top, and tap Run.';
+
+// Once a day on a grown-up's device (a grown-up's phone, or one with no passcode and no reader signed in), after the
+// check when the app opens: a box saying the quiz run has stopped, and how to start it again.
+const WARNED_KEY = UI_KEY + ':school-warned';
+export function warnSchool() {
+  const text = schoolTrouble();
+  if (!text || confirmBox.open || !(isGrownup() || (!hasCode() && !activeKid()))) return;
+  try {
+    if (localStorage.getItem(WARNED_KEY) === today()) return;
+    localStorage.setItem(WARNED_KEY, today());
+  } catch (e) { /* No storage: it shows each time the app opens, which is fine for something this rare. */ }
+  showConfirm('Quiz pickup has stopped', '<p>' + text + '</p><p>' + FIX + '</p>');
 }
 
 async function check(quiet) {
@@ -76,13 +107,14 @@ async function check(quiet) {
   if (feed && feed.error) { if (!quiet) toast('The school quiz link says: ' + String(feed.error).slice(0, 80)); return; }
   state.schoolError = '';
   state.schoolCheckedAt = Date.now();
+  state.schoolHealth = C.schoolHealth(feed, Date.now());
   // Whether the script has Claude on (the Dude's chat and picks), and the chat's hours and messages left today.
   const was = JSON.stringify(state.ai || null);
   state.ai = { on: !!(feed && feed.ai), chat: feed && feed.chat && typeof feed.chat === 'object' ? feed.chat : null };
   if (JSON.stringify(state.ai) !== was) refreshBubble();
   const seen = new Set(state.settings.schoolSeen || []);
   const fresh = C.schoolQuizzes(feed).filter(q => !seen.has(q.id));
-  if (!fresh.length) { if (!quiet) toast('No new quizzes from school yet.'); return; }
+  if (!fresh.length) { if (!quiet) toast(schoolTrouble() || 'No new quizzes from school yet.'); return; }
   const before = rewardPoints();
   // Counting her school total: a quiz from an email counts on top of it until a grown-up types a new total. One from
   // before the day of that total is already in it.

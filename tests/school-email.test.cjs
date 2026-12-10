@@ -123,3 +123,15 @@ test('the books the Dude may suggest: right for her age, not read yet, near her 
   for (const id of ['teen', 'older', 'fourteen', 'heads', 'printz', 'mine:x', 'done', 'reading', 'paused', 'easy', 'hard']) assert.ok(!ids.includes(id), id);
   assert.equal(C.readNextCandidates(books, records, 5).length, 5);
 });
+
+test('the app can tell when the daily quiz run has stopped', () => {
+  const now = Date.parse('2026-12-09T22:00:00Z');
+  assert.deepEqual(C.schoolHealth({ quizzes: [] }, now), { state: '', since: '' }, 'an older script says nothing');
+  assert.deepEqual(C.schoolHealth(null, now), { state: '', since: '' });
+  assert.equal(C.schoolHealth({ collected: '2026-12-08T22:30:00.000Z', daily: true }, now).state, '');
+  assert.equal(C.schoolHealth({ collected: '2026-12-07T21:00:00.000Z', daily: true }, now).state, '', 'two days, with a little room');
+  assert.deepEqual(C.schoolHealth({ collected: '2026-12-04T23:54:00.000Z', daily: null }, now), { state: 'late', since: '2026-12-04T23:54:00.000Z' });
+  assert.deepEqual(C.schoolHealth({ collected: '2026-12-09T05:00:00.000Z', daily: false }, now), { state: 'off', since: '2026-12-09T05:00:00.000Z' });
+  assert.deepEqual(C.schoolHealth({ collected: null, daily: false }, now), { state: 'off', since: '' });
+  assert.equal(C.schoolHealth({ collected: 'nonsense', daily: true }, now).state, '');
+});

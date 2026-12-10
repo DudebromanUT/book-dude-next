@@ -483,3 +483,17 @@ test('book money: the alerts list gets one email per payout to add the money, wi
   assert.equal(s.sent.mail.length, 5);
   assert.equal(s.sent.requests.length, 0, 'Claude is never asked');
 });
+
+test('the feed says when the daily quiz run last ran, and whether it is still set up', () => {
+  const s = load({ emails: [EMAIL] });
+  let feed = s.get();
+  assert.equal(feed.collected, null, 'not run yet');
+  assert.equal(feed.daily, false, 'no daily run set up');
+  s.ctx.collect();
+  feed = s.get();
+  assert.ok(Math.abs(Date.parse(feed.collected) - Date.now()) < 5000);
+  s.ctx.ScriptApp.getProjectTriggers = () => [{ getHandlerFunction: () => 'weeklyEmail' }, { getHandlerFunction: () => 'collect' }];
+  assert.equal(s.get().daily, true);
+  s.ctx.ScriptApp.getProjectTriggers = () => { throw new Error('no permission'); };
+  assert.equal(s.get().daily, null, 'unknown when Google won’t say');
+});

@@ -948,6 +948,20 @@
     return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   }
 
+  /**
+   * Whether the Google script's daily quiz run is still going, from its feed: 'off' (the daily run isn't set up any
+   * more), 'late' (it hasn't run in over two days), or '' (fine, or a script too old to say). now is in milliseconds.
+   * The day the run stopped is `since` ('' when not known).
+   */
+  function schoolHealth(feed, now) {
+    if (!isPlain(feed)) return { state: '', since: '' };
+    const at = typeof feed.collected === 'string' ? Date.parse(feed.collected) : NaN;
+    const since = Number.isFinite(at) ? new Date(at).toISOString() : '';
+    if (feed.daily === false) return { state: 'off', since };
+    if (Number.isFinite(at) && now - at > 2 * 864e5 + 3 * 36e5) return { state: 'late', since };
+    return { state: '', since };
+  }
+
   // The book a school quiz is for: same title (or same title before a subtitle) and author, else the first with that
   // title. books are the app's prepared books (book_id, title, author). Returns its id, or '' for a book not here yet.
   function findBook(books, title, author) {
@@ -1106,6 +1120,6 @@
     SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
-    schoolQuizzes, findBook, readNextCandidates
+    schoolQuizzes, schoolHealth, findBook, readNextCandidates
   };
 });
