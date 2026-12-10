@@ -12,6 +12,12 @@ const PICTURE = { start: 'awake', add: 'awake', resume: 'awake', pause: 'paused'
 const PRIORITY = { warn: 4, up: 5 };   // the rest are normal (3); 5 comes through even on a quiet phone
 const mins = n => n + ' min';
 const pick = list => list[Math.floor(Math.random() * list.length)];
+// Her devices' own lock apps, for the grown-ups' time's-up alert. Neither app has a link of its own, so these are their
+// App Store pages: on a phone with the app, the page's Open button opens it, and Lock is right there.
+const LOCKS = [
+  { label: 'Lock Chromebook', url: 'https://apps.apple.com/us/app/id1150085200' },   // Google Family Link
+  { label: 'Lock Switch', url: 'https://apps.apple.com/us/app/id1190074407' }        // Nintendo Switch Parental Controls
+];
 export const timeText = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -26,7 +32,7 @@ function grownupAlert(event, c) {
   if (event === 'pause') return [ 'Screen time paused', c.name + ' has ' + mins(c.left) + ' left.' + bank ];
   if (event === 'resume') return [ 'Screen time is back on', c.name + ': ' + mins(c.left) + ' left' + ends + '.' + bank ];
   if (event === 'warn') return [ WARN + ' minutes left', c.name + '’s screen time ends at ' + c.endsText + '.' + bank ];
-  if (event === 'up') return [ 'Screen time is up!', c.name + '’s screen time is over (' + c.endsText + '). Time to hand over the remote.' + bank ];
+  if (event === 'up') return [ 'Screen time is up!', c.name + '’s screen time is over (' + c.endsText + '). Lock the Chromebook and the Switch with the buttons, and put the Apple TV to sleep.' + bank ];
   if (event === 'test') return [ 'Book Dude alerts are on', 'Grown-ups: you’ll get the facts here when screen time starts, changes and ends.' ];
   return [ 'Screen time stopped early', c.name + '’s clock was stopped.' + (c.back ? ' ' + mins(c.back) + ' went back to her bank.' : '') + bank ];
 }
@@ -96,6 +102,8 @@ async function publish(to, kid, event, c, page, extra) {
     if (c.s === 'r') actions.push({ action: 'view', label: 'Pause', url: figLink(c, topic, page, key, 'pause'), clear: true });
     if (c.s === 'p') actions.push({ action: 'view', label: 'Resume', url: figLink(c, topic, page, key, 'resume'), clear: true });
   }
+  // Time's up: the grown-ups get a button for each of her devices' lock apps (ntfy shows three buttons at most).
+  if (!kid && event === 'up') LOCKS.forEach(l => actions.push({ action: 'view', label: l.label, url: l.url }));
   actions.push({ action: 'view', label: 'Fig-o-Clock', url: click });
   try {
     const res = await fetch(NTFY + '/', { method: 'POST', body: JSON.stringify(Object.assign({
