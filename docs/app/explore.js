@@ -121,7 +121,8 @@ function installTip() {
 export function renderExplore() {
   const f = state.filters;
   main.innerHTML =
-    '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Find your next book</h1></div><span id="offline-pill">' + offlinePill() + '</span></header>' +
+    '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Find your next book</h1></div><span id="offline-pill">' + offlinePill() + '</span>' +
+      '<button type="button" class="icon-btn" data-act="tab" data-tab="more" aria-label="Settings">' + icon('gear') + '</button></header>' +
     dudeHtml() +
     installTip() +
     '<div class="search" role="search">' +

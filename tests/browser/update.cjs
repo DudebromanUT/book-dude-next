@@ -51,7 +51,8 @@ const offlineVersion = p => p.evaluate(async () => (await caches.keys()).filter(
 
     // The version, under Settings → This device (no longer in small print on every screen).
     assert.equal(await p.$('#app-version'), null);
-    await p.click('.tab[data-tab="more"]');
+    await p.click('.tab[data-tab="explore"]');
+    await p.click('.view-head [data-act="tab"][data-tab="more"]');   // Settings: the gear at the top of Explore
     await p.waitForFunction(v => [...document.querySelectorAll('.status-list b')].some(b => b.textContent === 'App version ' + v), VERSION);
     await p.click('.tab[data-tab="explore"]');
     assert.match(VERSION, /^(0[1-9]|1[0-2])\.\d{2}(\.\d{2})?$/);

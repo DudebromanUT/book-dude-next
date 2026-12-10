@@ -63,7 +63,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.$eval('.tab[data-tab="games"]', e => e.click());
     await p.waitForSelector('.game-card');
     assert.equal(await p.evaluate(() => location.hash), '#games');
-    assert.match(clean(await p.textContent('#main')), /Games\s*Maple’s Big Day\s*Poop Patrol, Catch Fig, Garden Duty and Tug of War.*No stars yet\. 4 levels to play\.\s*Play.*Scores are kept on this device\./);
+    assert.match(clean(await p.textContent('#main')), /Play\s*COBOL\s*The Reading Room’s mainframe\..*Open COBOL\s*Maple’s Big Day\s*Poop Patrol, Catch Fig, Garden Duty and Tug of War.*No stars yet\. 4 levels to play\.\s*Play.*Scores are kept on this device\./);
 
     step('tab ok');
     // FIG lives on its own site and counts against her screen-time clock. With no clock running, Play says how it works.
@@ -102,11 +102,11 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await p.evaluate(() => { const a = window.BookDudeArcade.open('maple-madness'); const r = a.get('records'); r.Maddy.chase = { stars: 3, score: 41 }; a.set('records', r); });
     await Promise.all([p.waitForNavigation(), p.click('#menu .bd-bar a.bd-back')]);
     await p.waitForSelector('.game-card');
-    assert.match(clean(await p.textContent('.game-card')), /7 stars of 12 so far\./, 'the best on each level: 3 + 3 + 1');
+    assert.match(clean(await p.textContent('.game-card:not(.game-cobol)')), /7 stars of 12 so far\./, 'the best on each level: 3 + 3 + 1');
     // The old standalone scores are taken once: clearing a score here doesn't bring the old one back.
     await p.evaluate(() => localStorage.setItem('book-dude:arcade:/book-dude-next/device:maple-madness:records', JSON.stringify({ Maddy: {} })));
     await p.reload(); await p.waitForSelector('.game-card');
-    assert.match(clean(await p.textContent('.game-card')), /No stars yet/);
+    assert.match(clean(await p.textContent('.game-card:not(.game-cobol)')), /No stars yet/);
 
     step('scores ok');
     // Offline: the tab and the game both open.

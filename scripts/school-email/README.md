@@ -139,7 +139,7 @@ fallback); if it is still declined, COBOL gives a gentle answer that points her 
 
 ## Spelling BB (optional)
 
-Spelling BB is a game in Book Dude (Games tab). It works without this script; with it, BB uses Claude to
+Spelling BB is a game in Book Dude (Play tab). It works without this script; with it, BB uses Claude to
 answer her questions about a word, give memory tricks, and understand messy spelling out loud, and every answer goes
 into a "Spelling log" spreadsheet you can read.
 

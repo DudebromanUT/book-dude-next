@@ -1,4 +1,4 @@
-/* The Games tab: the arcade's list of games, the family scoreboard, and keeping a signed-in player's scores in the
+/* The Play tab (its id is still games): the arcade's list of games, the family scoreboard, and keeping a signed-in player's scores in the
  * family's account.
  *
  * Each game is a page of its own in docs/games/<its name>/, with one line in GAMES below. A game keeps its scores on
@@ -42,6 +42,13 @@ export const ELSEWHERE = [
 const onClock = g => !!g.clock && C.reward(state.settings.reward).screen && !isGrownup();
 const endsFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
+// COBOL, first on Play: the Reading Room's mainframe has its own screen, opened from here (audit issue 15).
+function cobolCard() {
+  return '<section class="panel game-card game-cobol" id="game-cobol"><div><h2>COBOL</h2><p class="lead">The Reading Room’s mainframe. ' +
+    'Ask it anything, read the Library’s articles, and take their tests for points.</p></div>' +
+    '<div class="row-actions"><button type="button" class="btn primary" data-act="tab" data-tab="cobol">Open COBOL</button></div></section>';
+}
+
 // An outside game's card. On the clock: what the clock says, and Play only while it runs.
 function elsewhereHtml(g) {
   const link = onClock(g) ? clockGameLink(g.href) : g.href;
@@ -54,7 +61,7 @@ function elsewhereHtml(g) {
 }
 
 let watching = false;
-// The Games tab is drawn again when her clock starts, pauses or ends (timer.js says so), so FIG's card keeps up.
+// The Play tab is drawn again when her clock starts, pauses or ends (timer.js says so), so FIG's card keeps up.
 function watchClock() {
   if (watching) return;
   watching = true;
@@ -152,7 +159,7 @@ let boardFor = '';     // which player the board was fetched for
 /**
  * Puts the signed-in player's scores together, the best of each level, and writes the result everywhere it lives.
  * The part on this device happens first and needs no internet (called before the first screen is drawn); the
- * scoreboard is told afterwards, and the Games tab is redrawn if it is showing.
+ * scoreboard is told afterwards, and the Play tab is redrawn if it is showing.
  */
 export async function mirrorArcade() {
   const who = player();
@@ -216,8 +223,8 @@ function boardHtml(who) {
 export function renderGames() {
   const who = player();
   main.innerHTML =
-    '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Games</h1></div></header>' +
-    '<div class="game-list">' + GAMES.map(g => {
+    '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Play</h1></div></header>' +
+    '<div class="game-list">' + cobolCard() + GAMES.map(g => {
       const got = stars(g, who), of = g.levels.length * 3;
       return '<section class="panel game-card"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
         '<p class="hint">' + (who.name ? 'Playing as ' + esc(who.name) + '. ' : '') + (got ? plural(got, 'star') + ' of ' + of + ' so far.' : 'No stars yet. ' + plural(g.levels.length, 'level') + ' to play.') + '</p></div>' +

@@ -79,7 +79,7 @@ window.BOOK_CREW = [
   },
   {
     id: 'maple', name: '{dog}', kind: 'Welsh terrier', title: 'Gamemaster', face: 'img/dog.jpg', art: 'maple',
-    about: 'Welsh terrier, Reading Room edition. {dog} runs the Games tab and has played every game in it more times than anybody. Sometimes {dog} brings back a random animal bone. Nobody wants to know which animal.',
+    about: 'Welsh terrier, Reading Room edition. {dog} runs the Play tab and has played every game in it more times than anybody. Sometimes {dog} brings back a random animal bone. Nobody wants to know which animal.',
     visits: { size: 54, speed: 64 },
     lines: [
       'Woof. (That means: read the part with the dog again.)',
@@ -92,7 +92,7 @@ window.BOOK_CREW = [
       'I buried a bookmark in the yard. Now the yard knows where it left off.',
       'Gamemaster’s orders: one chapter, then one game. Or two games. I’m flexible.',
       'My game is called {dog}’s Big Day. It’s about me. Obviously.',
-      'Every game on the Games tab is better after you’ve read something. I checked.'
+      'Every game on the Play tab is better after you’ve read something. I checked.'
     ]
   },
   {

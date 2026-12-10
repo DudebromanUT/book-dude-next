@@ -47,3 +47,6 @@ body.night .ctl.resume { background: #6FCB8B; color: #12261A; }
 #fig .breath { transform-origin: 100px 190px; animation: breathe 4s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.03); } }
 @media (prefers-reduced-motion: reduce) { #fig .tail, #fig .breath, #fig.asleep .zzz text { animation: none; } #fig.asleep .zzz text { opacity: 1; } }
+
+/* In Safari (opened from an alert), the back link is a note: Book Dude opens from the Home Screen (fig.js). */
+.bd-note { margin: 0; padding: 10px 4px; font: 600 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: inherit; opacity: .8; }

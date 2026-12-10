@@ -25,6 +25,17 @@
       minutes: Math.min(1440, n('m')), ends: n('e') * 1000, left: n('l') * 1000, bank: p.has('b') ? n('b') : null
     };
   }
+  // Opened from an alert, the page is in Safari, and its Book Dude link would open Safari's own copy of Book Dude, which
+  // is signed out and keeps nothing from the Home Screen app (audit issue 7). There the link becomes a note instead.
+  // Inside the Home Screen app (standalone), the link stays.
+  var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var back = document.querySelector('.bd-back');
+  if (back && !standalone) {
+    var note = document.createElement('p');
+    note.className = 'bd-note';
+    note.textContent = 'To open Book Dude, tap its icon on your Home Screen.';
+    back.parentNode.replaceChild(note, back);
+  }
   var clock = fromLink(q);
   var topic = /^[A-Za-z0-9_-]{8,64}$/.test(q.get('k') || '') ? q.get('k') : '';
   var pressedAt = 0;   // when Pause or Resume was last tapped here

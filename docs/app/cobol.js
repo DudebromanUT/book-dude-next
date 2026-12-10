@@ -1,4 +1,4 @@
-/* COBOL: its own tab, an IBM 3270 mainframe terminal with a main menu: 1 the chat with Claude (through the Google
+/* COBOL: its own screen, opened from the Play tab, an IBM 3270 mainframe terminal with a main menu: 1 the chat with Claude (through the Google
  * script, scripts/school-email), 2 the Library of knowledge articles (library.js), and 3 the tests on them.
  *
  * The chat is built to feel like a machine, not a person: answers appear whole (no "typing" bubble, no pauses), there
@@ -395,7 +395,7 @@ function go(next) {
   if (next !== 'chat') window.scrollTo(0, 0);
 }
 
-// The COBOL tab. `refresh` is a redraw after something changed elsewhere (new quizzes, the script's answer): the
+// The COBOL screen (opened from Play). `refresh` is a redraw after something changed elsewhere (new quizzes, the script's answer): the
 // screen stays as it is, and only redraws where nothing she's typed or picked would be lost.
 export function renderCobol(refresh) {
   if (refresh && $('.cobol-view', main)) { refreshCobol(); return; }
@@ -581,17 +581,17 @@ export function storySectionHtml() {
   const h = BY_ARTICLE.get('cobol-history');
   return '<section class="cobol-intro"><h2>COBOL’s history file</h2><div class="crt"><div class="crt-screen">' +
     '<p>' + esc(h.intro[0]) + '</p><p>' + esc(h.intro[1]) + ' GRACE HOPPER’S IDEAS HELPED BUILD ME.</p>' +
-    '<p>MY FILE IS IN THE LIBRARY ON THE COBOL TAB, WITH MORE ARTICLES AND TESTS FOR POINTS.</p>' +
+    '<p>MY FILE IS IN COBOL’S LIBRARY, ON THE PLAY TAB, WITH MORE ARTICLES AND TESTS FOR POINTS.</p>' +
     '<button type="button" class="t-key" data-act="cobol-history">READ THE HISTORY FILE</button></div></div></section>';
 }
 
 // PF3 EXIT: back one step. A test and its result go back to wherever she started the test, an article to the
-// Library, the chat, Library and Tests to the main menu, and the main menu to Explore.
+// Library, the chat, Library and Tests to the main menu, and the main menu back to Play, where COBOL opens from.
 function exit() {
   if (screen === 'test' || screen === 'result') return go(testFrom);
   if (screen === 'article') return go('library');
   if (screen !== 'menu') return go('menu');
-  goTab('explore');
+  goTab('games');
 }
 
 function pick(option) {
@@ -698,7 +698,7 @@ export function restoreCobol(p) {
 export const actions = {
   'cobol-option': el => pick(el.dataset.option),
   'cobol-read': el => open(el.dataset.id, 'article'),
-  // From Meet the crew: COBOL's history file, in the Library on the COBOL tab.
+  // From Meet the crew: COBOL's history file, in COBOL's Library (Play tab).
   'cobol-history': () => openArticle('cobol-history'),
   // From the P.S.: an article she hasn't read.
   'cobol-open': el => openArticle(el.dataset.id),

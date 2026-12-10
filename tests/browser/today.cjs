@@ -172,7 +172,7 @@ function handle(method, url, who, net, body) {
     await p.goto(BASE);
     await p.waitForSelector('.today-head', { timeout: 15000 });
     await p.waitForFunction(() => /last used/.test(document.querySelector('#today-seen').textContent), null, { timeout: 8000 });
-    assert.equal(await tabs(p), 'today* explore shelves progress cobol games', 'Today first, and Settings is off the bar');
+    assert.equal(await tabs(p), 'today* explore shelves progress games', 'Today first, and Settings is off the bar');
     assert.equal(await text(p, '#today-seen'), 'Sat, Nov 28 · Maddy’s iPad, last used 8 min ago');
 
     // Screen time: the same 30 minutes Progress shows, and cash-in is open. Piano is in the same card, so the two jobs a
@@ -191,7 +191,7 @@ function handle(method, url, who, net, body) {
     // Piano from Today: no passcode on a grown-up's phone, and Today redraws, not Progress.
     await p.click('.today-piano [data-act="piano-add"]');
     await says(p, 'Piano done for the week!');
-    assert.equal(await tabs(p), 'today* explore shelves progress cobol games');
+    assert.equal(await tabs(p), 'today* explore shelves progress games');
     assert.match(await cardOf(p, 'today-screen'), /Piano today 15 min · 105 of 90 this week \+15 min$/);
 
     // The deposit: the same box as on Progress, and the line goes once it's marked.
@@ -222,7 +222,7 @@ function handle(method, url, who, net, body) {
     // crew, and the old minutes stepper aren't here.
     await p.click('.today-head [data-act="tab"][data-tab="more"]');
     await p.waitForSelector('.set-group');
-    assert.equal(await tabs(p), 'today explore shelves progress cobol games', 'Settings shows with no tab lit');
+    assert.equal(await tabs(p), 'today explore shelves progress games', 'Settings shows with no tab lit');
     const groups = () => p.$$eval('.set-group', ds => ds.map(d => (d.open ? 'open ' : 'shut ') + d.querySelector('summary').innerText.replace(/\s+/g, ' ').trim()));
     assert.deepEqual(await groups(), [
       'shut Rewards How her points turn into book money and screen time, and the grown-up passcode.',
@@ -265,7 +265,7 @@ function handle(method, url, who, net, body) {
     await p.goto(BASE + '#progress');
     await p.waitForSelector('.screen-card');
     assert.match(clean(await p.$eval('.screen-card', e => e.innerText)), /^screen time 15 minutes waiting/i);
-    assert.equal(await tabs(p), 'today explore shelves progress* cobol games');
+    assert.equal(await tabs(p), 'today explore shelves progress* games');
     await p.goto(BASE + '#today');
     await p.waitForSelector('.today-head');
     assert.equal(await cardOf(p, 'today-gifts'), 'GIFTS THIS WEEK Give a gift Minutes or money, with a note for you two Give…');
@@ -364,7 +364,7 @@ function handle(method, url, who, net, body) {
     await pad.p.waitForSelector('.view-head', { timeout: 15000 });
     await sleep(300);
     assert.equal(await pad.p.$('.today-head'), null);
-    assert.equal(await tabs(pad.p), 'explore* shelves progress cobol games more', 'her tabs, as before');
+    assert.equal(await tabs(pad.p), 'explore* shelves progress games', 'her four tabs');
     assert.ok(!pad.net.calls.includes('GET /rest/v1/usage_events'), 'her iPad never asks for the usage record');
     // Her gifts: the clock's gift minutes say who they're from, and Bobby Joe tells her about each gift once, newest first.
     await pad.p.waitForSelector('#timer-sub');
@@ -393,7 +393,8 @@ function handle(method, url, who, net, body) {
       'Settings, then Rewards, then Change passcode. The new one reaches this device by itself. OK');
     assert.equal(await pad.p.$('#confirm [data-act="confirm-ok"]'), null, 'no reset here');
     await pad.p.$eval('#confirm [data-act="close-confirm"]', e => e.click());
-    await pad.p.click('.tab[data-tab="more"]');
+    await pad.p.click('.tab[data-tab="explore"]');
+    await pad.p.click('.view-head [data-act="tab"][data-tab="more"]');   // Settings: the gear at the top of Explore
     await pad.p.waitForSelector('[data-act="parent-mode"]');
     assert.equal(await pad.p.$('#reward-on'), null);
 

@@ -1,4 +1,4 @@
-/* The Library on the COBOL tab: knowledge articles she can read any time, and the tests that go with some of them.
+/* The Library in COBOL (opened from the Play tab): knowledge articles she can read any time, and the tests that go with some of them.
  * Each test earns its points once (a record "exam:<id>"), plus 1 bonus point once for answering its think-about-it
  * question ("exam:<id>:think"). Short articles (up to 700 words): 10 questions, 8 to pass, 2 points. Long ones (701 to
  * 1,500 words): 15 questions, 12 to pass, 4 points. How to write one: library/GUIDE.md.

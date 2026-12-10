@@ -49,7 +49,7 @@ function howHtml() {
     '<ul class="welcome-rows">' +
       row(faceHtml(bobby, 'mini'), fill(bobby.name), 'Pass a book’s AR quiz at school and the points come here. I write every one in my ledger.' +
         (reward ? ' ' + esc(reward) : '')) +
-      row(faceHtml(maple, 'mini'), fill(maple.name), 'The Games tab is mine. In Spelling BB, a word you spell right twice becomes a gem, and gems become points.') +
+      row(faceHtml(maple, 'mini'), fill(maple.name), 'The Play tab is mine. In Spelling BB, a word you spell right twice becomes a gem, and gems become points.') +
       row('<span class="face mini cobol-mark" aria-hidden="true">' + icon('cobol') + '</span>', 'COBOL',
         '<span class="cobol-voice">MY LIBRARY HAS SHORT ARTICLES WITH TESTS. PASS ONE FOR POINTS.' + (chatOn() ? ' ASK ME QUESTIONS, TOO.' : '') + '</span>') +
     '</ul>';

@@ -270,7 +270,7 @@ function schoolFieldsHtml(cfg, total) {
     (link && state.ai && state.ai.on
       ? '<label class="switch"><input type="checkbox" id="dude-chat-on"' + (state.settings.dudeChat !== false ? ' checked' : '') + '> Let her chat with COBOL</label>' +
         '<p class="hint">Claude is on in the Google script: new quizzes come with a Dude joke, you get a weekly email, and she can ask what to read next' +
-        (state.ai.chat && state.ai.chat.on ? ' and chat with COBOL (its own tab), a kid-safe AI helper on a mainframe-terminal screen, following your instructions in the script (' + esc(hoursText(state.ai.chat.hours)) + ', a limited number of messages a day). Every chat is saved in a Google Sheet you can read, and the weekly email has a summary, anything flagged and the whole week’s chat; anything worrying, and every tap of Talk to a grown-up, is emailed to you right away' : '; the chat is switched off in the script') + '.</p>'
+        (state.ai.chat && state.ai.chat.on ? ' and chat with COBOL (on the Play tab), a kid-safe AI helper on a mainframe-terminal screen, following your instructions in the script (' + esc(hoursText(state.ai.chat.hours)) + ', a limited number of messages a day). Every chat is saved in a Google Sheet you can read, and the weekly email has a summary, anything flagged and the whole week’s chat; anything worrying, and every tap of Talk to a grown-up, is emailed to you right away' : '; the chat is switched off in the script') + '.</p>'
       : '') +
     '<h3 class="panel-sub">Points from school</h3>' +
     '<label class="switch"><input type="checkbox" id="school-on"' + (on ? ' checked' : '') + '> Count her total from the school’s AR report</label>' +

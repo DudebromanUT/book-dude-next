@@ -407,7 +407,7 @@ async function until(what, check, ms) {
     assert.deepEqual(await pad.p.evaluate(key => JSON.parse(localStorage.getItem(key)), scoresKey), { Mia: { poop: { stars: 2, score: 100 }, tug: { stars: 3, score: 9 } } }, 'and the game has her best');
     // Her dad plays on his phone as himself (with her books open), and beats her at Poop Patrol.
     await play(dad.p, 'Dad', { poop: { stars: 3, score: 90 } });
-    assert.match(clean(await dad.p.textContent('.game-card')), /Playing as Dad\. 3 stars of 12 so far\./);
+    assert.match(clean(await dad.p.textContent('.game-card:not(.game-cobol)')), /Playing as Dad\. 3 stars of 12 so far\./);
     await until('his score on the scoreboard', () => owner('select count(*) from public.scores where grownup_id is not null') === 1);
     assert.equal(item(MIA, 'setting', 'arcade').data.v['maple-madness'].poop.stars, 2, 'his games are his, not hers');
     assert.match(await boardText(dad.p), /Family scoreboard.*Poop Patrol\s*Dad \(you\)\s*★★★\s*90\s*Mia\s*★★★\s*100.*Catch Fig\s*No scores yet\..*Tug of War\s*Mia\s*★★★\s*9/);

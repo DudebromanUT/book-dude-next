@@ -1,6 +1,7 @@
-/* Switching tabs (Today on a grown-up's phone, Explore, My Shelves, Progress, COBOL, Games, More) and redrawing the one
- * on screen. A grown-up's phone opens on Today and reaches Settings (More) from Today's gear, so its tab bar swaps the
- * Settings tab for Today; her own devices never show Today. */
+/* Switching tabs and redrawing the one on screen. Her tab bar has four (audit issue 15): Explore, Shelves, Progress and
+ * Play. COBOL is a screen of its own, opened from Play (which stays lit while it shows), and Settings (More) opens from
+ * the gear at the top of Explore, or of Today on a grown-up's phone. A grown-up's phone adds Today and opens on it; her
+ * own devices never show Today. */
 
 import { $, $$, reducedMotion } from './util.js';
 import { state } from './state.js';
@@ -25,8 +26,7 @@ function setTabs() {
   const grown = hasToday();
   $$('.tab').forEach(t => {
     if (t.dataset.tab === 'today') t.hidden = !grown;
-    else if (t.dataset.tab === 'more') t.hidden = grown;
-    if (t.dataset.tab === state.tab) t.setAttribute('aria-current', 'page');
+    if (t.dataset.tab === (state.tab === 'cobol' ? 'games' : state.tab)) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
   });
 }

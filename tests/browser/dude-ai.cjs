@@ -359,9 +359,9 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     assert.equal(posts.filter(x => x.body.action === 'chat')[1].body.messages.length, 3, 'the history goes with it');
     await key(3);
     assert.match((await options())[0], /DONE FOR TODAY$/);
-    // PF3 on the main menu goes back to Explore.
+    // PF3 on the main menu goes back to Play, where COBOL opens from.
     await key(3); await sleep(300);
-    assert.equal(await p.evaluate(() => location.hash), '#explore');
+    assert.equal(await p.evaluate(() => location.hash), '#games');
 
     // The Progress tab counts the test's points with her AR points.
     await tab('progress');
@@ -509,7 +509,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await newVisit(p); await p.waitForSelector('.view-head'); await tab('explore'); await sleep(2500);
     assert.equal(await p.$('.dude-asks'), null);
     await p.click('.dude-avatar'); await p.waitForSelector('#sheet .story');
-    assert.match((await txt(p, '.story .cobol-intro')), /MY FILE IS IN THE LIBRARY ON THE COBOL TAB, WITH MORE ARTICLES AND TESTS FOR POINTS\./);
+    assert.match((await txt(p, '.story .cobol-intro')), /MY FILE IS IN COBOL’S LIBRARY, ON THE PLAY TAB, WITH MORE ARTICLES AND TESTS FOR POINTS\./);
     await p.click('.story [data-act="cobol-history"]'); await sleep(400);
     assert.equal(await p.$('#sheet[open]'), null, 'About the Dude closes');
     assert.equal(await p.evaluate(() => location.hash), '#cobol');

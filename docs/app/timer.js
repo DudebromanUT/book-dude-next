@@ -109,7 +109,7 @@ export function paintTimer() {
   lastState = st;
   lastId = t ? t.id : '';
   if (st === 'up' && (dismissed === t.id || now - C.timerEnds(t) > 10 * 60000)) st = 'none';
-  // Whatever shows the clock's state elsewhere (the FIG card on the Games tab) hears when it starts, pauses or ends.
+  // Whatever shows the clock's state elsewhere (the FIG card on the Play tab) hears when it starts, pauses or ends.
   const phase = st === 'running' || st === 'paused' ? st : 'off';
   if (phase !== lastPhase) { lastPhase = phase; document.dispatchEvent(new window.Event('book-dude:clock')); }
   if (st === 'none') {

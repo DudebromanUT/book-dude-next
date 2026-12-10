@@ -34,9 +34,9 @@ function guideHtml() {
 
     sec('Where points come from', ul([
       '<b>AR quizzes at school.</b> When the school emails a quiz result, it lands in Book Dude by itself, with its points. Nothing to type.',
-      '<b>Library tests in the COBOL tab.</b> Articles with a short test. Passing one earns 2 points for a short article or 4 for a long one, plus 1 bonus point for answering the think-about-it question.',
+      '<b>Library tests in COBOL</b> (Play tab). Articles with a short test. Passing one earns 2 points for a short article or 4 for a long one, plus 1 bonus point for answering the think-about-it question.',
       '<b>Home points.</b> For a book the school has no AR quiz for, a grown-up can give points on that book’s page (Home points box; in parent mode on her devices).',
-      '<b>Spelling BB</b> (Games tab). Spelling a word right twice in a row makes it a gem. Every 10 gems earn 1 point on One Bee, 2 on Two Bee, 3 on Three Bee; finishing a list adds 5, 10 or 15; Bee-round streaks of 10, 25 and 50 add 1 each. A word she had missed before counts double. Each word pays once, and points are never taken back.',
+      '<b>Spelling BB</b> (Play tab). Spelling a word right twice in a row makes it a gem. Every 10 gems earn 1 point on One Bee, 2 on Two Bee, 3 on Three Bee; finishing a list adds 5, 10 or 15; Bee-round streaks of 10, 25 and 50 add 1 each. A word she had missed before counts double. Each word pays once, and points are never taken back.',
       'All of these count the same toward money and screen time.'
     ]) + '<p class="hint">AR points are also tracked on their own on the Progress tab, against the school goal: ' + fmtNum(ar.goal.quarter) + ' a quarter, ' + fmtNum(ar.goal.year) + ' for the year. Library tests, home points and spelling never count as AR.</p>') +
 
@@ -55,7 +55,7 @@ function guideHtml() {
       '<b>Pause</b> and <b>Stop</b> are on the countdown (on her devices, in parent mode). Stopping early puts the unused minutes back in her bank. When it runs out, any phone with Book Dude open chimes and says so.',
       '<b>Alerts:</b> in the free <b>ntfy</b> app when the clock starts, changes, has 5 minutes left and runs out, even with Book Dude closed. Grown-ups get the facts and her bank; her iPad gets Fig talking to her. Each comes with a picture of Fig; tap it for the <b>Fig-o-Clock</b>, a live countdown where Fig gets sleepier as time runs out. Your alerts have <b>Pause</b> and <b>Resume</b> buttons, for either grown-up. Turn them on in <b>Settings → Screen-time alerts</b>.',
       'Sick week or a holiday? <b>Grown-up: cash in anyway</b> (in parent mode on her devices) skips the rules.',
-      '<b>FIG</b> (Games tab) counts against the clock: on her devices it opens only while the clock runs, shows the time left, and stops and saves when time’s up.',
+      '<b>FIG</b> (Play tab) counts against the clock: on her devices it opens only while the clock runs, shows the time left, and stops and saves when time’s up.',
       '<b>Piano:</b> for each 15 minutes she practices, tap <b>+15 min</b> on Today on your phone, or <b>Piano +15</b> on the parent mode bar on her devices. A day you missed is on the Piano practice card (Progress). Piano doesn’t earn minutes; it unlocks cashing in.'
     ].filter(Boolean))) : '') +
 
