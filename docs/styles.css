@@ -1189,8 +1189,8 @@ ol.fig-top li.me { font-weight: 700; }
 /* BB, drawn by hand: waddles, sways, and keeps facing forward so the homework stays readable. */
 .critter-bb .critter-body { position: relative; }
 .critter-bb.left .critter-body { transform: none; }
-.critter-bb img { display: block; height: 100%; width: auto; margin: 0 auto; transform-origin: 50% 100%; animation: bb-sway 3.2s ease-in-out infinite; -webkit-user-select: none; user-select: none; }
-.critter-bb.walking img { animation: bb-waddle .42s ease-in-out infinite alternate; }
+.critter-bb .critter-pic { animation: bb-sway 3.2s ease-in-out infinite; }
+.critter-bb.walking .critter-pic { animation: bb-waddle .42s ease-in-out infinite alternate; }
 .critter-bb .critter-body::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 4px; border-radius: 50%; background: rgb(40 25 10 / .2); z-index: -1; }
 @keyframes bb-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @keyframes bb-waddle { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(7deg) translateY(-2px); } }
@@ -1218,6 +1218,19 @@ ol.fig-top li.me { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   .critter, .critter * { animation: none !important; transition: none !important; }
 }
+
+/* Santa hats, December 1 through New Year's Day (crew.js puts santa-hats on the page). The drawn crew wear theirs in
+   their drawings; pictures and round faces get one perched on top. */
+.santa-hat { display: none; }
+.santa-hats .santa-hat { display: inline; }
+.santa-hats svg.santa-hat { display: block; }
+.critter .critter-hat { position: absolute; height: auto; overflow: visible; pointer-events: none; }
+.face .santa-hat { display: none !important; }
+.hatted { position: relative; display: inline-flex; flex: none; vertical-align: middle; }
+.face-hat { position: absolute; left: 38%; top: -30%; width: 68%; height: auto; transform: rotate(20deg); pointer-events: none; }
+.dude-hatted .face-hat { left: 30%; top: -30%; width: 80%; }
+.brand { position: relative; }
+.brand .face-hat { left: 26px; top: -10px; width: 36px; }
 
 /* About the Dude: vocabulary words, word chips, and drawn crew members. */
 .story-body strong { font-weight: 700; color: var(--accent-text); }
@@ -1313,7 +1326,7 @@ textarea.input.gift-note { min-height: 64px; }
 .welcome-crew { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
 .welcome-crew li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .welcome-crew b { display: block; font-family: var(--serif); font-size: 1.02rem; line-height: 1.2; }
-.welcome-crew li span span { display: block; font-size: .8rem; line-height: 1.25; color: var(--muted); }
+.welcome-crew li > span:not(.hatted) span { display: block; font-size: .8rem; line-height: 1.25; color: var(--muted); }
 .welcome-story { justify-self: start; text-align: left; white-space: normal; }
 .welcome-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .welcome-rows li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }

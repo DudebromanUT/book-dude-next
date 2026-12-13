@@ -265,12 +265,16 @@ export function freshPs() {
 }
 
 // A crew member's picture: their photo or drawing (face), else their drawing in docs/pets.js (art).
+// A Santa hat to perch on a round picture (it only shows in December; see crew.js), and a picture wearing one.
+export const hatHtml = () => (window.BookPets && window.BookPets.hat ? window.BookPets.hat('face-hat') : '');
+const hatted = (html, c, cls) => (c && c.hat === false ? html : '<span class="hatted' + (cls ? ' ' + cls : '') + '">' + html + hatHtml() + '</span>');
+
 export function faceHtml(c, cls) {
   const more = cls ? ' ' + cls : '';
   const art = !c.face && c.art && window.BookPets && window.BookPets.art[c.art];
-  if (art) return '<span class="face art critter-' + esc(c.art) + more + '" aria-hidden="true">' + art + '</span>';
+  if (art) return hatted('<span class="face art critter-' + esc(c.art) + more + '" aria-hidden="true">' + art + '</span>', c);
   if (!c.face) return '';
-  return '<span class="face' + (/\.webp$/.test(c.face) ? ' contain' : '') + more + '" aria-hidden="true"><img src="' + esc(c.face) + '" alt="" width="64" height="64" loading="lazy"></span>';
+  return hatted('<span class="face' + (/\.webp$/.test(c.face) ? ' contain' : '') + more + '" aria-hidden="true"><img src="' + esc(c.face) + '" alt="" width="64" height="64" loading="lazy"></span>', c);
 }
 
 export function dudeHtml() {
@@ -281,7 +285,7 @@ export function dudeHtml() {
   const b = bookByTitle(line.title);
   const ps = state.dudePs && typeof state.dudePs === 'object' ? state.dudePs : null;
   return '<section class="dude" aria-label="The Reading Room crew">' +
-    '<button type="button" class="dude-avatar" data-act="story" aria-label="Meet the crew"><img src="img/dude-face.jpg" alt="" width="60" height="60"></button>' +
+    hatted('<button type="button" class="dude-avatar" data-act="story" aria-label="Meet the crew"><img src="img/dude-face.jpg" alt="" width="60" height="60"></button>', null, 'dude-hatted') +
     '<div class="bubble" aria-live="polite"><span class="who">' + (who ? faceHtml(who, 'tiny') : '') + esc(crewName(who)) + ' says</span>' +
       '<button type="button" class="line" data-act="next-saying" title="Tap for another">' + esc(text) + '</button>' +
       (b ? '<button type="button" class="bubble-link" data-act="open" data-id="' + esc(b.book_id) + '">' + icon('book') + esc(b.title) + '</button>' : '') +

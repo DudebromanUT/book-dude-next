@@ -10,11 +10,11 @@ const DOCS = path.join(__dirname, '..', 'docs');
 // Loads crew.js and pets.js the way the page does (plain scripts on one window), with any extra entries added to the
 // crew list in between, and returns that window. The device's date is `on` (default Oct 9, outside every season), and
 // `storage` stands in for localStorage.
-function load(extra, on, storage) {
+function load(extra, on, storage, document) {
   const window = {};
   const start = Date.parse((on || '2026-10-09') + 'T12:00:00');
   const FakeDate = class extends Date { constructor(...a) { if (a.length) super(...a); else super(start); } static now() { return start; } };
-  const ctx = vm.createContext({ window, console, Date: FakeDate, localStorage: storage });
+  const ctx = vm.createContext({ window, console, Date: FakeDate, localStorage: storage, document });
   vm.runInContext(fs.readFileSync(path.join(DOCS, 'crew.js'), 'utf8'), ctx, { filename: 'crew.js' });
   if (extra) window.BOOK_CREW.splice(window.BOOK_CREW.length - 1, 0, ...extra);
   vm.runInContext(fs.readFileSync(path.join(DOCS, 'pets.js'), 'utf8'), ctx, { filename: 'pets.js' });
@@ -54,6 +54,24 @@ test('Jolly Old Gassy Nick is around from December 1 through New Year\'s Day, an
   assert.equal(nick.title, 'Head of Gifts');
   assert.ok(!nick.ps, 'he signs no P.S.');
   assert.ok(nick.visits.flies && nick.walk.puff, 'he flies around on gas power');
+});
+
+test('everyone wears a Santa hat from December 1 through New Year\'s Day, except Nick, who has his own', () => {
+  const hats = on => {
+    const classes = new Set();
+    const document = { documentElement: { classList: { toggle: (c, on2) => (on2 ? classes.add(c) : classes.delete(c)) } } };
+    load(null, on, undefined, document);
+    return classes.has('santa-hats');
+  };
+  for (const on of ['2026-12-01', '2026-12-25', '2027-01-01']) assert.ok(hats(on), 'hats on ' + on);
+  for (const on of ['2026-11-30', '2027-01-02', '2026-10-09']) assert.ok(!hats(on), 'no hats on ' + on);
+  const w = load(null, '2026-12-13');
+  for (const id of ['maple', 'fig', 'bobby', 'hawk', 'gerald']) assert.match(w.BookPets.art[id], /class="santa-hat"/, id + '\'s drawing has a hat');
+  assert.equal((w.BookPets.art.hawk.match(/class="santa-hat"/g) || []).length, 2, 'Reddy keeps it on perched and flying');
+  const crew = w.BOOK_CREW;
+  assert.ok(crew.find(c => c.id === 'bb').walk.hat, 'BB\'s picture has a place for one');
+  assert.equal(crew.find(c => c.id === 'nick').hat, false);
+  assert.match(w.BookPets.hat('face-hat'), /^<svg class="santa-hat face-hat"/);
 });
 
 test('a device that has had visitors before gets Nick first, once each December', () => {

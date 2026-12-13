@@ -11,7 +11,7 @@ import { BOOKS, BY_ID, rebuildBooks } from './books.js';
 import { state, db, loadUi, saveSetting, takeSettings } from './state.js';
 import { main, toast } from './page.js';
 import { emptyState } from './cards.js';
-import { newDudeLine } from './dude-talk.js';
+import { newDudeLine, hatHtml } from './dude-talk.js';
 import { openWelcome } from './welcome.js';
 import { applyAccent, startPets } from './more.js';
 import { openBook } from './book.js';
@@ -80,6 +80,9 @@ async function start() {
   }
   if (Object.keys(first).length) saveSetting('reward', C.reward(Object.assign({}, state.settings.reward, first)));
   applyAccent();
+  // The Dude in the sidebar wears a Santa hat in December too.
+  const brand = $('.brand');
+  if (brand && !brand.querySelector('.face-hat')) brand.insertAdjacentHTML('afterbegin', hatHtml());
   if (!loaded.ok) {
     noteProblem('storage');
     const warn = $('#storage-warning');

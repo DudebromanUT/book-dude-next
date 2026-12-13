@@ -15,6 +15,8 @@
  *            flies: true for a bird; a face walks as itself, unless walk: { img, w, h } gives another picture, drawn
  *            facing right (walk.puff is a picture that shows behind them only while they move: Nick's gas)
  *   ps       the P.S. topics they sign under the bubble (only the crew members whose jobs they are)
+ *   hat      false for no Santa hat in December (someone who already has one); a walking picture places its hat with
+ *            walk.hat: { x, y, w, r }, the brim's middle and width in percent of the picture, tilted r degrees
  *   season   to be around only part of the year: { from: 'MM-DD', to: 'MM-DD' }, both days included (it can run past
  *            New Year's). Out of season they are off the list everywhere: no visits, no lines, not in the crew list
  * {dog} and {cat} become the dog's and cat's names (set in docs/dude.js). The Dude himself is the last entry; his own
@@ -23,7 +25,7 @@
 window.BOOK_CREW = [
   {
     id: 'bb', name: 'BB', kind: 'blanket', title: 'Head of Spelling',
-    face: 'img/bb.webp', walk: { img: 'img/bb.webp', w: 152, h: 210 },
+    face: 'img/bb.webp', walk: { img: 'img/bb.webp', w: 152, h: 210, hat: { x: 38, y: 11, w: 46, r: -6 } },
     about: '“HOW ARE YOU!!?” BB says it really loudly. Birdie Blanky, a sentient blanket, is the boss of Spelling BB. Don’t put BB in the washing machine without her protective shell.',
     // BB is a hand drawing, so BB waddles instead of stepping and never flips around.
     visits: { size: 68, speed: 34, sink: 0 },
@@ -162,7 +164,7 @@ window.BOOK_CREW = [
     ]
   },
   {
-    id: 'nick', name: 'Jolly Old Gassy Nick', kind: 'Santa', title: 'Head of Gifts',
+    id: 'nick', name: 'Jolly Old Gassy Nick', kind: 'Santa', title: 'Head of Gifts', hat: false,
     face: 'img/nick-face.webp', walk: { img: 'img/nick.webp', w: 58, h: 80, puff: 'img/nick-gas.webp' },
     // December only, through New Year's Day.
     season: { from: '12-01', to: '01-01' },
@@ -198,10 +200,13 @@ window.BOOK_CREW = [
 ];
 
 // Seasonal crew members are only on the list in their season (by this device's date), so every screen leaves them
-// out the rest of the year.
+// out the rest of the year. The same December season puts Santa hats on everyone (the drawings are in docs/pets.js;
+// Nick, with `hat: false`, already has his own).
+const SANTA_HATS = { from: '12-01', to: '01-01' };
 (function () {
   const d = new Date();
   const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const inSeason = s => (s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to);
   window.BOOK_CREW = window.BOOK_CREW.filter(c => !c.season || inSeason(c.season));
+  if (typeof document !== 'undefined') document.documentElement.classList.toggle('santa-hats', inSeason(SANTA_HATS));
 })();

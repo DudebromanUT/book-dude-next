@@ -6,6 +6,17 @@
 
   const shadow = '<ellipse class="shadow" cx="32" cy="61.6" rx="19" ry="2.2"/>';
 
+  // The Santa hat everyone wears in December (crew.js switches it on; styles.css hides it the rest of the year). One
+  // drawing on a 24 x 20 grid with the brim along the bottom.
+  const HAT = '<path d="M2.6 15.4 C3 7.6 7.6 2.2 13.6 2 C18.6 1.8 21.8 5.4 22.2 10.6 L20.4 12.2 C19.8 13.2 20.2 14.4 20.6 15.4 Z" fill="#D62F3A"/>' +
+    '<path d="M6 8.4 C8 5.2 10.6 3.6 13.4 3.4" stroke="#E8555E" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".8"/>' +
+    '<rect x=".6" y="13.6" width="22" height="5.6" rx="2.8" fill="#F4F1EA"/><circle cx="21" cy="11.6" r="2.9" fill="#F4F1EA"/>';
+  // On a drawing: the brim's middle at (x, y), w wide, tilted r degrees, so it moves with the head it sits on.
+  const hat = (x, y, w, r) => '<g class="santa-hat" transform="translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' +
+    (w / 22).toFixed(3) + ') translate(-11.6 -16.4)">' + HAT + '</g>';
+  // On its own, for pictures and round faces.
+  const hatSvg = cls => '<svg class="santa-hat' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 20" aria-hidden="true">' + HAT + '</svg>';
+
   // Drawn facing right on a 64 x 64 grid with feet at the bottom.
   const ART = {
     maple: '<svg viewBox="0 0 64 64" aria-hidden="true">' + shadow +
@@ -25,7 +36,7 @@
         '<circle class="eye" cx="52.8" cy="17.3" r="1.5" fill="#1E1A18"/>' +
         '<rect x="60.4" y="16.2" width="3.6" height="3.6" rx="1.5" fill="#1E1A18"/>' +
         '<path d="M55.2 21.4 l2 .5 M57.8 21 l1.7 .7" stroke="#9E5622" stroke-width=".9" stroke-linecap="round"/>' +
-      '</g></svg>',
+      hat(48.6, 12.6, 15, 12) + '</g></svg>',
 
     fig: '<svg viewBox="0 0 64 64" aria-hidden="true">' + shadow +
       '<g class="tail"><path d="M19 41 C9 40.5 5.5 32 9 21" stroke="#8C9198" stroke-width="4.6" fill="none" stroke-linecap="round"/>' +
@@ -47,7 +58,7 @@
         '<g class="eye"><ellipse cx="51.4" cy="30.8" rx="2.4" ry="2.7" fill="#A6C93E"/><ellipse cx="51.9" cy="30.8" rx=".8" ry="2.2" fill="#1E1A18"/></g>' +
         '<path d="M55.6 34.4 L58 34.2 L56.9 36.2 Z" fill="#D9808F"/>' +
         '<path d="M56 37.6 L63 36 M56 38.8 L62.6 39.6" stroke="#EEF0F2" stroke-width=".7" stroke-linecap="round"/>' +
-      '</g></svg>',
+      hat(47.6, 24.4, 19, 8) + '</g></svg>',
 
     bobby: '<svg viewBox="0 0 64 64" aria-hidden="true">' + shadow +
       '<path d="M21 27 L2.5 40.5 L4.6 43 L23.5 31.5 Z" fill="#222326"/>' +
@@ -68,7 +79,7 @@
         '<circle class="eye" cx="49.4" cy="8.7" r="1.05" fill="#1E1A18"/>' +
         '<path d="M48 7.2 L51.4 7" stroke="#1E1A18" stroke-width=".7" stroke-linecap="round"/>' +
         '<path d="M51.6 8.4 Q57.4 8.2 56.6 12.8 Q55.6 11 52 11 Z" fill="#7E8E9B"/>' +
-      '</g></svg>',
+      hat(46.4, 5.6, 12, 10) + '</g></svg>',
 
     hawk: '<svg viewBox="0 0 64 64" aria-hidden="true">' +
       '<g class="pose-perch">' + shadow +
@@ -85,7 +96,7 @@
           '<path d="M37.6 16.8 Q40 15.6 42.6 16.6" stroke="#4A301C" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
           '<circle class="eye" cx="40.2" cy="18.8" r="1.7" fill="#5A3414"/><circle cx="40.6" cy="18.4" r=".5" fill="#FFF"/>' +
           '<rect x="42.6" y="18" width="1.8" height="2.4" rx=".6" fill="#E7BF45"/>' +
-          '<path d="M44 18.2 Q48.4 18.6 47.2 23.2 L44 21.4 Z" fill="#3F3F44"/></g>' +
+          '<path d="M44 18.2 Q48.4 18.6 47.2 23.2 L44 21.4 Z" fill="#3F3F44"/>' + hat(37.4, 14.6, 15, 10) + '</g>' +
       '</g>' +
       '<g class="pose-fly">' +
         '<g class="wing wing-far"><path d="M36 30 C33 21 29 14 22 9.5 C27 9 33 12 39 20.5 L40.6 30 Z" fill="#4E3420"/></g>' +
@@ -99,7 +110,7 @@
         '<ellipse cx="50" cy="33" rx="3" ry="2.2" fill="#F2E6CF"/>' +
         '<circle cx="50.6" cy="29.4" r="1.3" fill="#5A3414"/>' +
         '<rect x="52.4" y="28.8" width="1.4" height="2" rx=".5" fill="#E7BF45"/>' +
-        '<path d="M53.6 29 Q57.4 29.4 56.4 33 L53.6 31.6 Z" fill="#3F3F44"/>' +
+        '<path d="M53.6 29 Q57.4 29.4 56.4 33 L53.6 31.6 Z" fill="#3F3F44"/>' + hat(48.6, 26.4, 12, 14) +
         '<g class="wing wing-near"><path d="M38 32 C35 22 28 13 15 7 C19.6 15 22.4 23 26.4 33.6 Z" fill="#6E4B2E"/>' +
           '<path d="M33.6 27.6 C31 21.6 26 15.8 19 11.4" stroke="#F2E6CF" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>' +
           '<path d="M17.4 9 L15 7" stroke="#2E1D10" stroke-width="2.6" stroke-linecap="round"/></g>' +
@@ -120,7 +131,7 @@
       '<path d="M31.7 25.5 Q32 24 32.3 25.5 M21.3 25 L17.5 23 M42.7 25 L46.5 23"/></g>' +
     '<path d="M28.5 33 Q32 35.5 35.5 33" stroke="#4A2A55" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
     '<circle cx="21.5" cy="31" r="2" fill="#E8A9C5" opacity=".7"/><circle cx="42.5" cy="31" r="2" fill="#E8A9C5" opacity=".7"/>' +
-    '</svg>';
+    hat(31, 12.6, 24, -10) + '</svg>';
 
   // Every crew member with `visits` takes a turn, in the crew list's order. One walks as its drawing here (art), or as
   // a picture (walk, else its face), which waddles instead of stepping and never flips around.
@@ -132,7 +143,7 @@
     const look = c.walk || (drawn ? null : c.face ? { img: c.face, w: v.size, h: v.size } : null);
     if (!look && !drawn) return;
     PETS[c.id] = Object.assign({ size: v.size, speed: v.speed, kind: c.kind || 'friend', flies: !!v.flies },
-      v.sink === undefined ? {} : { sink: v.sink }, look ? { img: look.img, w: look.w, h: look.h, puff: look.puff || '' } : { art: c.art });
+      v.sink === undefined ? {} : { sink: v.sink }, look ? { img: look.img, w: look.w, h: look.h, puff: look.puff || '', hat: c.hat !== false && look.hat } : { art: c.art });
   });
   const ORDER = Object.keys(PETS);
   const KEY = 'book-dude-next:pet';
@@ -304,10 +315,14 @@
     el.style.width = el.style.height = pet.size + 'px';
     const name = fill((lines[id] && lines[id].name) || '');
     el.setAttribute('aria-label', (name ? name + ' the ' + pet.kind : 'A ' + pet.kind) + ' came to visit. Tap to hear what they have to say.');
-    const pic = pet.img && '<img src="' + pet.img + '" alt="" width="' + pet.w + '" height="' + pet.h + '" draggable="false">';
-    // A puff (Nick's gas) sits behind the picture and only shows while they move, or for a moment when tapped.
-    const art = pet.puff ? '<span class="critter-pic">' + pic + '<img class="critter-puff" src="' + pet.puff + '" alt="" draggable="false"></span>' : pic || ART[pet.art];
+    // A picture walks inside a frame its Santa hat and puff ride along in. A puff (Nick's gas) shows only while they
+    // move, or for a moment when tapped.
+    const h = pet.hat, wear = h ? hatSvg('critter-hat') : '';
+    const art = pet.img ? '<span class="critter-pic"><img src="' + pet.img + '" alt="" width="' + pet.w + '" height="' + pet.h + '" draggable="false">' +
+      (pet.puff ? '<img class="critter-puff" src="' + pet.puff + '" alt="" draggable="false">' : '') + wear + '</span>' : ART[pet.art];
     el.innerHTML = '<span class="critter-body">' + art + '</span>';
+    const worn = h && el.querySelector('.critter-hat');
+    if (worn) Object.assign(worn.style, { left: (h.x - h.w / 2) + '%', top: h.y + '%', width: h.w + '%', transform: 'translateY(-82%) rotate(' + h.r + 'deg)' });
     el.addEventListener('click', tapped);
     el.addEventListener('animationend', e => {
       if (e.animationName === 'pet-hop') el.classList.remove('hop');
@@ -338,5 +353,5 @@
 
   const kinds = {};
   ORDER.forEach(k => { kinds[k] = PETS[k].kind; });
-  window.BookPets = { start, stop, pets: ORDER.slice(), kinds, art: ART };
+  window.BookPets = { start, stop, pets: ORDER.slice(), kinds, art: ART, hat: hatSvg };
 })();
