@@ -8,10 +8,13 @@ const vm = require('node:vm');
 
 const DOCS = path.join(__dirname, '..', 'docs');
 // Loads crew.js and pets.js the way the page does (plain scripts on one window), with any extra entries added to the
-// crew list in between, and returns that window.
-function load(extra) {
+// crew list in between, and returns that window. The device's date is `on` (default Oct 9, outside every season), and
+// `storage` stands in for localStorage.
+function load(extra, on, storage) {
   const window = {};
-  const ctx = vm.createContext({ window, console });
+  const start = Date.parse((on || '2026-10-09') + 'T12:00:00');
+  const FakeDate = class extends Date { constructor(...a) { if (a.length) super(...a); else super(start); } static now() { return start; } };
+  const ctx = vm.createContext({ window, console, Date: FakeDate, localStorage: storage });
   vm.runInContext(fs.readFileSync(path.join(DOCS, 'crew.js'), 'utf8'), ctx, { filename: 'crew.js' });
   if (extra) window.BOOK_CREW.splice(window.BOOK_CREW.length - 1, 0, ...extra);
   vm.runInContext(fs.readFileSync(path.join(DOCS, 'pets.js'), 'utf8'), ctx, { filename: 'pets.js' });
@@ -21,9 +24,10 @@ function load(extra) {
 const plain = x => JSON.parse(JSON.stringify(x));
 
 test('every crew member has an id, a name, a picture and something to say; the Dude comes last', () => {
-  const w = load();
+  const w = load(null, '2026-12-13');
   const crew = w.BOOK_CREW;
   const ids = crew.map(c => c.id);
+  assert.ok(ids.includes('nick'), 'in December everyone is here, Nick too');
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   assert.equal(ids[ids.length - 1], 'dude');
   for (const c of crew) {
@@ -37,6 +41,36 @@ test('the visitors are the crew members with visits, in the list order, and the 
   const w = load();
   assert.deepEqual(plain(w.BookPets.pets), ['bb', 'bobby', 'maple', 'fig', 'hawk', 'gerald']);
   assert.equal(w.BookPets.kinds.hawk, 'red-tailed hawk');
+});
+
+test('Jolly Old Gassy Nick is around from December 1 through New Year\'s Day, and nowhere the rest of the year', () => {
+  const here = on => load(null, on).BOOK_CREW.some(c => c.id === 'nick');
+  for (const on of ['2026-12-01', '2026-12-25', '2026-12-31', '2027-01-01']) assert.ok(here(on), 'here on ' + on);
+  for (const on of ['2026-11-30', '2027-01-02', '2027-07-04', '2026-10-09']) assert.ok(!here(on), 'gone on ' + on);
+  const w = load(null, '2026-12-13');
+  assert.deepEqual(plain(w.BookPets.pets), ['bb', 'bobby', 'maple', 'fig', 'hawk', 'gerald', 'nick'], 'in December he takes a turn visiting');
+  const nick = w.BOOK_CREW.find(c => c.id === 'nick');
+  assert.equal(nick.title, 'Head of Gifts');
+  assert.ok(!nick.ps, 'he signs no P.S.');
+});
+
+test('a device that has had visitors before gets Nick first, once each December', () => {
+  const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
+  // start() picks the visitor, then needs a page to put it on; there is no page here, and the pick is all this checks.
+  const visitor = (on, s) => { try { load(null, on, s).BookPets.start(); } catch (e) { /* no page */ } };
+  const s = store();
+  s.setItem('book-dude-next:pet', '2');
+  s.setItem('book-dude-next:pet:gerald', '1');
+  visitor('2026-12-13', s);
+  assert.equal(s.getItem('book-dude-next:pet:nick:2026'), '1', 'his December visit is used up');
+  assert.equal(s.getItem('book-dude-next:pet'), '2', 'and the others keep their place in line');
+  visitor('2026-12-14', s);
+  assert.equal(s.getItem('book-dude-next:pet'), '3', 'after that he waits his turn');
+  visitor('2027-01-01', s);
+  assert.equal(s.getItem('book-dude-next:pet'), '4', 'New Year\'s Day is the same season');
+  const fresh = store();
+  visitor('2026-12-13', fresh);
+  assert.equal(fresh.getItem('book-dude-next:pet:nick:2026'), null, 'a brand-new device meets BB first');
 });
 
 test('each P.S. the app can show has exactly one crew member who signs it', () => {

@@ -404,9 +404,10 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
     // Gerald joins the visitors: on a device that has had visitors before (here Maple was next in line), his first visit
     // comes right away, once; then the line goes on where it was. A brand-new device still starts with BB.
-    const visitor = async (ctx, first) => {
+    const visitor = async (ctx, first, on) => {
       const v = await ctx.newPage();
       v.on('pageerror', e => errors.push(e.message));
+      await v.clock.setFixedTime(new Date((on || '2026-11-22') + 'T12:00:00-07:00'));
       await v.goto(BASE + '#explore');
       if (first) await v.$eval('#sheet [data-act="close-sheet"]', e => e.click()).catch(() => {});
       await v.waitForSelector('.critters .critter', { timeout: 15000 });
@@ -417,6 +418,11 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     const old = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'America/Denver', serviceWorkers: 'block' });
     await old.addInitScript(() => { if (!localStorage.getItem('book-dude-next:pet')) localStorage.setItem('book-dude-next:pet', '2'); });
     assert.deepEqual([await visitor(old, true), await visitor(old), await visitor(old)], ['Gerald the octopus', 'Maple the Welsh terrier', 'Fig the gray tabby']);
+    // December brings Jolly Old Gassy Nick: his first visit of the season comes right away, once, and then he waits his
+    // turn behind the others. Little green clouds float up behind him while he walks.
+    const dec = [];
+    for (let i = 0; i < 3; i++) dec.push(await visitor(old, false, '2026-12-13'));
+    assert.deepEqual(dec, ['Jolly Old Gassy Nick the Santa', 'Reddy the red-tailed hawk', 'Gerald the octopus']);
     await old.close();
     const fresh = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'America/Denver', serviceWorkers: 'block' });
     assert.equal(await visitor(fresh, true), 'BB the blanket');

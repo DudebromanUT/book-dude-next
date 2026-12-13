@@ -122,6 +122,34 @@
     '<circle cx="21.5" cy="31" r="2" fill="#E8A9C5" opacity=".7"/><circle cx="42.5" cy="31" r="2" fill="#E8A9C5" opacity=".7"/>' +
     '</svg>';
 
+  // Jolly Old Gassy Nick (December only) carries a sack of books. Little green clouds float up behind him as he walks.
+  ART.nick = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+  shadow +
+  '<g class="leg leg-b"><rect x="23.5" y="46" width="6" height="13" rx="2.4" fill="#A8222C"/><path d="M21.5 58.4 Q21.5 55.6 25 55.6 L30 55.6 Q32.6 55.6 33 58 L33 61.6 L21.5 61.6 Z" fill="#2B2420"/></g>' +
+  '<g class="leg leg-a"><rect x="33.5" y="46" width="6" height="13" rx="2.4" fill="#A8222C"/><path d="M31.5 58.4 Q31.5 55.6 35 55.6 L40 55.6 Q42.6 55.6 43 58 L43 61.6 L31.5 61.6 Z" fill="#2B2420"/></g>' +
+  '<path d="M17.5 24.5 Q9 28 9.5 38 Q10.4 45 17 45 Q22 44.6 23 38 Q23.6 29 17.5 24.5 Z" fill="#9A6A3A"/>' +
+  '<path d="M15.6 24.6 l2.4 -3.6 M18.6 24.8 l-.4 -4" stroke="#6E4B2E" stroke-width="1.6" stroke-linecap="round"/>' +
+  '<g class="puffs" fill="#7DB44F"><circle class="puff puff-1" cx="14" cy="51" r="4.4"/><circle class="puff puff-2" cx="10.5" cy="49" r="3.6"/><circle class="puff puff-3" cx="15.5" cy="47.5" r="3.2"/></g>' +
+  '<ellipse cx="32" cy="39" rx="14.5" ry="12" fill="#D62F3A"/>' +
+  '<path d="M18.4 44 Q32 52.6 45.6 44 L45 47.4 Q32 55.6 19 47.4 Z" fill="#F4F1EA"/>' +
+  '<rect x="17.8" y="37" width="28.4" height="4.6" fill="#2B2420"/>' +
+  '<rect x="33" y="36.3" width="6" height="6" rx="1" fill="none" stroke="#E7BF45" stroke-width="1.6"/>' +
+  '<path d="M39 31 Q46.5 34.5 46.2 41" stroke="#D62F3A" stroke-width="5.6" fill="none" stroke-linecap="round"/>' +
+  '<circle cx="46.2" cy="42.6" r="3" fill="#2B2420"/>' +
+  '<g class="head">' +
+    '<circle cx="38" cy="22" r="8.4" fill="#F2C7A5"/>' +
+    '<path d="M29.6 21.5 Q29 35.5 38.5 36 Q48.2 35.4 47 22.4 Q43.4 27.4 38.4 26.6 Q33.4 27 29.6 21.5 Z" fill="#F4F1EA"/>' +
+    '<path d="M38.4 25.6 Q42.6 22.8 46.6 25.4 Q42.6 27.6 38.4 25.6 Z" fill="#E4E0D6"/>' +
+    '<circle cx="44.6" cy="22.4" r="2.2" fill="#E58A86"/>' +
+    '<circle cx="40.4" cy="24.6" r="1.8" fill="#EBA0A0" opacity=".7"/>' +
+    '<circle class="eye" cx="41.6" cy="19.4" r="1.3" fill="#1E1A18"/>' +
+    '<path d="M39.6 16.8 l3.4 -.4" stroke="#F4F1EA" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<path d="M31 11.6 Q24.4 6.4 17.6 15 Q24.6 11.2 31.4 15.4 Z" fill="#C2283A"/>' +
+    '<path d="M28.6 16.4 Q29.4 7 37.4 6.6 Q45.4 7.4 47.4 15.8 Z" fill="#D62F3A"/>' +
+    '<rect x="28.4" y="14" width="19.6" height="4.4" rx="2.2" fill="#F4F1EA"/>' +
+    '<circle cx="17.6" cy="15.4" r="3" fill="#F4F1EA"/>' +
+  '</g></svg>';
+
   // Every crew member with `visits` takes a turn, in the crew list's order. One walks as its drawing here (art), or as
   // a picture (walk, else its face), which waddles instead of stepping and never flips around.
   const CREW = (Array.isArray(window.BOOK_CREW) ? window.BOOK_CREW : []).filter(c => c && c.id && c.visits);
@@ -153,6 +181,10 @@
       const debut = saved >= 0 && !localStorage.getItem(DEBUT);
       localStorage.setItem(DEBUT, '1');
       if (debut) return 'gerald';
+      // A crew member who is only around part of the year makes the first visit of each season, once.
+      const now = new Date(), seasonal = CREW.find(c => c.season && PETS[c.id]);
+      const arrived = seasonal && KEY + ':' + seasonal.id + ':' + (now.getFullYear() - (now.getMonth() === 0 ? 1 : 0));
+      if (saved >= 0 && arrived && !localStorage.getItem(arrived)) { localStorage.setItem(arrived, '1'); return seasonal.id; }
       i = saved >= 0 ? saved % ORDER.length : 0;  // BB makes the first visit.
       localStorage.setItem(KEY, String((i + 1) % ORDER.length));
     } catch (e) {

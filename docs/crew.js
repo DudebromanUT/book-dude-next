@@ -14,6 +14,8 @@
  *   visits   to walk along the bottom of the screen now and then: { size, speed } in pixels and pixels a second, and
  *            flies: true for a bird; a face walks as itself, unless walk: { img, w, h } gives another picture
  *   ps       the P.S. topics they sign under the bubble (only the crew members whose jobs they are)
+ *   season   to be around only part of the year: { from: 'MM-DD', to: 'MM-DD' }, both days included (it can run past
+ *            New Year's). Out of season they are off the list everywhere: no visits, no lines, not in the crew list
  * {dog} and {cat} become the dog's and cat's names (set in docs/dude.js). The Dude himself is the last entry; his own
  * sayings and book jokes live in docs/dude.js.
  */
@@ -159,6 +161,28 @@ window.BOOK_CREW = [
     ]
   },
   {
+    id: 'nick', name: 'Jolly Old Gassy Nick', kind: 'Santa', title: 'Head of Gifts', art: 'nick',
+    // December only, through New Year's Day.
+    season: { from: '12-01', to: '01-01' },
+    about: 'Santa Claus. He checks his list twice, eats every cookie in Utah, and leaves a little green cloud wherever he goes. He spends the rest of the year at the North Pole, airing out the sleigh.',
+    // Little green clouds float up behind him as he walks. No sound effects. Santa has manners.
+    visits: { size: 60, speed: 30 },
+    lines: [
+      'Ho ho ho! Excuse me. That last ho came out the other end.',
+      'Head of Gifts here. The best gift is a book. The second-best gift is an open window.',
+      'Too many cookies on Christmas Eve. The reindeer fly in front of the sleigh for a reason.',
+      'I check my list twice. Readers go on the nice list. So do people who say “excuse me.”',
+      'Why do I come down the chimney? The sleigh needs a few minutes to air out.',
+      'Rudolph leads the way with his nose. The other reindeer hold theirs.',
+      'The elves call me jolly. They also call me breezy.',
+      'Santa knows when you’ve been reading. Santa also knows that wasn’t {dog}. Nobody believes it was {dog}.',
+      'A sleigh ride is a great time to read. Nobody ever sits behind me, though.',
+      'I give out books because they’re the only present that doesn’t make the sack smell funny.',
+      'The North Pole library is open all winter. Please don’t light a match in there. Long story.',
+      'Read one more chapter before bed. I’ll be listening. Also tooting. Mostly listening.'
+    ]
+  },
+  {
     id: 'dude', name: 'The Dude', kind: 'scientist, explorer, war hero and former fairy', title: 'Head of Cardigans',
     face: 'img/dude-face.jpg',
     about: 'The Dude is The Dude.',
@@ -169,3 +193,12 @@ window.BOOK_CREW = [
     }
   }
 ];
+
+// Seasonal crew members are only on the list in their season (by this device's date), so every screen leaves them
+// out the rest of the year.
+(function () {
+  const d = new Date();
+  const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const inSeason = s => (s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to);
+  window.BOOK_CREW = window.BOOK_CREW.filter(c => !c.season || inSeason(c.season));
+})();

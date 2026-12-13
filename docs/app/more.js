@@ -93,7 +93,7 @@ export function renderMore() {
     guideButtonHtml() +
     '<div class="settings-grid">' +
     '<div>' +
-      '<section class="panel meet"><span class="faces">' + CREW.filter(c => c.id !== 'dude').slice(0, 6).map(c => faceHtml(c, 'mini')).join('') + '</span><div><h2>The crew</h2>' +
+      '<section class="panel meet"><span class="faces">' + CREW.filter(c => c.id !== 'dude').sort((a, b) => !!b.season - !!a.season).slice(0, 6).map(c => faceHtml(c, 'mini')).join('') + '</span><div><h2>The crew</h2>' +
         '<p class="lead">The crew runs the Reading Room: spelling, games, points, the clock, the search, and a little mischief. The Dude handles the cardigans.</p>' +
         '<div class="row-actions"><button type="button" class="btn small primary" data-act="story">Meet the crew</button></div></div></section>' +
       accountPanelHtml() +
