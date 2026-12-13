@@ -142,3 +142,6 @@
   #c, #hero { filter: brightness(.86); }
   .overlay.dim { background: rgba(0, 0, 0, .45); }
 }
+
+/* The whole game is the page's main content (for screen readers); it adds no box of its own, so the layout is as before. */
+main.page { display: contents; }

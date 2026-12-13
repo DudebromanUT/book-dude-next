@@ -299,7 +299,8 @@ textarea.input { min-height: 120px; resize: vertical; line-height: 1.5; }
   font-weight: 650; font-size: .88rem; white-space: nowrap;
 }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.chip .n { font-family: var(--round); font-weight: 700; opacity: .65; font-size: .8rem; }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: .65; }
+.chip .n { font-family: var(--round); font-weight: 700; color: var(--muted); font-size: .8rem; }
 .chip.removable { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
 .chip.removable svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-linecap: round; }
 
@@ -589,7 +590,7 @@ dialog.sheet.small { max-width: 520px; }
 .fav-btn[aria-pressed="true"] { color: var(--coral); border-color: color-mix(in srgb, var(--coral) 45%, transparent); background: var(--coral-soft); }
 .fav-btn[aria-pressed="true"] svg { fill: currentColor; }
 .box { padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 14px; }
-.box h3 { font-family: var(--sans); font-size: .82rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 800; }
+.box h2, .box h3 { font-family: var(--sans); font-size: .82rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 800; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .range-row { display: flex; align-items: center; gap: 14px; }
 .range-row output { font-family: var(--round); font-weight: 800; font-size: 1.15rem; min-width: 52px; text-align: right; }

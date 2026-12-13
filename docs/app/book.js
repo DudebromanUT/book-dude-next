@@ -49,10 +49,10 @@ function quizBox(b, r) {
   const score = r.quizScore !== null ? '<p class="worth">Your AR quiz score: <b>' + fmtNum(r.quizScore) + '%</b></p>' : '';
   const result = r.earnedPoints !== null ? '<div class="earned"><span class="big">' + fmtNum(r.earnedPoints) + '</span><span><b>points earned</b><br><span class="hint">' + (r.quizDate ? 'Quiz taken ' + esc(fmtDay(r.quizDate)) : 'No quiz date, so this counts only in All time') + '</span></span></div>' : '';
   if (result && !grownupHere()) {
-    return '<div class="box quiz"><h3>AR quiz result</h3>' + (score || '<p class="worth">' + worth + '</p>') + result +
+    return '<div class="box quiz"><h2>AR quiz result</h2>' + (score || '<p class="worth">' + worth + '</p>') + result +
       '<p class="hint">Something wrong? A grown-up can change it in parent mode.</p></div>';
   }
-  return '<div class="box quiz"><h3>AR quiz result</h3>' + (score || '<p class="worth">' + worth + '</p>') + result +
+  return '<div class="box quiz"><h2>AR quiz result</h2>' + (score || '<p class="worth">' + worth + '</p>') + result +
     '<form class="stack" data-form="quiz" novalidate><div class="two">' +
       '<label class="field"><span>Points earned</span><input id="earned-input" class="input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.5" value="' + (r.earnedPoints !== null ? esc(r.earnedPoints) : '') + '"></label>' +
       '<label class="field"><span>Quiz date</span><input id="quiz-date" class="input" type="date" value="' + esc(r.quizDate) + '" max="' + today() + '"></label></div>' +
@@ -70,15 +70,15 @@ function quizBox(b, r) {
 function homeBox(b, r) {
   const grown = grownupHere();
   if (r.homePoints !== null) {
-    return '<div class="box home-points"><h3>Home points</h3><div class="earned"><span class="big">' + fmtNum(r.homePoints) + '</span><span><b>home ' + (r.homePoints === 1 ? 'point' : 'points') + '</b><br>' +
+    return '<div class="box home-points"><h2>Home points</h2><div class="earned"><span class="big">' + fmtNum(r.homePoints) + '</span><span><b>home ' + (r.homePoints === 1 ? 'point' : 'points') + '</b><br>' +
       '<span class="hint">' + (r.homeDate ? 'Given ' + esc(fmtDay(r.homeDate)) + '. ' : '') + 'They count like AR points for book money and screen time.</span></span></div>' +
       (grown ? '<div class="row-actions"><button type="button" class="btn small" data-act="home-change">Change</button><button type="button" class="btn small ghost" data-act="home-clear">Take them back</button></div>' : '') + '</div>';
   }
   if (!grown) {
-    return '<div class="box home-points"><h3>Home points</h3><p class="hint">No AR quiz for this book? Ask a grown-up: they can give points for it in parent mode, ' +
+    return '<div class="box home-points"><h2>Home points</h2><p class="hint">No AR quiz for this book? Ask a grown-up: they can give points for it in parent mode, ' +
       'and they count like AR points for book money and screen time.</p></div>';
   }
-  return '<div class="box home-points"><h3>Home points</h3><p class="hint">No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time.</p>' +
+  return '<div class="box home-points"><h2>Home points</h2><p class="hint">No AR quiz for this book? Give points for it here, and they count like AR points for book money and screen time.</p>' +
     '<div class="row-actions"><button type="button" class="btn small" data-act="home-change">Give points for this book</button></div></div>';
 }
 
@@ -140,7 +140,7 @@ function shelfHtml(b) {
   let extra = '';
   if (r.status === 'reading' || r.status === 'paused') {
     const p = r.progress || 0;
-    extra += '<div class="box"><h3>How far along?</h3><div class="range-row"><input type="range" id="progress" min="0" max="100" step="5" value="' + p + '" aria-label="Percent read"><output id="progress-out" for="progress">' + p + '%</output></div>' +
+    extra += '<div class="box"><h2>How far along?</h2><div class="range-row"><input type="range" id="progress" min="0" max="100" step="5" value="' + p + '" aria-label="Percent read"><output id="progress-out" for="progress">' + p + '%</output></div>' +
       '<label class="field"><span>Started on</span><input id="started-date" class="input" type="date" value="' + esc(r.startedDate) + '" max="' + today() + '"></label></div>';
   }
   if (r.status === 'finished') {
@@ -148,7 +148,7 @@ function shelfHtml(b) {
   }
   if (r.status === 'finished' || r.earnedPoints !== null) extra += quizBox(b, r);
   if (r.status === 'finished' || r.homePoints !== null) extra += homeBox(b, r);
-  return '<div class="shelf-head"><h3 class="label">My shelf</h3><button type="button" class="fav-btn" data-act="fav" aria-pressed="' + r.favorite + '">' + icon('heart') + '<span>Favorite</span></button></div>' +
+  return '<div class="shelf-head"><h2 class="label">My shelf</h2><button type="button" class="fav-btn" data-act="fav" aria-pressed="' + r.favorite + '">' + icon('heart') + '<span>Favorite</span></button></div>' +
     '<div class="status-grid" role="group" aria-label="Shelf">' + statusButtons(r) + '</div>' + (endingHtml(b, r) || extraLine(b, r)) +
     '<div class="rating-row"><span class="label" id="rating-label">My rating</span>' +
       '<div class="stars" role="group" aria-labelledby="rating-label">' +
@@ -167,7 +167,7 @@ function sheetHtml(b) {
       (chatOpen() ? '<button type="button" class="btn small ask-cobol" data-act="ask-cobol" data-ask="' + esc('Tell me about “' + b.title + '”' + (b.author ? ' by ' + b.author : '') + '. No spoilers, please.') + '">' + icon('cobol') + 'Ask COBOL</button>' : '') + '</div>' +
     '<p class="hint library-hint">Salt Lake County Library. Tap Place hold, then log in with your library card.</p></div></section>';
   const personal = '<section id="shelf-box" class="box" aria-label="My shelf">' + shelfHtml(b) + '</section>' +
-    '<section class="box"><h3><label for="note">My notes</label></h3><textarea id="note" class="input" placeholder="Favorite parts, characters, words to remember, what you thought…">' + esc(r.note) + '</textarea>' +
+    '<section class="box"><h2><label for="note">My notes</label></h2><textarea id="note" class="input" placeholder="Favorite parts, characters, words to remember, what you thought…">' + esc(r.note) + '</textarea>' +
     '<p class="hint" id="note-status">Private to this device. Saves as you type.</p></section>';
   if (b._custom) return sheetBar(b.title) + '<div class="sheet-body">' + hero + personal + customDetailsHtml(b) + '</div>';
 
@@ -194,13 +194,13 @@ function sheetHtml(b) {
 
   return sheetBar(b.title) +
     '<div class="sheet-body">' + hero + personal +
-      '<section class="box"><h3>About this book</h3><p class="desc">' + esc(b.description) + '</p>' +
+      '<section class="box"><h2>About this book</h2><p class="desc">' + esc(b.description) + '</p>' +
         '<p class="small-print">' + esc(b.description_kind || 'Summary') + descSource + (b.description_status ? ' · ' + esc(b.description_status) : '') + '</p>' +
         (b.heads_up ? '<div class="heads-up">' + icon('alert') + '<div><b>Heads up:</b> ' + esc(b.heads_up) + '</div></div>' : '') +
         dl(facts) + '</section>' +
-      '<section class="box"><h3>Accelerated Reader</h3>' + dl(ar) + (b.ar_notes ? '<p class="small-print">' + esc(b.ar_notes) + '</p>' : '') +
+      '<section class="box"><h2>Accelerated Reader</h2>' + dl(ar) + (b.ar_notes ? '<p class="small-print">' + esc(b.ar_notes) + '</p>' : '') +
         (b.ar_edition && fold(b.ar_edition) !== fold(b.title) && b.ar_edition !== b.ar_record_title && !/^Matched title variant/.test(b.ar_edition) ? '<p class="small-print">Edition: ' + esc(b.ar_edition) + '</p>' : '') + '</section>' +
-      '<section class="box"><h3>Awards</h3><div class="awards">' + b._awards.map(a => '<span class="tag">' + esc([a.year, a.award, a.category].filter(Boolean).join(' · ')) + '</span>').join('') + '</div>' +
+      '<section class="box"><h2>Awards</h2><div class="awards">' + b._awards.map(a => '<span class="tag">' + esc([a.year, a.award, a.category].filter(Boolean).join(' · ')) + '</span>').join('') + '</div>' +
         (b.selection_source ? '<p class="small-print">Award source: ' + links(b.selection_source) + '</p>' : '') +
         (b.catalog_notes ? '<p class="small-print">' + esc(b.catalog_notes) + '</p>' : '') + '</section>' +
     '</div>';
