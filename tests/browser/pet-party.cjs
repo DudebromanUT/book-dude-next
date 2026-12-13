@@ -419,7 +419,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     await old.addInitScript(() => { if (!localStorage.getItem('book-dude-next:pet')) localStorage.setItem('book-dude-next:pet', '2'); });
     assert.deepEqual([await visitor(old, true), await visitor(old), await visitor(old)], ['Gerald the octopus', 'Maple the Welsh terrier', 'Fig the gray tabby']);
     // December brings Jolly Old Gassy Nick: his first visit of the season comes right away, once, and then he waits his
-    // turn behind the others. Little green clouds float up behind him while he walks.
+    // turn behind the others. He flies around on gas power.
     const dec = [];
     for (let i = 0; i < 3; i++) dec.push(await visitor(old, false, '2026-12-13'));
     assert.deepEqual(dec, ['Jolly Old Gassy Nick the Santa', 'Reddy the red-tailed hawk', 'Gerald the octopus']);

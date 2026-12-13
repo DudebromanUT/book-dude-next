@@ -1173,13 +1173,18 @@ ol.fig-top li.me { font-weight: 700; }
 .critter-gerald.walking .arms { transform-box: view-box; transform-origin: 32px 36px; animation: gerald-arms .31s ease-in-out infinite alternate; }
 @keyframes gerald-shuffle { from { transform: translateY(0) rotate(-4deg) scaleX(1); } to { transform: translateY(-2px) rotate(4deg) scaleX(1.05); } }
 @keyframes gerald-arms { from { transform: skewX(-7deg); } to { transform: skewX(7deg); } }
-.critter-nick .puff { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
-.critter-nick.walking .puff, .critter-nick.hop .puff { animation: nick-puff 1.5s ease-out infinite; }
-.critter-nick.walking .puff-2, .critter-nick.hop .puff-2 { animation-delay: .5s; }
-.critter-nick.walking .puff-3, .critter-nick.hop .puff-3 { animation-delay: 1s; }
-.critter-nick.walking .critter-body > svg { transform-origin: 50% 95%; animation: nick-waddle .5s ease-in-out infinite alternate; }
-@keyframes nick-puff { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(-12px, -18px) scale(1.6); } }
-@keyframes nick-waddle { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-1px); } }
+.critter-pic { position: relative; display: block; height: 100%; width: fit-content; margin: 0 auto; transform-origin: 50% 100%; }
+.critter-pic > img:first-child { display: block; height: 100%; width: auto; -webkit-user-select: none; user-select: none; }
+/* Nick's gas: it sits off his back (he faces right; the picture flips when he heads left), jets while he flies and
+   toots once when he's tapped. */
+.critter-puff { position: absolute; left: -38%; top: 34%; width: 45%; height: auto; opacity: 0; transform-origin: 100% 55%; pointer-events: none; }
+.critter-nick.flying .critter-pic { animation: nick-fly .35s ease-in-out infinite alternate; }
+.critter.flying .critter-puff { opacity: 1; animation: puff-jet .14s ease-in-out infinite alternate; }
+.critter-nick.hop .critter-pic { animation: pet-hop .45s ease-out; }
+.critter.toot:not(.flying) .critter-puff { animation: puff-toot .9s ease-out; }
+@keyframes nick-fly { from { transform: rotate(9deg) translateY(0); } to { transform: rotate(13deg) translateY(-2px); } }
+@keyframes puff-jet { from { transform: scale(.85, .8); } to { transform: scale(1.08, 1.05); } }
+@keyframes puff-toot { 0% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; transform: scale(.9); } 100% { opacity: 0; transform: translate(-8px, -12px) scale(1.3); } }
 .critter.hop .critter-body > svg, .critter-bb.hop .critter-body { animation: pet-hop .45s ease-out; }
 /* BB, drawn by hand: waddles, sways, and keeps facing forward so the homework stays readable. */
 .critter-bb .critter-body { position: relative; }

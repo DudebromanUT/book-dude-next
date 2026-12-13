@@ -33,6 +33,7 @@ test('every crew member has an id, a name, a picture and something to say; the D
   for (const c of crew) {
     assert.ok(c.name, c.id + ' has a name');
     assert.ok(c.face ? fs.existsSync(path.join(DOCS, c.face)) : w.BookPets.art[c.art], c.id + ' has a picture that exists');
+    for (const pic of [c.walk && c.walk.img, c.walk && c.walk.puff].filter(Boolean)) assert.ok(fs.existsSync(path.join(DOCS, pic)), pic + ' exists');
     if (c.id !== 'dude') assert.ok(Array.isArray(c.lines) && c.lines.length >= 3, c.id + ' has lines');
   }
 });
@@ -52,6 +53,7 @@ test('Jolly Old Gassy Nick is around from December 1 through New Year\'s Day, an
   const nick = w.BOOK_CREW.find(c => c.id === 'nick');
   assert.equal(nick.title, 'Head of Gifts');
   assert.ok(!nick.ps, 'he signs no P.S.');
+  assert.ok(nick.visits.flies && nick.walk.puff, 'he flies around on gas power');
 });
 
 test('a device that has had visitors before gets Nick first, once each December', () => {

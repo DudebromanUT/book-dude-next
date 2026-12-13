@@ -12,7 +12,8 @@
  *   about    a sentence or two for the crew list
  *   lines    what they say in the speech bubble, and when tapped on a visit
  *   visits   to walk along the bottom of the screen now and then: { size, speed } in pixels and pixels a second, and
- *            flies: true for a bird; a face walks as itself, unless walk: { img, w, h } gives another picture
+ *            flies: true for a bird; a face walks as itself, unless walk: { img, w, h } gives another picture, drawn
+ *            facing right (walk.puff is a picture that shows behind them only while they move: Nick's gas)
  *   ps       the P.S. topics they sign under the bubble (only the crew members whose jobs they are)
  *   season   to be around only part of the year: { from: 'MM-DD', to: 'MM-DD' }, both days included (it can run past
  *            New Year's). Out of season they are off the list everywhere: no visits, no lines, not in the crew list
@@ -161,12 +162,14 @@ window.BOOK_CREW = [
     ]
   },
   {
-    id: 'nick', name: 'Jolly Old Gassy Nick', kind: 'Santa', title: 'Head of Gifts', art: 'nick',
+    id: 'nick', name: 'Jolly Old Gassy Nick', kind: 'Santa', title: 'Head of Gifts',
+    face: 'img/nick-face.webp', walk: { img: 'img/nick.webp', w: 58, h: 80, puff: 'img/nick-gas.webp' },
     // December only, through New Year's Day.
     season: { from: '12-01', to: '01-01' },
     about: 'Santa Claus. He checks his list twice, eats every cookie in Utah, and leaves a little green cloud wherever he goes. He spends the rest of the year at the North Pole, airing out the sleigh.',
-    // Little green clouds float up behind him as he walks. No sound effects. Santa has manners.
-    visits: { size: 60, speed: 30 },
+    // He flies around the screen like Reddy, on gas power: a green cloud jets out behind him while he's in the air, and
+    // one little toot when he's tapped. No sound effects. Santa has manners.
+    visits: { size: 80, speed: 120, flies: true, sink: 2 },
     lines: [
       'Ho ho ho! Excuse me. That last ho came out the other end.',
       'Head of Gifts here. The best gift is a book. The second-best gift is an open window.',
