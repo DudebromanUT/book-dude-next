@@ -24,6 +24,11 @@ this repo, a chat or the app.
   given, for her grown-ups only. The gift itself (who it is from, how much, and a message only if a grown-up shares
   one) is saved with her other things, which her devices download, so the note can't be. Run it after
   `001_foundation.sql`. Until it has been run, the app keeps each note on the grown-up's phone.
+- `006_change_log.sql`: who changed what. The database writes down each change to a reader's settings that her
+  grown-ups care about (reward rules, school, alerts, AR and reading goals, gifts, piano, her name, color and pets): who
+  made it (a grown-up by first name, or the reader on her own device), when, and only the parts that changed, before
+  and after. Nobody can add, change or remove a record; only her family's grown-ups can read it, under **Settings**,
+  **Recent changes**. Kept 90 days. Run it after `001_foundation.sql`. Until it has been run, nothing is recorded.
 - `usage-queries.sql`: questions to ask that record in the SQL Editor, one query each and none of them changes
   anything: her searches, searches that found nothing, the first thing she starts after opening the app, time's up,
   how long grown-up jobs take, minutes per activity, her screens, and problems. The Test reader is always left out.

@@ -1139,10 +1139,113 @@
     return Date.parse(rowAt) > Date.parse(pendingAt);
   }
 
+  /**
+   * One recorded change to a setting (supabase/006_change_log.sql: what it was before and after, only the parts that
+   * changed) as plain sentences for her grown-ups, like "Points per payout: 10 → 20". An empty list means nothing a
+   * grown-up would care about changed (the app's own bookkeeping), and the change isn't shown. Private things (the
+   * passcode, alert topics, the school link) say only that they changed, never what they are. `names` turns a color
+   * id into its name and a book id into its title.
+   */
+  function changeLines(key, before, after, names) {
+    names = names || {};
+    const color = id => (names.color && names.color(id)) || String(id);
+    const title = id => (names.book && names.book(id)) || 'a book';
+    const has = (o, k) => isPlain(o) && Object.prototype.hasOwnProperty.call(o, k);
+    const cash = n => (typeof n === 'number' ? '$' + (Number.isInteger(n) ? n : n.toFixed(2)) : '—');
+    const onOff = v => (v ? 'on' : 'off');
+    const num = n => (typeof n === 'number' ? String(n) : '—');
+    const dayName = d => { const t = Date.parse(d + 'T12:00:00Z'); return Number.isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    const quote = v => '“' + String(v || '') + '”';
+    const was = (label, a, b, show) => label + ': ' + show(a) + ' → ' + show(b);
+    const BIG = '(too big to show)';
+    if (before === BIG || after === BIG) return ['Changed a lot at once (a backup coming in, maybe)'];
+    const TITLES = { reward: 'the reward rules', schoolLink: 'the school quiz link', alerts: 'the alerts', arTrack: 'the AR goals', goals: 'the reading goals', gifts: 'her gifts', piano: 'piano practice', readerName: 'her name', accent: 'her color', pets: 'the visiting pets' };
+
+    if (key === 'readerName') return [before === null || before === undefined ? 'Her name: ' + quote(after) : was('Her name', before, after, quote)];
+    if (key === 'accent') return [before === null || before === undefined ? 'Color: ' + color(after) : was('Color', before, after, color)];
+    if (key === 'pets') return [before === null || before === undefined ? 'Visiting pets: ' + onOff(after) : was('Visiting pets', before, after, onOff)];
+    if (key === 'schoolLink') return [!before ? 'Added the school quiz link' : !after ? 'Removed the school quiz link' : 'Changed the school quiz link'];
+    if (key === 'alerts') {
+      if (!isPlain(before) || !Object.keys(before).length) return isPlain(after) && Object.keys(after).length ? ['Set up the alerts'] : [];
+      if (!isPlain(after)) return ['Turned off the alerts'];
+      const out = [];
+      if (has(before, 'grown') || has(after, 'grown')) out.push('Changed where the grown-ups’ alerts go');
+      if (has(before, 'kid') || has(after, 'kid')) out.push('Changed where her alerts go');
+      if (has(before, 'key') || has(after, 'key')) out.push('Changed the Pause and Resume code');
+      return out;
+    }
+    if (before === null || before === undefined) {
+      if (key === 'gifts' || key === 'piano') before = key === 'gifts' ? [] : {};
+      else return ['Set up ' + TITLES[key]];
+    }
+    if (after === null || after === undefined) return ['Removed ' + TITLES[key]];
+
+    if (key === 'reward') {
+      const L = {
+        on: ['Book Money Jar', onOff], perPoint: ['Dollars per point', cash], every: ['Points per payout', num],
+        where: ['Where the money goes', quote], prize: ['The reward', quote], paid: ['Payouts already deposited', num],
+        school: ['AR report total', v => (typeof v === 'number' ? String(v) : 'not used')],
+        screen: ['Screen time for points', onOff], minutes: ['Minutes for every 10 points', num],
+        bonus: ['Extra minutes for each book from the list', num], since: ['Extra minutes count for books finished on or after', v => (v ? dayName(v) : 'any day')],
+        given: ['Minutes already given', num], toJar: ['Her 10-point choices into the jar', num], toMinutes: ['Her 10-point choices into screen time', num]
+      };
+      const out = [];
+      for (const k of Object.keys(L)) if (has(before, k) || has(after, k)) out.push(was(L[k][0], before[k], after[k], L[k][1]));
+      if (has(before, 'special') || has(after, 'special')) {
+        const a = isPlain(before.special) ? before.special : {}, b = isPlain(after.special) ? after.special : {};
+        for (const id of Object.keys(b)) if (!has(a, id)) out.push('Added ' + title(id) + ' to the extra-minutes list');
+        for (const id of Object.keys(a)) if (!has(b, id)) out.push('Took ' + title(id) + ' off the extra-minutes list');
+        for (const id of Object.keys(b)) if (has(a, id) && a[id] !== b[id]) out.push(was('Extra minutes for ' + title(id), a[id], b[id], num));
+      }
+      if (has(before, 'code') || has(after, 'code')) out.push(!before.code ? 'Set the grown-up passcode' : !after.code ? 'Removed the grown-up passcode' : 'Changed the grown-up passcode');
+      return out;
+    }
+    if (key === 'goals') {
+      const out = [];
+      for (const y of Object.keys(Object.assign({}, before, after)).sort()) out.push(was('Reading goal for ' + y, before[y], after[y], num) + ' points');
+      return out;
+    }
+    if (key === 'arTrack') {
+      const out = [];
+      if (has(before, 'goal') || has(after, 'goal')) {
+        const a = isPlain(before.goal) ? before.goal : {}, b = isPlain(after.goal) ? after.goal : {};
+        if (a.quarter !== b.quarter) out.push(was('AR goal each quarter', a.quarter, b.quarter, num) + ' points');
+        if (a.year !== b.year) out.push(was('AR goal for the school year', a.year, b.year, num) + ' points');
+      }
+      if (has(before, 'quarters') || has(after, 'quarters')) out.push('Changed the school’s quarter dates');
+      if (has(before, 'missed') || has(after, 'missed')) out.push('Changed the points missed in a quarter');
+      if (has(before, 'before') || has(after, 'before')) {
+        const v = o => (isPlain(o) ? o.points + ' points (' + o.year + ')' : 'none');
+        out.push(was('Points from before the app', before.before, after.before, v));
+      }
+      return out;
+    }
+    if (key === 'piano') {
+      const out = [], mins = n => String(typeof n === 'number' ? n * PIANO_STEP : 0);
+      for (const d of Object.keys(Object.assign({}, before, after)).sort()) out.push(was('Piano on ' + dayName(d), before[d], after[d], mins) + ' minutes');
+      return out;
+    }
+    if (key === 'gifts') {
+      const a = new Map((Array.isArray(before) ? before : []).filter(isPlain).map(g => [g.id, g]));
+      const b = new Map((Array.isArray(after) ? after : []).filter(isPlain).map(g => [g.id, g]));
+      const what = g => (g.dollars ? cash(g.dollars) : g.minutes + ' minutes of screen time') + (g.from ? ' from ' + g.from : '');
+      const out = [];
+      for (const [id, g] of b) {
+        const old = a.get(id);
+        if (!old) out.push((g.undone ? 'Gave and took back ' : 'Gave ') + what(g));
+        else if (g.undone && !old.undone) out.push('Took back the gift of ' + what(g));
+        else if (!g.undone && old.undone) out.push('Gave back the gift of ' + what(g));
+      }
+      for (const [id, g] of a) if (!b.has(id)) out.push('Removed the gift of ' + what(g));
+      return out;
+    }
+    return [];
+  }
+
   return {
     SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, figChamps, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
-    schoolQuizzes, schoolHealth, findBook, readNextCandidates
+    schoolQuizzes, schoolHealth, findBook, readNextCandidates, changeLines
   };
 });

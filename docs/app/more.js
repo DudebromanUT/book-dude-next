@@ -1,7 +1,7 @@
 /* Settings (the More tab): her name and color, the visiting pets, book money settings, backups, and how this device is
  * doing. On a grown-up's phone, setup only, in four groups (renderSetup below). */
 
-import { C, $$, esc, plural, fmtDay, localDay, DUDE, CREW, fill } from './util.js';
+import { C, $, $$, esc, plural, fmtDay, localDay, DUDE, CREW, fill } from './util.js';
 import { faceHtml } from './dude-talk.js';
 import { icon } from './icons.js';
 import { CATALOG_BOOKS } from './books.js';
@@ -13,12 +13,13 @@ import { alertsPanelHtml } from './alerts.js';
 import { coversItem } from './offline.js';
 import { accountPanelHtml } from './account.js';
 import { guideButtonHtml } from './guide.js';
-import { activeKid, activeKidName } from './cloud.js';
+import { activeKid, activeKidName, isGrownup } from './cloud.js';
+import { changesHtml, loadChanges } from './changes.js';
 import { hasToday } from './today.js';
 import { grownupHere, parentOn, parentPanelHtml } from './grownup.js';
 import { APP_VERSION } from './version.js';
 
-const ACCENTS = { emerald: 'Emerald', leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
+export const ACCENTS = { emerald: 'Emerald', leather: 'Leather', rug: 'Rug red', brass: 'Brass', ivy: 'Ivy', teal: 'Teal', navy: 'Navy', plum: 'Plum', berry: 'Berry' };
 
 // One of the Reading Room's pets wanders by each time the app opens (docs/pets.js, with the crew from docs/crew.js).
 export function startPets() {
@@ -120,15 +121,23 @@ const GROUPS = [
   ['school', 'School', 'Her quiz results from school: the email link and her AR report total.', () => schoolPanelHtml()],
   ['alerts', 'Alerts', 'A phone alert when the screen-time clock starts, changes and runs out.', () => alertsPanelHtml()],
   ['family', 'Family and this device', 'Who’s signed in, backups, and how this phone is doing.',
-    f => accountPanelHtml() + backupsHtml(f) + deviceHtml(f) + aboutHtml(f) + PRIVACY]
+    f => accountPanelHtml() + backupsHtml(f) + deviceHtml(f) + aboutHtml(f) + PRIVACY],
+  // Only on a grown-up's own sign-in: her devices, even in parent mode, can't read it.
+  ['changes', 'Recent changes', 'Who changed which setting, and what it was before and after.', () => '<section class="panel">' + changesHtml() + '</section>', () => isGrownup()]
 ];
+
+// Recent changes load when their group opens, and fill it in when they arrive.
+const fillChanges = () => { const body = $('details.set-group[data-group="changes"][open] .set-body', main); if (body) body.innerHTML = '<section class="panel">' + changesHtml() + '</section>'; };
+main.addEventListener('toggle', e => {
+  if (e.target.matches && e.target.matches('details.set-group[data-group="changes"]') && e.target.open) { fillChanges(); loadChanges(false, fillChanges); }
+}, true);
 
 function renderSetup() {
   const open = new Set($$('details.set-group[open]', main).map(d => d.dataset.group));
   const f = facts();
   main.innerHTML =
     '<header class="view-head"><div><p class="kicker">Setup for ' + esc(activeKidName() || state.settings.readerName || 'her') + '</p><h1>Settings</h1></div></header>' +
-    GROUPS.map(([id, title, line, html]) => '<details class="set-group" data-group="' + id + '"' + (open.has(id) ? ' open' : '') + '>' +
+    GROUPS.filter(g => !g[4] || g[4]()).map(([id, title, line, html]) => '<details class="set-group" data-group="' + id + '"' + (open.has(id) ? ' open' : '') + '>' +
       '<summary><span class="set-title">' + title + '</span><span class="set-line">' + line + '</span></summary>' +
       '<div class="set-body">' + html(f) + '</div></details>').join('') +
     '<div class="row-actions set-foot"><button type="button" class="btn small" data-act="guide">How Book Dude works</button></div>';

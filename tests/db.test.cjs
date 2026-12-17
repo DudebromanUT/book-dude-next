@@ -13,6 +13,7 @@ const SCORES = path.join(__dirname, '..', 'supabase', '002_scores.sql');
 const BUTTON = path.join(__dirname, '..', 'supabase', '003_timer_button.sql');
 const USAGE = path.join(__dirname, '..', 'supabase', '004_usage.sql');
 const NOTES = path.join(__dirname, '..', 'supabase', '005_gift_notes.sql');
+const CHANGES = path.join(__dirname, '..', 'supabase', '006_change_log.sql');
 const STUB = path.join(__dirname, 'db', 'supabase-stub.sql');
 const DB = 'bookdude_test_' + process.pid;
 
@@ -65,12 +66,13 @@ if (!BASE) {
     r = psql(DB, ['-f', BUTTON]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', USAGE]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', NOTES]); assert.ok(r.ok, r.err);
+    r = psql(DB, ['-f', CHANGES]); assert.ok(r.ok, r.err);
   });
   test.after(() => { psql('postgres', ['-c', 'drop database if exists ' + DB + ' with (force)']); });
 
   test('the script can be run again without changing or losing anything', () => {
     assert.equal(changed('owner', 'insert into public.families (name) values (\'Keep me\')'), 1);
-    for (const file of [MIGRATION, SCORES, BUTTON, USAGE, NOTES]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
+    for (const file of [MIGRATION, SCORES, BUTTON, USAGE, NOTES, CHANGES]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
     assert.equal(rows('owner', 'select name from public.families').length, 1);
     assert.equal(changed('owner', 'delete from public.families'), 1);
   });
@@ -95,7 +97,7 @@ if (!BASE) {
     assert.deepEqual(can('anon', 'tables'), []);
     assert.deepEqual(can('authenticated', 'functions'), ['create_invite', 'create_kid', 'grownup_family', 'invite_ok', 'is_admin', 'kid_sign_in', 'kid_sign_out',
       'me', 'my_family', 'my_kids', 'ping', 'reset_grownup', 'save_scores', 'save_usage', 'scoreboard', 'set_kid_password', 'sign_out_kid', 'timer_button']);
-    assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'gift_notes:DELETE,SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT', 'usage_events:SELECT']);
+    assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'gift_notes:DELETE,SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT', 'setting_changes:SELECT', 'usage_events:SELECT']);
     // Gift notes: a new note names only the reader, the gift and its words, and a change can only change the words.
     const cols = priv => rows('owner', 'select a.attname as name from pg_attribute a where a.attrelid = \'public.gift_notes\'::regclass and a.attnum > 0 and not a.attisdropped ' +
       'and has_column_privilege(\'authenticated\', a.attrelid, a.attnum, ' + lit(priv) + ') order by a.attnum').map(r => r.name);
@@ -682,5 +684,94 @@ if (!BASE) {
     run('owner', 'delete from public.kids where id = ' + lit(P.pip));
     assert.deepEqual(notes(P.gus), []);
     assert.equal(notes(P.ned).length, 1);
+  });
+  // Who changed what (supabase/006_change_log.sql). A fresh cast: the Keepers (grown-ups Kay and Kip, reader Kit) and
+  // the Strangers (grown-up Sam, reader Sue).
+  test('recent changes: the database writes down who changed which setting and what changed; only her family\'s grown-ups can read it, and nobody can write it', () => {
+    P.kay = signup('kay@example.com', ownerInvite('Keepers'), 'Kay').id;
+    P.kip = signup('kip@example.com', rpc(P.kay, 'create_invite(admin => false)').code, 'Kip').id;
+    P.sam = signup('sam@example.com', ownerInvite('Strangers'), 'Sam').id;
+    P.kit = rpc(P.kay, 'create_kid(\'Kit\', \'kit\', \'falcon-77\')').kid.id;
+    P.sue = rpc(P.sam, 'create_kid(\'Sue\', \'sue\', \'robin-8888\')').kid.id;
+    P.kitPad = device(); P.suePad = device();
+    assert.equal(rpc(P.kitPad, 'kid_sign_in(\'kit\', \'falcon-77\')').ok, true);
+    assert.equal(rpc(P.suePad, 'kid_sign_in(\'sue\', \'robin-8888\')').ok, true);
+    const log = who => rows(who, 'select key, before, after, by_name, by_reader, by_user from public.setting_changes order by id');
+    let t = 0;
+    const at = () => new Date(Date.UTC(2026, 11, 1, 12, 0, t++)).toISOString();
+    // Saved the way the app saves a setting: { v: its value }.
+    const save = (who, kid, key, value) => assert.equal(changed(who, upsert(kid, 'setting', key, { v: value }, at())), 1);
+
+    // Kay sets up the reward rules (a new setting: no before), then Kip changes two of them.
+    const rules = { on: true, every: 10, perPoint: 1, minutes: 30, toJar: 0, updatedAt: '2026-12-01T12:00:00.000Z' };
+    save(P.kay, P.kit, 'reward', rules);
+    save(P.kip, P.kit, 'reward', Object.assign({}, rules, { every: 20, minutes: 45, updatedAt: '2026-12-02T12:00:00.000Z' }));
+    // A save that changes only the stamp, or nothing, isn't a change.
+    save(P.kip, P.kit, 'reward', Object.assign({}, rules, { every: 20, minutes: 45, updatedAt: '2026-12-03T12:00:00.000Z' }));
+    // Kit, on her own iPad, puts 10 points into the jar and changes her color; her game saves aren't recorded.
+    save(P.kitPad, P.kit, 'reward', Object.assign({}, rules, { every: 20, minutes: 45, toJar: 1, updatedAt: '2026-12-04T12:00:00.000Z' }));
+    save(P.kitPad, P.kit, 'accent', 'emerald');
+    save(P.kitPad, P.kit, 'accent', 'plum');
+    save(P.kitPad, P.kit, 'arcade', { E1M1: 900 });
+    // Kay gives her a gift; then takes it back. Only that gift is kept, not the whole list.
+    const old = { id: 'gift0001', at: '2026-11-01T12:00:00.000Z', from: 'Dad', minutes: 15, dollars: 0 };
+    const gift = { id: 'gift0002', at: '2026-12-05T12:00:00.000Z', from: 'Mom', minutes: 0, dollars: 5 };
+    save(P.kay, P.kit, 'gifts', [old]);
+    save(P.kay, P.kit, 'gifts', [gift, old]);
+    save(P.kay, P.kit, 'gifts', [Object.assign({}, gift, { undone: '2026-12-05T13:00:00.000Z' }), old]);
+    // An older copy arriving late never replaces a newer one, so it isn't recorded either.
+    assert.equal(changed(P.kip, upsert(P.kit, 'setting', 'accent', { v: 'sunset' }, '2026-11-01T00:00:00.000Z')), 0);
+
+    const kit = log(P.kay);
+    const gifts = kit.filter(c => c.key === 'gifts');
+    assert.deepEqual(kit.map(c => [c.key, c.by_name, c.by_reader]), [
+      ['reward', 'Kay', false], ['reward', 'Kip', false], ['reward', 'Kit', true],
+      ['accent', 'Kit', true], ['accent', 'Kit', true], ['gifts', 'Kay', false], ['gifts', 'Kay', false], ['gifts', 'Kay', false]]);
+    assert.deepEqual([kit[0].before, kit[0].after], [null, rules]);
+    assert.deepEqual([kit[1].before, kit[1].after], [{ every: 10, minutes: 30 }, { every: 20, minutes: 45 }], 'only what changed, without the stamp');
+    assert.deepEqual([kit[2].before, kit[2].after], [{ toJar: 0 }, { toJar: 1 }]);
+    assert.deepEqual([kit[3].before, kit[3].after, kit[4].before, kit[4].after], [null, 'emerald', 'emerald', 'plum']);
+    assert.deepEqual([gifts[1].before, gifts[1].after], [[], [gift]], 'one new gift');
+    assert.deepEqual([gifts[2].before, gifts[2].after], [[gift], [Object.assign({}, gift, { undone: '2026-12-05T13:00:00.000Z' })]]);
+    assert.equal(kit[1].by_user, P.kip);
+
+    // Both her grown-ups read it. Her iPad, the other family, its reader's device and a visitor see nothing.
+    assert.deepEqual(log(P.kip), kit);
+    for (const who of [P.kitPad, P.sam, P.suePad, device()]) assert.deepEqual(log(who), []);
+    refused('anon', 'select * from public.setting_changes', /permission denied/);
+    // Nobody can write, change or remove a record, not even her grown-ups.
+    for (const who of [P.kay, P.kitPad, P.sam]) {
+      refused(who, 'insert into public.setting_changes (kid_id, key) values (' + lit(P.kit) + ', \'reward\')', /permission denied/);
+      refused(who, 'update public.setting_changes set by_name = \'Nobody\'', /permission denied/);
+      refused(who, 'delete from public.setting_changes', /permission denied/);
+    }
+    // The other family's changes are theirs alone.
+    save(P.sam, P.sue, 'pets', false);
+    assert.deepEqual(log(P.sam).map(c => [c.key, c.by_name]), [['pets', 'Sam']]);
+    assert.equal(log(P.kay).length, kit.length);
+
+    // Running the script again keeps every record.
+    const r = psql(DB, ['-f', CHANGES]); assert.ok(r.ok, r.err);
+    assert.equal(log(P.kay).length, kit.length);
+
+    // A change too big to be a person's is noted without its contents.
+    save(P.kay, P.kit, 'piano', Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [new Date(Date.UTC(2023, 0, 1) + i * 864e5).toISOString().slice(0, 10), 2])));
+    assert.deepEqual(log(P.kay).slice(-1).map(c => [c.key, c.after]), [['piano', '(too big to show)']]);
+
+    // 90 days, and at most 3,000 for one reader; the other family's are not touched.
+    run('owner', 'update public.setting_changes set at = now() - interval \'91 days\' where kid_id = ' + lit(P.kit) + ' and key = \'accent\'');
+    run('owner', 'insert into public.setting_changes (kid_id, key, after) select ' + lit(P.kit) + ', \'pets\', \'true\'::jsonb from generate_series(1, 3100)');
+    save(P.kip, P.kit, 'pets', false);
+    const kept = rows('owner', 'select key from public.setting_changes where kid_id = ' + lit(P.kit) + ' order by id');
+    assert.equal(kept.length, 3000);
+    assert.equal(kept.filter(c => c.key === 'accent').length, 0);
+    assert.equal(log(P.sam).length, 1);
+
+    // A grown-up's removed sign-in keeps their changes, with their name; removing a reader removes hers.
+    run('owner', 'delete from auth.users where id = ' + lit(P.kip));
+    assert.ok(rows('owner', 'select by_user from public.setting_changes where by_name = \'Kip\'').every(c => c.by_user === null));
+    run('owner', 'delete from public.kids where id = ' + lit(P.kit));
+    assert.equal(rows('owner', 'select 1 from public.setting_changes where kid_id = ' + lit(P.kit)).length, 0);
+    assert.equal(log(P.sam).length, 1);
   });
 }

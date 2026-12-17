@@ -228,7 +228,13 @@ function handle(method, url, who, net, body) {
       'shut Rewards How her points turn into book money and screen time, and the grown-up passcode.',
       'shut School Her quiz results from school: the email link and her AR report total.',
       'shut Alerts A phone alert when the screen-time clock starts, changes and runs out.',
-      'shut Family and this device Who’s signed in, backups, and how this phone is doing.']);
+      'shut Family and this device Who’s signed in, backups, and how this phone is doing.',
+      'shut Recent changes Who changed which setting, and what it was before and after.']);
+    // Recent changes, before the family account records them (supabase/006_change_log.sql not run yet): it says how to start.
+    await p.click('.set-group[data-group="changes"] > summary');
+    await p.waitForFunction(() => /Not recording yet/.test(document.querySelector('#changes-state') ? document.querySelector('#changes-state').textContent : ''));
+    assert.match(clean(await p.textContent('#changes-state')), /an admin runs supabase\/006_change_log\.sql once in the Supabase SQL Editor/);
+    await p.click('.set-group[data-group="changes"] > summary');
     assert.equal(await p.$$eval('#reader-name, [data-act="accent"], #pets-on, [data-act="story"], [data-act="given-plus"]', l => l.length), 0);
     const inGroup = sel => p.$eval(sel, e => e.closest('.set-group').dataset.group);
     assert.deepEqual([await inGroup('#school-link'), await inGroup('#school-on'), await inGroup('#alerts-panel'), await inGroup('#account-panel'), await inGroup('#restore-file')],
@@ -242,7 +248,7 @@ function handle(method, url, who, net, body) {
     const given = () => dad.net.saved.filter(r => r.kind === 'setting' && r.id === 'reward').map(r => r.data.v.given).pop();
     await p.click('[data-act="bank-minus"]');
     await p.waitForFunction(() => document.querySelector('#screen-bank').textContent === '0');
-    assert.deepEqual((await groups()).map(g => g.split(' ')[0]), ['open', 'shut', 'shut', 'shut']);
+    assert.deepEqual((await groups()).map(g => g.split(' ')[0]), ['open', 'shut', 'shut', 'shut', 'shut']);
     assert.ok(await p.$('[data-act="bank-minus"][disabled]'), 'an empty bank can’t go lower');
     await until(async () => given() === 30, 'the bank fix in the account');
     await p.click('[data-act="bank-plus"]');

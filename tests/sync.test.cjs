@@ -56,3 +56,33 @@ test('arcade scores: two sets become one with the better result on each level, a
   // They travel with the reader like her other settings.
   assert.deepEqual(C.cloudValue(C.cloudRow('setting', 'arcade', best, '2026-11-15T10:00:00Z')).value, best);
 });
+
+test('recent changes say what changed in plain words, keep private things private, and skip bookkeeping', () => {
+  const names = { color: id => ({ teal: 'Teal', plum: 'Plum' })[id], book: id => ({ 'holes--louis-sachar': 'Holes' })[id] };
+  const say = (key, a, b) => C.changeLines(key, a, b, names);
+  assert.deepEqual(say('reward', { every: 10, minutes: 30 }, { every: 20, minutes: 45 }), ['Points per payout: 10 → 20', 'Minutes for every 10 points: 30 → 45']);
+  assert.deepEqual(say('reward', { perPoint: 1 }, { perPoint: 0.5 }), ['Dollars per point: $1 → $0.50']);
+  assert.deepEqual(say('reward', { toJar: 2 }, { toJar: 3 }), ['Her 10-point choices into the jar: 2 → 3']);
+  assert.deepEqual(say('reward', { special: {} }, { special: { 'holes--louis-sachar': 30 } }), ['Added Holes to the extra-minutes list']);
+  assert.deepEqual(say('reward', { schoolNew: {}, codeReset: '' }, { schoolNew: { q1: 2 }, codeReset: '2026-12-01' }), [], 'bookkeeping only: not shown');
+  assert.deepEqual(say('reward', null, { on: true, every: 10 }), ['Set up the reward rules']);
+  // The passcode, the alert topics and the school link: that they changed, never what they are.
+  assert.deepEqual(say('reward', { code: 'aaaa1111' }, { code: 'bbbb2222' }), ['Changed the grown-up passcode']);
+  assert.deepEqual(say('alerts', { grown: 'topic-one-abc' }, { grown: 'topic-two-xyz' }), ['Changed where the grown-ups’ alerts go']);
+  assert.deepEqual(say('schoolLink', 'https://a.example/x?key=1', 'https://a.example/x?key=2'), ['Changed the school quiz link']);
+  for (const line of [].concat(say('reward', { code: 'aaaa1111' }, { code: 'bbbb2222' }), say('alerts', { grown: 'topic-one-abc' }, { grown: 'topic-two-xyz' }), say('schoolLink', '', 'https://a.example/x?key=1')))
+    assert.doesNotMatch(line, /aaaa|bbbb|topic-|example|key=/);
+  assert.deepEqual(say('accent', 'teal', 'plum'), ['Color: Teal → Plum']);
+  assert.deepEqual(say('readerName', 'Mia', 'Mimi'), ['Her name: “Mia” → “Mimi”']);
+  assert.deepEqual(say('pets', true, false), ['Visiting pets: on → off']);
+  assert.deepEqual(say('piano', {}, { '2026-12-14': 3 }), ['Piano on Mon, Dec 14: 0 → 45 minutes']);
+  assert.deepEqual(say('piano', null, { '2026-12-14': 2 }), ['Piano on Mon, Dec 14: 0 → 30 minutes']);
+  const gift = { id: 'gift0002', at: '2026-12-05T12:00:00.000Z', from: 'Mom', minutes: 0, dollars: 5 };
+  assert.deepEqual(say('gifts', [], [gift]), ['Gave $5 from Mom']);
+  assert.deepEqual(say('gifts', [gift], [Object.assign({}, gift, { undone: '2026-12-05T13:00:00.000Z' })]), ['Took back the gift of $5 from Mom']);
+  assert.deepEqual(say('gifts', [], [{ id: 'g3', from: 'Dad', minutes: 15, dollars: 0 }]), ['Gave 15 minutes of screen time from Dad']);
+  assert.deepEqual(say('arTrack', { goal: { quarter: 62.5, year: 250 } }, { goal: { quarter: 70, year: 250 } }), ['AR goal each quarter: 62.5 → 70 points']);
+  assert.deepEqual(say('goals', { 2026: 40 }, { 2026: 50 }), ['Reading goal for 2026: 40 → 50 points']);
+  assert.deepEqual(say('piano', '(too big to show)', '(too big to show)'), ['Changed a lot at once (a backup coming in, maybe)']);
+  assert.deepEqual(say('timer', { a: 1 }, { a: 2 }), [], 'anything else isn\'t described');
+});

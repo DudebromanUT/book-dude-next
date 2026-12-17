@@ -1362,3 +1362,11 @@ textarea.input.gift-note { min-height: 64px; }
 .progress-more[open] > summary::after { margin-top: 5px; transform: rotate(-135deg); }
 .progress-more > .stack { margin-top: 16px; }
 .ready-quiz { margin-top: 16px; }
+
+/* Recent changes (a grown-up's Settings): who changed what, newest first, by day. */
+.changes { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.changes li { padding: 9px 12px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.change-who { margin: 0 0 2px; font-size: .86rem; }
+.change-who span { color: var(--muted); margin-left: 4px; }
+.change-what { margin: 0; color: var(--ink-2); line-height: 1.4; overflow-wrap: anywhere; }
+

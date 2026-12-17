@@ -101,6 +101,12 @@ function handle(method, url, headers, body) {
       ' order by rev asc limit ' + Number(u.searchParams.get('limit') || 1000) + ') t');
     return r.ok ? { status: 200, json: JSON.parse(r.out) } : refusal(r.err);
   }
+  if (u.pathname === '/rest/v1/setting_changes' && method === 'GET') {
+    const eq = (u.searchParams.get('kid_id') || '').replace(/^eq\./, '');
+    const r = run(who, 'select coalesce(jsonb_agg(t), \'[]\'::jsonb) from (select key, before, after, by_name, by_reader, at from public.setting_changes where kid_id = ' + lit(eq) +
+      ' order by at desc, id desc limit ' + Number(u.searchParams.get('limit') || 1000) + ') t');
+    return r.ok ? { status: 200, json: JSON.parse(r.out) } : refusal(r.err);
+  }
   if (u.pathname === '/rest/v1/items' && method === 'POST') {
     const r = run(who, 'insert into public.items (kid_id, kind, id, data, client_at, deleted) select kid_id, kind, id, data, client_at, deleted from jsonb_to_recordset(' + lit(JSON.stringify(body)) +
       '::jsonb) as x(kid_id uuid, kind text, id text, data jsonb, client_at timestamptz, deleted boolean) ' +
@@ -147,7 +153,7 @@ async function until(what, check, ms) {
   const admin = sql => { const r = psql('postgres', ['-c', sql]); assert.ok(r.ok, r.err); };
   admin('drop database if exists ' + DB);
   admin('create database ' + DB);
-  for (const file of [path.join(ROOT, 'tests', 'db', 'supabase-stub.sql'), path.join(ROOT, 'supabase', '001_foundation.sql'), path.join(ROOT, 'supabase', '002_scores.sql'), path.join(ROOT, 'supabase', '003_timer_button.sql'), path.join(ROOT, 'supabase', '004_usage.sql')]) {
+  for (const file of [path.join(ROOT, 'tests', 'db', 'supabase-stub.sql'), path.join(ROOT, 'supabase', '001_foundation.sql'), path.join(ROOT, 'supabase', '002_scores.sql'), path.join(ROOT, 'supabase', '003_timer_button.sql'), path.join(ROOT, 'supabase', '004_usage.sql'), path.join(ROOT, 'supabase', '006_change_log.sql')]) {
     const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err);
   }
   const server = await serve();
@@ -379,6 +385,25 @@ async function until(what, check, ms) {
     assert.match(text, /^reader,Mia\nbook_records,\d+\nfinished_books,1\n/);
     assert.match(text, /\npoints_for_rewards,[\d.]+\n/);
     await dad.p.click('#confirm [data-act="close-confirm"]');
+
+    /* ---- Recent changes: who changed which setting, from what to what, for her grown-ups only ---- */
+    await dad.p.evaluate(async () => {
+      const s = await import('/book-dude-next/app/state.js'), C = window.ReadingCore;
+      await s.saveSetting('reward', C.reward(Object.assign({}, s.state.settings.reward, { every: 20, updatedAt: new Date().toISOString() })));
+    });
+    await until('his change in her account', () => item(MIA, 'setting', 'reward').data.v.every === 20);
+    const changesText = async () => clean(await dad.p.innerText('details[data-group="changes"] .set-body'));
+    await dad.p.click('details[data-group="changes"] > summary');
+    await until('the changes', async () => /Points per payout: 10 → 20/.test(await changesText()));
+    const changesSeen = await changesText();
+    assert.match(changesSeen, /Today Dad \d{1,2}:\d\d [AP]M Points per payout: 10 → 20/i, 'newest first: Dad, and what it was before and after');
+    assert.match(changesSeen, /Mia, on her device \d{1,2}:\d\d [AP]M Color: Teal/, 'her own change, from her iPad');
+    assert.doesNotMatch(changesSeen, /timer|arcade|famclock/, 'the clock and game saves aren\'t settings changes');
+    if (process.env.SHOTS) { await dad.p.evaluate(() => { if (window.BookPets) window.BookPets.stop(); document.querySelector('details[data-group="changes"] .changes').scrollIntoView({ block: 'center' }); }); await shot(dad.p, 'recent-changes'); }
+    // Her iPad has no such group, and the account won't give her the record if she asks.
+    assert.equal(await pad.p.$('details[data-group="changes"]'), null);
+    const herLog = await pad.p.evaluate(async () => (await (await import('/book-dude-next/app/cloud.js')).call('GET', '/rest/v1/setting_changes?select=key&kid_id=eq.' + (await import('/book-dude-next/app/cloud.js')).activeKid())).json);
+    assert.deepEqual(herLog, []);
 
     /* ---- Game scores: hers on every device, the best of each level, and the family's scoreboard ---- */
     const scoresKey = 'book-dude:arcade:/book-dude-next/kid:' + MIA + ':maple-madness:records';
