@@ -1,12 +1,13 @@
-/* Sending the screen-time alerts to ntfy (ntfy.sh): what they say, the pictures and buttons they carry, and the
- * heads-up and time's up handed to ntfy to deliver later. Nothing else in Book Dude is needed here, so the Fig-o-Clock
+/* Sending the screen-time alerts to ntfy (ntfy.sh), by way of the family account: what they say, the pictures and
+ * buttons they carry, and the heads-up and time's up handed to ntfy to deliver later. Nothing else in Book Dude is needed here, so the Fig-o-Clock
  * page (docs/timer) uses this too when a grown-up taps Pause or Resume on an alert.
  *
  * `to` is { grown, kid, key }: the grown-ups' topic, her iPad's topic, and the pause code. Only the grown-ups' alerts
  * carry the pause code (in their Pause and Resume buttons, and the Fig-o-Clock link); her iPad's never do. `page` is
  * the Fig-o-Clock's address. */
 
-export const NTFY = 'https://ntfy.sh';
+import { CLOUD } from './config.js';
+
 export const WARN = 5;   // the heads-up comes this many minutes before the end
 const PICTURE = { start: 'awake', add: 'awake', resume: 'awake', pause: 'paused', warn: 'yawn', up: 'asleep', stop: 'asleep', test: 'awake' };
 const PRIORITY = { warn: 4, up: 5 };   // the rest are normal (3); 5 comes through even on a quiet phone
@@ -91,7 +92,8 @@ function figLink(c, topic, page, key, todo) {
   return page + '#' + parts.join('&');
 }
 
-async function publish(to, kid, event, c, page, extra) {
+// One alert, as ntfy's JSON message (without the topic: the family account fills that in from her alerts setting).
+function message(to, kid, event, c, page, extra) {
   const topic = kid ? to.kid : to.grown;
   const [ title, message ] = kid ? kidAlert(event, c) : grownupAlert(event, c);
   const key = kid ? '' : to.key || '';
@@ -105,52 +107,56 @@ async function publish(to, kid, event, c, page, extra) {
   // Time's up: the grown-ups get a button for each of her devices' lock apps (ntfy shows three buttons at most).
   if (!kid && event === 'up') LOCKS.forEach(l => actions.push({ action: 'view', label: l.label, url: l.url }));
   actions.push({ action: 'view', label: 'Fig-o-Clock', url: click });
+  return { to: kid ? 'kid' : 'grown', msg: Object.assign({
+    title, message, priority: PRIORITY[event] || 3, click,
+    attach: page + 'img/fig-' + PICTURE[event] + '.png', filename: 'fig.png', actions
+  }, extra || {}) };
+}
+
+// ntfy.sh doesn't take alerts sent from web pages, so they go through the family account (supabase/007_alert_relay.sql),
+// which checks the pause code and sends them on. 'ok', 'offline', 'setup' (that script hasn't been run yet), 'unknown'
+// (the account doesn't know this pause code yet), 'busy' (too many this hour) or 'failed'.
+async function relay(name, body) {
   try {
-    const res = await fetch(NTFY + '/', { method: 'POST', body: JSON.stringify(Object.assign({
-      topic, title, message, priority: PRIORITY[event] || 3, click,
-      attach: page + 'img/fig-' + PICTURE[event] + '.png', filename: 'fig.png', actions
-    }, extra || {})) });
-    return res.ok;
+    const res = await fetch(CLOUD.url + '/rest/v1/rpc/' + name, {
+      method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = await res.json().catch(() => null);
+    if (res.status === 404 && json && /PGRST202|42883/.test(json.code || '')) return { said: 'setup' };
+    if (!res.ok || !json) return { said: 'failed' };
+    return json.ok ? Object.assign({ said: 'ok' }, json) : { said: json.error === 'unknown' || json.error === 'busy' ? json.error : 'failed' };
   } catch (e) {
-    return false;
+    return { said: 'offline' };
   }
 }
-// Cancels a scheduled alert (or takes back a delivered one). Nothing there to cancel is fine.
-async function cancel(topic, seq) {
-  try { await fetch(NTFY + '/' + topic + '/' + seq, { method: 'DELETE' }); } catch (e) { /* offline: it may still come */ }
-}
+const send = async (to, calls, clear) => calls.length ? (await relay('send_alerts', { pause_key: to.key || '', calls, clear: !!clear })).said : 'ok';
 const seqId = (c, which) => 'bookdude-' + c.id + '-' + which;
 
 /**
- * Sends the alerts for a change to the clock ('start', 'add', 'pause', 'resume' or 'stop') to both topics, and sets,
- * moves or cancels the heads-up and time's up. Returns true if the grown-ups' alert went (false: offline, most likely).
+ * Sends the alerts for a change to the clock ('start', 'add', 'pause', 'resume' or 'stop') to both topics, cancels
+ * the heads-up and time's up still waiting at ntfy, and sets them again while it runs. Returns what relay() says.
  */
 export async function sendClock(event, clock, to, page) {
   const now = Date.now();
   const c = Object.assign({ added: 0, back: 0, bank: -1 }, clock);
   c.left = Math.ceil(c.leftMs / 60000);
   c.endsText = c.ends ? timeText(c.ends) : '';
-  const one = async kid => {
-    const topic = kid ? to.kid : to.grown;
-    if (!topic) return true;
-    // The heads-up and time's up for this clock: cleared first, then set again if it's running.
-    if (event !== 'start') await Promise.all([ cancel(topic, seqId(c, 'warn')), cancel(topic, seqId(c, 'up')) ]);
-    const sent = await publish(to, kid, event, c, page);
+  const calls = [];
+  [ false, true ].forEach(kid => {
+    if (!(kid ? to.kid : to.grown)) return;
+    calls.push(message(to, kid, event, c, page));
     if (c.s === 'r' && c.ends > now + 15000) {
-      const later = [];
-      if (c.ends - WARN * 60000 > now + 30000) later.push(publish(to, kid, 'warn', c, page, { delay: String(Math.round((c.ends - WARN * 60000) / 1000)), sequence_id: seqId(c, 'warn') }));
-      later.push(publish(to, kid, 'up', c, page, { delay: String(Math.round(c.ends / 1000)), sequence_id: seqId(c, 'up') }));
-      await Promise.all(later);
+      if (c.ends - WARN * 60000 > now + 30000) calls.push(message(to, kid, 'warn', c, page, { delay: String(Math.round((c.ends - WARN * 60000) / 1000)), sequence_id: seqId(c, 'warn') }));
+      calls.push(message(to, kid, 'up', c, page, { delay: String(Math.round(c.ends / 1000)), sequence_id: seqId(c, 'up') }));
     }
-    return sent;
-  };
-  const [ grown ] = await Promise.all([ one(false), one(true) ]);
-  return grown;
+  });
+  return send(to, calls, true);
 }
 
-// A test alert to each topic. Returns true if every one went.
-export async function sendTest(to, page, name) {
+// A test alert to each topic. Returns what relay() says.
+export function sendTest(to, page, name) {
   const c = { name, minutes: 0 };
-  const [ a, b ] = await Promise.all([ to.grown ? publish(to, false, 'test', c, page) : true, to.kid ? publish(to, true, 'test', c, page) : true ]);
-  return a && b;
+  return send(to, [ false, true ].filter(kid => kid ? to.kid : to.grown).map(kid => message(to, kid, 'test', c, page)), false);
 }
+
+// What ntfy.sh said to the last alerts: { said, sent, answered, bad (its answers other than 200) }.
+export const checkSent = to => relay('alert_check', { pause_key: to.key || '' });

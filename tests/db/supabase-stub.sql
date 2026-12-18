@@ -35,3 +35,15 @@ grant execute on function auth.uid() to anon, authenticated;
 
 -- "Automatically expose new tables" is switched off in the real project, so nothing in public is granted by default.
 revoke all on schema public from public;
+
+-- pg_net, Supabase's add-on for web requests from the database: here it only writes down what it was asked to send
+-- (net.sent), and ntfy's answers are whatever a test puts in net._http_response.
+create schema net;
+create table net.sent (id bigint generated always as identity primary key, method text, url text, body jsonb);
+create table net._http_response (id bigint primary key, status_code int, error_msg text);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{"Content-Type": "application/json"}', timeout_milliseconds int default 5000) returns bigint
+language sql as $$ insert into net.sent (method, url, body) values ('POST', url, body) returning id $$;
+create function net.http_delete(url text, params jsonb default '{}', headers jsonb default '{}',
+  timeout_milliseconds int default 5000) returns bigint
+language sql as $$ insert into net.sent (method, url) values ('DELETE', url) returning id $$;

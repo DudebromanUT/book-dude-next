@@ -1,20 +1,21 @@
-/* Screen-time alerts, sent by Book Dude itself to the free ntfy app (ntfy.sh), from the device a grown-up uses to
- * change the clock. Two private topics, kept in the family account so every device knows them: the grown-ups'
- * phones get the plain facts and her bank; her iPad gets Fig talking to her, in lines that change from one alert to the
- * next. Each alert carries a picture of Fig, and a tap opens the Fig-o-Clock (docs/timer).
+/* Screen-time alerts in the free ntfy app (ntfy.sh), sent when a grown-up changes the clock. ntfy.sh doesn't take
+ * alerts from web pages, so Book Dude hands them to the family account, which sends them on (ntfy.js,
+ * supabase/007_alert_relay.sql). Two private topics, kept in the family account so every device knows them: the
+ * grown-ups' phones get the plain facts and her bank; her iPad gets Fig talking to her, in lines that change from one
+ * alert to the next. Each alert carries a picture of Fig, and a tap opens the Fig-o-Clock (docs/timer).
  *
  * The 5-minute heads-up and time's up are handed to ntfy when the clock starts, to deliver at the right moment even
- * with every phone locked. Each has its own name (a sequence ID, per clock), so pausing or stopping cancels them and
- * more minutes move them.
+ * with every phone locked. The family account remembers them, so the next pause, more minutes or stop cancels them
+ * (and sets new ones while the clock runs).
  *
- * Why Book Dude and not the family Google script: ntfy.sh counts messages per internet address, and Google scripts
- * share a few addresses with everyone else's, so their daily allowance runs out. A family's own phone has its own. */
+ * Why not the family Google script: ntfy.sh counts messages per internet address, and Google scripts share a few
+ * addresses with everyone else's, so their daily allowance ran out. */
 
 import { C, $, esc } from './util.js';
 import { state, saveSetting } from './state.js';
 import { toast, showBox, confirmBox } from './page.js';
 import { asGrownup } from './grownup.js';
-import { sendClock, sendTest, WARN } from './ntfy.js';
+import { sendClock, sendTest, checkSent, WARN } from './ntfy.js';
 
 const figPage = () => new URL('timer/', document.baseURI).href;
 
@@ -34,10 +35,19 @@ async function withKey(to) {
   return next;
 }
 
+// The family account sends the alerts only for a pause code it has. A code made a moment ago may not have reached it
+// yet, so on 'unknown' this waits a few seconds and tries once more.
+async function sendNow(work) {
+  const said = await work();
+  if (said !== 'unknown') return said;
+  await new Promise(r => setTimeout(r, 4000));
+  return work();
+}
+
 /**
  * Sends the alerts for a change to the clock `t` ('start', 'add', 'pause', 'resume' or 'stop'), and sets, moves or
  * cancels the heads-up and time's up. `info` is { name, added, back, bank }. Returns 'off' (no topics set up), 'ok',
- * or 'failed' (the grown-ups' alert didn't go: offline, most likely).
+ * 'setup' (the family account isn't set up to send them yet) or 'failed' (offline, most likely).
  */
 export async function alertClock(event, t, info) {
   let to = topics();
@@ -46,7 +56,21 @@ export async function alertClock(event, t, info) {
   const now = Date.now();
   const clock = { id: t.id, name: info.name, minutes: t.minutes, added: info.added || 0, back: info.back || 0, bank: info.bank,
     leftMs: C.timerLeft(t, now), ends: C.timerEnds(t), s: event === 'pause' ? 'p' : event === 'stop' ? 'x' : 'r' };
-  return (await sendClock(event, clock, to, figPage())) ? 'ok' : 'failed';
+  const said = await sendNow(() => sendClock(event, clock, to, figPage()));
+  return said === 'ok' || said === 'setup' ? said : 'failed';
+}
+export const SETUP_NOTE = 'The alerts need a one-time setup: an admin runs supabase/007_alert_relay.sql in the Supabase SQL Editor.';
+
+// After a test: what ntfy.sh said, once it has answered (the family account sends them a moment later).
+async function testReport(to) {
+  for (let i = 0; i < 8; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    const r = await checkSent(to);
+    if (r.said !== 'ok') break;
+    if (r.bad && r.bad.length) return 'ntfy didn’t take them (it said ' + r.bad.join(', ') + (r.bad.some(b => b === '429') ? ': too many alerts today' : '') + ').';
+    if (r.answered >= r.sent) return 'Test alerts sent. Check the phones and her iPad.';
+  }
+  return 'Test alerts handed to the family account. Check the phones and her iPad.';
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -95,10 +119,16 @@ export const actions = {
     try { await navigator.clipboard.writeText(name); toast('Copied. Paste it into ntfy.'); } catch (e) { toast('Copy didn’t work here: press and hold the name to copy it.'); }
   },
   'alerts-test': async () => {
-    const to = topics();
+    let to = topics();
     if (!to) return;
-    const ok = await sendTest(to, figPage(), (state.settings.readerName || '').trim() || 'Maddy');
-    toast(ok ? 'Test alerts sent. Check the phones and her iPad.' : 'A test alert didn’t go out. Is the internet on?');
+    to = await withKey(to);
+    toast('Sending…');
+    const said = await sendNow(() => sendTest(to, figPage(), (state.settings.readerName || '').trim() || 'Maddy'));
+    toast(said === 'ok' ? await testReport(to)
+      : said === 'setup' ? SETUP_NOTE
+      : said === 'unknown' ? 'The family account doesn’t have these alerts yet. Are you signed in? Try again in a minute.'
+      : said === 'busy' ? 'That’s a lot of alerts this hour. Try again later.'
+      : 'A test alert didn’t go out. Is the internet on?');
   }
 };
 

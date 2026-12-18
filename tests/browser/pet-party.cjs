@@ -31,6 +31,21 @@ function serve() {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+// The family account's part in the alerts (supabase/007_alert_relay.sql), played here: it checks the pause code, fills
+// in her topics, cancels the held heads-up and time's up on a change, and writes down what it would send to ntfy.sh.
+function relay(topics, records, held) {
+  return (r, body) => {
+    const ok = body.pause_key === topics.key;
+    if (ok && r.request().url().endsWith('/rpc/alert_check')) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, sent: 2, answered: 2, bad: [] }) });
+    if (ok && body.clear) held.splice(0).forEach(h => records.push({ method: 'DELETE', url: 'https://ntfy.sh/' + h }));
+    if (ok) body.calls.forEach(c => {
+      const msg = Object.assign({}, c.msg, { topic: topics[c.to] });
+      if (msg.delay) held.push(msg.topic + '/' + msg.sequence_id);
+      records.push({ method: 'POST', url: 'https://ntfy.sh/', body: msg });
+    });
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(ok ? { ok: true, sent: body.calls.length } : { error: 'unknown' }) });
+  };
+}
 
 (async () => {
   const server = await serve();
@@ -130,14 +145,13 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.match(await screen(), /Cash-in is open! Any screen: iPad, Switch, laptop or TV\. Cash in \(a grown-up approves\)/);
     if (SHOTS) { await p.$eval('#toast', e => { e.style.display = 'none'; }); await p.$eval('#piano', e => e.scrollIntoView({ block: 'start' })); await p.screenshot({ path: path.join(SHOTS, 'piano.png') });
       await p.$eval('.screen-card', e => e.scrollIntoView({ block: 'start' })); await p.screenshot({ path: path.join(SHOTS, 'cash-in.png') }); await p.$eval('#toast', e => { e.style.display = ''; }); }
-    // Screen-time alerts go to ntfy, straight from Book Dude. Set up in Settings (parent mode is still on: its Alerts group).
+    // Screen-time alerts go to ntfy by way of the family account. Set up in Settings (parent mode is still on: its Alerts group).
     const G = 'bookdude-0123abcd456789ef0123', K = 'bookdude-kid-0123abcd456789ef0123';
-    const ntfy = [];
-    await p.route('https://ntfy.sh/**', r => {
-      const q = r.request();
-      ntfy.push({ method: q.method(), url: q.url(), body: q.postData() ? JSON.parse(q.postData()) : null });
-      r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
-    });
+    const ntfy = [], held = [], relayed = { grown: G, kid: K, key: '' };
+    const toNtfy = relay(relayed, ntfy, held);
+    let direct = 0;
+    await p.route('https://ntfy.sh/**', r => { direct++; r.fulfill({ status: 403, contentType: 'application/json', body: '{"code":40399,"http":403,"error":"blocked"}' }); });
+    await p.route('https://coolooehjmqrxnndremb.supabase.co/rest/v1/rpc/{send_alerts,alert_check}', r => toNtfy(r, JSON.parse(r.request().postData())));
     await p.$eval('.tab[data-tab="more"]', e => e.click());
     await p.waitForSelector('.set-group[data-group="alerts"]');
     await p.$eval('.set-group[data-group="alerts"] > summary', e => e.click());
@@ -161,6 +175,7 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     assert.deepEqual([alertsSaved.grown, alertsSaved.kid], [G, K]);
     assert.match(alertsSaved.key, /^pk[0-9a-f]{40}$/, 'and a pause code for the grown-ups\' Pause and Resume buttons');
     const PK = alertsSaved.key;
+    relayed.key = PK;
     assert.match(clean(await p.innerText('#alerts-panel')), /^(Screen-time alerts for grown-ups )?On\. /i);
     await p.$eval('#confirm [data-act="alerts-test"]', e => e.click());
     await p.waitForFunction(() => /Test alerts sent/.test(document.getElementById('toast').textContent));
@@ -293,8 +308,9 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
       ['5 minutes left', t(12, 41, 30), 4, 'warn'], ['Screen time is up!', t(12, 46, 30), 5, 'up']
     ]);
     assert.ok(later.slice(-2).every(n => n.body.sequence_id.startsWith('bookdude-' + ids + '-')), 'named for the clock they belong to');
-    assert.deepEqual(gone.filter(n => n.url.includes('/' + G + '/')).map(n => n.url.replace(/^.*-/, '')).join(' '), 'warn up warn up warn up', 'pause, resume and stop clear them first');
-    assert.equal(gone.length, 12, 'on both topics');
+    assert.deepEqual(gone.filter(n => n.url.includes('/' + G + '/')).map(n => n.url.replace(/^.*-/, '')).join(' '), 'warn up warn up', 'pause and stop cancel the ones still held');
+    assert.equal(gone.length, 8, 'on both topics');
+    assert.equal(direct, 0, 'nothing straight to ntfy.sh, which refuses web pages');
     // The Fig-o-Clock: the link's own time right away, then the clock as it is now, from the topic's newest alert.
     const figPage = await ctx.newPage();
     figPage.on('pageerror', e => errors.push(e.message));
@@ -322,8 +338,12 @@ const clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     ctl.on('pageerror', e => errors.push(e.message));
     const rpcCalls = [], sent = [];
     let clockState = 'running';
+    // The heads-up and time's up the account is holding for this clock (set when it started), and its part in sending.
+    const ctlHeld = [G + '/bookdude-clockabc123-warn', G + '/bookdude-clockabc123-up', K + '/bookdude-clockabc123-warn', K + '/bookdude-clockabc123-up'];
+    const ctlRelay = relay({ grown: G, kid: K, key: PK }, sent, ctlHeld);
     await ctl.route('https://coolooehjmqrxnndremb.supabase.co/**', r => {
       const body = JSON.parse(r.request().postData());
+      if (r.request().url().endsWith('/rpc/send_alerts')) return ctlRelay(r, body);
       rpcCalls.push(body);
       const answer = body.pause_key !== PK ? { error: 'unknown' } : (() => {
         const changed = body.what !== 'look' && (body.what === 'pause') === (clockState === 'running');

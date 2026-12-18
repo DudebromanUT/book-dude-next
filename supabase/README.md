@@ -29,6 +29,13 @@ this repo, a chat or the app.
   made it (a grown-up by first name, or the reader on her own device), when, and only the parts that changed, before
   and after. Nobody can add, change or remove a record; only her family's grown-ups can read it, under **Settings**,
   **Recent changes**. Kept 90 days. Run it after `001_foundation.sql`. Until it has been run, nothing is recorded.
+- `007_alert_relay.sql`: the screen-time alerts go out through the family account. ntfy.sh stopped taking alerts sent
+  from web pages on other sites (December 2026), so Book Dude hands them to one function, `send_alerts`, with her pause
+  code, and the database sends them on to ntfy.sh with Supabase's `pg_net` add-on. It only sends to the two topics in
+  her alerts setting, never the pause code to her iPad, and only the parts of an alert Book Dude uses; it keeps the
+  heads-up and time's up that ntfy is holding, so the next change to the clock cancels them; at most 200 an hour.
+  `alert_check` says what ntfy.sh answered (for **Send a test alert**). Run it after `001_foundation.sql`. Until it
+  has been run, no alerts go out, and the app says so.
 - `usage-queries.sql`: questions to ask that record in the SQL Editor, one query each and none of them changes
   anything: her searches, searches that found nothing, the first thing she starts after opening the app, time's up,
   how long grown-up jobs take, minutes per activity, her screens, and problems. The Test reader is always left out.

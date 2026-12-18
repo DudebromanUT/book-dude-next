@@ -153,8 +153,9 @@ into a "Spelling log" spreadsheet you can read.
 
 ## Screen-time alerts
 
-Screen-time alerts don't use this script. Book Dude sends them itself, to the free ntfy app, from the device a
-grown-up uses to change the clock: set them up in Book Dude, **Settings → Screen-time alerts**. (An earlier version
+Screen-time alerts don't use this script. Book Dude sends them to the free ntfy app through the family account
+(`supabase/007_alert_relay.sql`) when a grown-up changes the clock: set them up in Book Dude, **Settings →
+Screen-time alerts**. (An earlier version
 sent them from a `Timer` file in this project, but ntfy.sh limits messages per internet address and Google scripts
 share theirs with everyone else's, so the daily allowance ran out. If your project still has a `Timer` file, or
 `NTFY_TOKEN`, `NTFY_TOPIC` and `NTFY_KID_TOPIC` in Script Properties, you can delete them once the topics are in

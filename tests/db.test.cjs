@@ -14,6 +14,7 @@ const BUTTON = path.join(__dirname, '..', 'supabase', '003_timer_button.sql');
 const USAGE = path.join(__dirname, '..', 'supabase', '004_usage.sql');
 const NOTES = path.join(__dirname, '..', 'supabase', '005_gift_notes.sql');
 const CHANGES = path.join(__dirname, '..', 'supabase', '006_change_log.sql');
+const RELAY = path.join(__dirname, '..', 'supabase', '007_alert_relay.sql');
 const STUB = path.join(__dirname, 'db', 'supabase-stub.sql');
 const DB = 'bookdude_test_' + process.pid;
 
@@ -67,12 +68,13 @@ if (!BASE) {
     r = psql(DB, ['-f', USAGE]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', NOTES]); assert.ok(r.ok, r.err);
     r = psql(DB, ['-f', CHANGES]); assert.ok(r.ok, r.err);
+    r = psql(DB, ['-f', RELAY]); assert.ok(r.ok, r.err);
   });
   test.after(() => { psql('postgres', ['-c', 'drop database if exists ' + DB + ' with (force)']); });
 
   test('the script can be run again without changing or losing anything', () => {
     assert.equal(changed('owner', 'insert into public.families (name) values (\'Keep me\')'), 1);
-    for (const file of [MIGRATION, SCORES, BUTTON, USAGE, NOTES, CHANGES]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
+    for (const file of [MIGRATION, SCORES, BUTTON, USAGE, NOTES, CHANGES, RELAY]) { const r = psql(DB, ['-f', file]); assert.ok(r.ok, r.err); }
     assert.equal(rows('owner', 'select name from public.families').length, 1);
     assert.equal(changed('owner', 'delete from public.families'), 1);
   });
@@ -93,10 +95,10 @@ if (!BASE) {
       ? 'select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in (\'public\', \'bookdude\') and has_function_privilege(' + lit(role) + ', p.oid, \'execute\') order by 1'
       : 'select c.relname || \':\' || string_agg(x.priv, \',\' order by x.priv) as name from pg_class c join pg_namespace n on n.oid = c.relnamespace cross join (values (\'SELECT\'), (\'INSERT\'), (\'UPDATE\'), (\'DELETE\'), (\'TRUNCATE\')) x(priv) ' +
         'where n.nspname in (\'public\', \'bookdude\') and c.relkind in (\'r\', \'S\', \'v\') and has_table_privilege(' + lit(role) + ', c.oid, x.priv) group by c.relname order by 1').map(r => r.name);
-    assert.deepEqual(can('anon', 'functions'), ['invite_ok', 'ping', 'timer_button']);
+    assert.deepEqual(can('anon', 'functions'), ['alert_check', 'invite_ok', 'ping', 'send_alerts', 'timer_button']);
     assert.deepEqual(can('anon', 'tables'), []);
-    assert.deepEqual(can('authenticated', 'functions'), ['create_invite', 'create_kid', 'grownup_family', 'invite_ok', 'is_admin', 'kid_sign_in', 'kid_sign_out',
-      'me', 'my_family', 'my_kids', 'ping', 'reset_grownup', 'save_scores', 'save_usage', 'scoreboard', 'set_kid_password', 'sign_out_kid', 'timer_button']);
+    assert.deepEqual(can('authenticated', 'functions'), ['alert_check', 'create_invite', 'create_kid', 'grownup_family', 'invite_ok', 'is_admin', 'kid_sign_in', 'kid_sign_out',
+      'me', 'my_family', 'my_kids', 'ping', 'reset_grownup', 'save_scores', 'save_usage', 'scoreboard', 'send_alerts', 'set_kid_password', 'sign_out_kid', 'timer_button']);
     assert.deepEqual(can('authenticated', 'tables'), ['families:SELECT', 'gift_notes:DELETE,SELECT', 'grownups:SELECT', 'items:INSERT,SELECT,UPDATE', 'kid_devices:SELECT', 'kids:SELECT', 'setting_changes:SELECT', 'usage_events:SELECT']);
     // Gift notes: a new note names only the reader, the gift and its words, and a change can only change the words.
     const cols = priv => rows('owner', 'select a.attname as name from pg_attribute a where a.attrelid = \'public.gift_notes\'::regclass and a.attnum > 0 and not a.attisdropped ' +
@@ -506,6 +508,67 @@ if (!BASE) {
     assert.ok(timerRow('owner').start >= before - 1000);
     // A grown-up in her family sees the change like any other.
     assert.equal(timerRow(P.ann).start, timerRow('owner').start);
+  });
+
+  test('screen-time alerts go out through the account: only with her pause code, only to her two topics, and cancelled on the next change', () => {
+    const KEY = 'pk_' + 'a1'.repeat(15), G = 'bookdude-0123abcd456789ef0123', K = 'bookdude-kid-0123abcd456789ef0123';
+    const send = (key, calls, clear) => rpc('anon', 'send_alerts(' + lit(key) + ', ' + lit(JSON.stringify(calls)) + '::jsonb, ' + !!clear + ')');
+    const sent = () => rows('owner', 'select method, url, body from net.sent order by id');
+    const msg = extra => Object.assign({ title: 'Screen time started', message: 'Mia: 30 min.', priority: 3, click: 'https://x/timer/#k=' + G, actions: [] }, extra);
+    const later = (which, secs) => msg({ title: which, delay: String(secs), sequence_id: 'bookdude-clock1234-' + which });
+    run('owner', 'truncate net.sent');
+    // The wrong code, or none: nothing goes out.
+    assert.deepEqual(send('pk_' + 'b2'.repeat(15), [{ to: 'grown', msg: msg() }]), { error: 'unknown' });
+    assert.deepEqual(send('', [{ to: 'grown', msg: msg() }]), { error: 'unknown' });
+    assert.deepEqual(sent(), []);
+    // Only "grown" or "kid", never a topic of the caller's choosing; no pause code to her iPad; no email or calls.
+    for (const bad of [[{ to: 'bookdude-someone-else', msg: msg() }], [{ to: 'grown', msg: msg({ topic: 'elsewhere1' }) }],
+      [{ to: 'kid', msg: msg({ click: 'https://x/timer/#pk=' + KEY }) }], [{ to: 'grown', msg: msg({ email: 'a@example.com' }) }],
+      [{ to: 'grown', msg: msg({ call: 'yes' }) }], [{ to: 'grown', msg: msg({ delay: 'tomorrow' }) }],
+      [{ to: 'grown', msg: msg({ sequence_id: 'other' }) }], Array.from({ length: 13 }, () => ({ to: 'grown', msg: msg() })), { to: 'grown' }]) {
+      assert.deepEqual(send(KEY, bad), { error: 'bad' }, JSON.stringify(bad).slice(0, 80));
+    }
+    assert.deepEqual(sent(), [], 'one bad call and none of them go');
+    refused('anon', 'select * from bookdude.alert_pending', /permission denied/);
+    refused(P.ann, 'select * from bookdude.alert_sends', /permission denied/);
+
+    // A start: the alert now, and the heads-up and time's up for ntfy to hold, to both topics.
+    const end = Math.round(Date.now() / 1000) + 1800;
+    assert.deepEqual(send(KEY, [{ to: 'grown', msg: msg() }, { to: 'grown', msg: later('warn', end - 300) }, { to: 'grown', msg: later('up', end) },
+      { to: 'kid', msg: msg({ click: 'https://x/timer/#k=' + K }) }, { to: 'kid', msg: later('up', end) }], true), { ok: true, sent: 5 });
+    let out = sent();
+    assert.deepEqual(out.map(o => [o.method, o.url, o.body.topic, o.body.title]), [
+      ['POST', 'https://ntfy.sh/', G, 'Screen time started'], ['POST', 'https://ntfy.sh/', G, 'warn'], ['POST', 'https://ntfy.sh/', G, 'up'],
+      ['POST', 'https://ntfy.sh/', K, 'Screen time started'], ['POST', 'https://ntfy.sh/', K, 'up']]);
+    assert.equal(out[1].body.delay, String(end - 300));
+    const names = out.filter(o => o.body.delay).map(o => o.body.topic + '/' + o.body.sequence_id);
+    assert.ok(names.every(n => /\/bookdude-clock1234-(warn|up)-[0-9a-f]{8}$/.test(n)), 'each held alert gets a name of its own: ' + names);
+    // A pause: the held ones are cancelled first, then the new alert.
+    run('owner', 'truncate net.sent');
+    assert.deepEqual(send(KEY, [{ to: 'grown', msg: msg({ title: 'Screen time paused' }) }], true), { ok: true, sent: 1 });
+    out = sent();
+    assert.deepEqual(out.filter(o => o.method === 'DELETE').map(o => o.url.replace('https://ntfy.sh/', '')).sort(), names.slice().sort());
+    assert.deepEqual(out.filter(o => o.method === 'POST').map(o => o.body.title), ['Screen time paused']);
+    run('owner', 'truncate net.sent');
+    send(KEY, [{ to: 'grown', msg: msg({ title: 'Screen time stopped early' }) }], true);
+    assert.deepEqual(sent().map(o => o.method), ['POST'], 'nothing left to cancel');
+    // A test alert doesn't touch held ones.
+    send(KEY, [{ to: 'grown', msg: later('up', end) }], true);
+    run('owner', 'truncate net.sent');
+    send(KEY, [{ to: 'grown', msg: msg({ title: 'Book Dude alerts are on' }) }, { to: 'kid', msg: msg({ title: 'Hi from Fig!' }) }]);
+    assert.deepEqual(sent().map(o => o.method + ' ' + o.body.topic), ['POST ' + G, 'POST ' + K]);
+
+    // What ntfy said to the last batch: nothing yet, then a 200 and a 429.
+    const ids = rows('owner', 'select id from net.sent order by id').map(r => Number(r.id));
+    assert.deepEqual(rpc('anon', 'alert_check(' + lit(KEY) + ')'), { ok: true, sent: 2, answered: 0, bad: [] });
+    run('owner', 'insert into net._http_response (id, status_code) values (' + ids[0] + ', 200), (' + ids[1] + ', 429)');
+    assert.deepEqual(rpc('anon', 'alert_check(' + lit(KEY) + ')'), { ok: true, sent: 2, answered: 2, bad: ['429'] });
+    assert.deepEqual(rpc('anon', 'alert_check(\'pk_nobodys_code_at_all_here\')'), { error: 'unknown' });
+
+    // At most 200 an hour for one reader.
+    run('owner', 'insert into bookdude.alert_sends (kid_id, n) values (' + lit(P.mia) + ', 199)');
+    assert.deepEqual(send(KEY, [{ to: 'grown', msg: msg() }, { to: 'kid', msg: msg({ click: 'x' }) }]), { error: 'busy' });
+    run('owner', 'delete from bookdude.alert_sends where n = 199');
   });
 
   // Usage tracking (supabase/004_usage.sql). A fresh cast: the Trackers (grown-up Tia, reader Ivy) and the Others

@@ -8,7 +8,8 @@
  *
  * The grown-ups' links also carry pk, the family's pause code: then the page has a Pause / Resume button, and do=pause
  * or do=resume (from the buttons on their alerts) does it right away. It asks the family account to pause or resume
- * the clock (supabase/003_timer_button.sql), then sends the alerts the way Book Dude does (app/ntfy.js). */
+ * the clock (supabase/003_timer_button.sql), then sends the alerts the way Book Dude does (app/ntfy.js, through the
+ * family account). */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -294,7 +295,7 @@
           bank: clock.bank === null ? -1 : clock.bank };
         return ntfy.sendClock(what, info, { grown: r.grown, kid: r.kid, key: pauseKey }, page).then(function (sent) {
           var done = what === 'pause' ? 'Paused on every device. ' + mmss(r.left) + ' saved for later.' : 'Back on. It ends at ' + ntfy.timeText(r.ends) + '.';
-          say(sent ? done : done + ' (The alerts couldn’t be updated: is the internet on?)');
+          say(sent === 'ok' ? done : done + ' (The alerts couldn’t be updated: is the internet on?)');
         });
       });
     }).catch(function () {

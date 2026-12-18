@@ -9,7 +9,7 @@ import { state, saveSetting } from './state.js';
 import { confirmBox, toast, showBox, showConfirm } from './page.js';
 import { asGrownup, grownupHere, parentOn } from './grownup.js';
 import { saveReward, screenStatus, rewardPoints } from './money.js';
-import { alertClock, topics } from './alerts.js';
+import { alertClock, topics, SETUP_NOTE } from './alerts.js';
 import { WARN } from './ntfy.js';
 import { isGrownup, activeKidName } from './cloud.js';
 import { icon } from './icons.js';
@@ -241,6 +241,7 @@ async function change(what, minutes, id) {
 function alertFamily(event, t, added, back) {
   alertClock(event, t, { name: herName(), added, back, bank: screenStatus(rewardPoints()).owed }).then(r => {
     if (r === 'failed') toast('The clock is set, but the alerts didn’t go out. (Is the internet on?)');
+    if (r === 'setup') toast('The clock is set. ' + SETUP_NOTE);
   });
 }
 
