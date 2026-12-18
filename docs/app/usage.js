@@ -276,6 +276,7 @@ export const noteTap = safe((name, el) => {
   if (d.option) data.option = String(d.option).slice(0, 10);
   if (d.min) data.min = Number(d.min) || 0;
   if (name === 'collection') data.key = String(d.key || '').slice(0, 40);
+  if (name === 'play-elsewhere') data.id = codeName(d.id);   // which game on another site (FIG): its time isn't ours to see
   taps++;
   lastAct = { name: codeName(tapped), at: now() };
   add('tap', tapped, data);

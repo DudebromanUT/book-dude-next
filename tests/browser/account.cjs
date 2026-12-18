@@ -107,6 +107,19 @@ function handle(method, url, headers, body) {
       ' order by at desc, id desc limit ' + Number(u.searchParams.get('limit') || 1000) + ') t');
     return r.ok ? { status: 200, json: JSON.parse(r.out) } : refusal(r.err);
   }
+  // How she uses it (app/insights.js): her usage record, newest first, a page at a time, as her family's grown-ups may read it.
+  if (u.pathname === '/rest/v1/usage_events' && method === 'GET') {
+    const eq = (u.searchParams.get('kid_id') || '').replace(/^eq\./, ''), since = (u.searchParams.get('at') || 'gte.2000-01-01').replace(/^gte\./, '');
+    assert.equal(u.searchParams.get('or'), '(kind.in.(open,screen,search,activity,clock,task,problem),and(kind.eq.tap,name.eq.play-elsewhere))');
+    const r = run(who, 'select coalesce(jsonb_agg(t), \'[]\'::jsonb) from (select kind, name, at, data, grownup_id from public.usage_events where kid_id = ' + lit(eq) + ' and at >= ' + lit(since) +
+      ' and (kind in (\'open\', \'screen\', \'search\', \'activity\', \'clock\', \'task\', \'problem\') or (kind = \'tap\' and name = \'play-elsewhere\'))' +
+      ' order by at desc, id desc limit ' + Number(u.searchParams.get('limit') || 1000) + ' offset ' + Number(u.searchParams.get('offset') || 0) + ') t');
+    return r.ok ? { status: 200, json: JSON.parse(r.out) } : refusal(r.err);
+  }
+  if (u.pathname === '/rest/v1/grownups' && method === 'GET') {
+    const r = run(who, 'select coalesce(jsonb_agg(t), \'[]\'::jsonb) from (select user_id, name from public.grownups) t');
+    return r.ok ? { status: 200, json: JSON.parse(r.out) } : refusal(r.err);
+  }
   if (u.pathname === '/rest/v1/items' && method === 'POST') {
     const r = run(who, 'insert into public.items (kid_id, kind, id, data, client_at, deleted) select kid_id, kind, id, data, client_at, deleted from jsonb_to_recordset(' + lit(JSON.stringify(body)) +
       '::jsonb) as x(kid_id uuid, kind text, id text, data jsonb, client_at timestamptz, deleted boolean) ' +
@@ -404,6 +417,28 @@ async function until(what, check, ms) {
     assert.equal(await pad.p.$('details[data-group="changes"]'), null);
     const herLog = await pad.p.evaluate(async () => (await (await import('/book-dude-next/app/cloud.js')).call('GET', '/rest/v1/setting_changes?select=key&kid_id=eq.' + (await import('/book-dude-next/app/cloud.js')).activeKid())).json);
     assert.deepEqual(herLog, []);
+
+    /* ---- How she uses it: her usage record, worked out for her grown-ups ---- */
+    await pad.p.evaluate(() => window.__usage.flush());
+    await dad.p.evaluate(() => window.__usage.flush());
+    const usageText = async () => clean(await dad.p.innerText('details[data-group="usage"] .set-body'));
+    await dad.p.click('details[data-group="usage"] > summary');
+    await until('how she uses it', async () => /Where Mia’s time goes/i.test(await usageText()));
+    const usageSeen = await usageText();
+    assert.match(usageSeen, /Last 7 days Last 30 days/);
+    // (The section headings are in capitals on screen.)
+    assert.match(usageSeen, /Where Mia’s time goes Books: \d+ seconds? · Games: 0 seconds Books \d+ seconds? Most time on: Hatchet \(\d+ seconds?\)\./i, 'her time on Hatchet\'s page');
+    assert.match(usageSeen, /What Mia does first Opened Book Dude \d+ times?\. Most often she starts with (Books|Nothing \(just looked around\))\./i);
+    assert.match(usageSeen, /Where Mia gets stuck .*Her one search found something\./i, 'her one search found Hatchet');
+    assert.match(usageSeen, /Grown-up jobs /i);
+    assert.doesNotMatch(usageSeen, /secret/);
+    await dad.p.click('details[data-group="usage"] [data-act="usage-days"][data-days="30"]');
+    assert.equal(await dad.p.getAttribute('details[data-group="usage"] [data-days="30"]', 'aria-pressed'), 'true');
+    if (process.env.SHOTS) { await dad.p.evaluate(() => document.querySelector('#insights').scrollIntoView({ block: 'start' })); await shot(dad.p, 'how-she-uses-it'); }
+    // Her iPad has no such group, and the account won't give her the record if she asks.
+    assert.equal(await pad.p.$('details[data-group="usage"]'), null);
+    const herUsage = await pad.p.evaluate(async () => { const c = await import('/book-dude-next/app/cloud.js'); return (await c.call('GET', '/rest/v1/usage_events?select=kind&kid_id=eq.' + c.activeKid() + '&or=(kind.in.(open,screen,search,activity,clock,task,problem),and(kind.eq.tap,name.eq.play-elsewhere))')).json; });
+    assert.deepEqual(herUsage, []);
 
     /* ---- Game scores: hers on every device, the best of each level, and the family's scoreboard ---- */
     const scoresKey = 'book-dude:arcade:/book-dude-next/kid:' + MIA + ':maple-madness:records';

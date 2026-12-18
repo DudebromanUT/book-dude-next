@@ -1369,4 +1369,16 @@ textarea.input.gift-note { min-height: 64px; }
 .change-who { margin: 0 0 2px; font-size: .86rem; }
 .change-who span { color: var(--muted); margin-left: 4px; }
 .change-what { margin: 0; color: var(--ink-2); line-height: 1.4; overflow-wrap: anywhere; }
+/* How she uses it (app/insights.js): a sentence, then simple bars: the label and its value on one line, the bar under. */
+#insights .panel-sub { margin-top: 18px; }
+.insight-head { margin: 4px 0 8px; line-height: 1.45; }
+.insight-sub { margin: 12px 0 4px; font-weight: 650; }
+.insight-sub span { font-weight: 400; color: var(--muted); }
+.bars { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 8px; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "bar bar"; gap: 3px 10px; align-items: baseline; }
+.bar-label { grid-area: label; overflow-wrap: anywhere; }
+.bar-value { grid-area: value; color: var(--muted); font-size: .86rem; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { grid-area: bar; display: block; height: 10px; }
+.bar-track { fill: var(--surface-2); }
+.bar-fill { fill: var(--accent); }
 

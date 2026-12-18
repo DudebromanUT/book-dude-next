@@ -86,3 +86,57 @@ test('recent changes say what changed in plain words, keep private things privat
   assert.deepEqual(say('piano', '(too big to show)', '(too big to show)'), ['Changed a lot at once (a backup coming in, maybe)']);
   assert.deepEqual(say('timer', { a: 1 }, { a: 2 }), [], 'anything else isn\'t described');
 });
+
+test('how she uses it: her time, what she starts first, where she gets stuck, and the grown-up jobs', () => {
+  const t0 = Date.parse('2026-12-10T15:00:00Z');
+  const at = s => new Date(t0 + s * 1000).toISOString();
+  const ev = (s, kind, name, data, grownup) => ({ kind, name, at: at(s), data: data || {}, grownup_id: grownup || null });
+  const events = [
+    ev(-40 * 86400, 'activity', 'book', { phase: 'end', seconds: 9999 }),                     // before the period
+    ev(0, 'open', 'app'),
+    ev(5, 'activity', 'book', { phase: 'start', taps: 2, sinceOpen: 5, book: 'hatchet--gary-paulsen' }),
+    ev(605, 'activity', 'book', { phase: 'end', seconds: 600, book: 'hatchet--gary-paulsen' }),
+    ev(610, 'search', 'explore', { words: 'Dragons ', results: 0 }),
+    ev(620, 'search', 'explore', { words: 'dragons', results: 0 }),
+    ev(630, 'search', 'explore', { words: 'cats', results: 4 }),
+    ev(640, 'search', 'explore', { words: '', filters: { level: 'easy' }, results: 0 }),   // a filter alone isn't a "found nothing"
+    ev(700, 'open', 'app'),
+    ev(720, 'activity', 'game:spelling-bee', { phase: 'start' }),
+    ev(1020, 'activity', 'game:spelling-bee', { phase: 'end', seconds: 300 }),
+    ev(1100, 'open', 'app'),
+    ev(1110, 'tap', 'play-elsewhere', { id: 'fig' }),
+    ev(1200, 'open', 'app'),
+    ev(1210, 'activity', 'cobol', { phase: 'start', taps: 4, sinceOpen: 10 }),
+    ev(1220, 'activity', 'quiz', { phase: 'start' }),
+    ev(1400, 'activity', 'quiz', { phase: 'end', seconds: 180, passed: true }),
+    ev(1500, 'activity', 'quiz', { phase: 'end', seconds: 20, done: false }),
+    ev(1800, 'activity', 'cobol', { phase: 'end', seconds: 590 }),
+    ev(1900, 'open', 'app'),
+    ...[1, 2, 3].map(i => ev(1900 + i, 'screen', 'tab:shelves', { seconds: 2 })),
+    ...[1, 2, 3].map(i => ev(1950 + i, 'screen', 'tab:explore', { seconds: 40 })),
+    ...[1, 2].map(i => ev(1990 + i, 'screen', 'box:passcode', { seconds: 1 })),
+    ev(2000, 'problem', 'sync', {}),
+    ev(2100, 'clock', 'start', { minutes: 30, source: 'earned' }, 'dad-id'),
+    ev(2200, 'clock', 'add', { minutes: 15, source: 'gift' }, 'mom-id'),
+    ev(4000, 'clock', 'up', { minutes: 45 }),
+    ev(4000, 'clock', 'up', { minutes: 45 }, 'dad-id'),                                        // his phone saw it too: not counted
+    ev(2100, 'task', 'minutes-given', { seconds: 40, taps: 3 }, 'dad-id'),
+    ev(5100, 'task', 'minutes-given', { seconds: 20, taps: 5 }, 'mom-id'),
+    ev(5200, 'task', 'piano-add', { seconds: 8, taps: 1 })
+  ];
+  const r = C.usageReport(events, t0 - 7 * 864e5, { 'dad-id': 'Dad', 'mom-id': 'Mom' });
+  assert.deepEqual(r.time.activities, [{ key: 'book', value: 600 }, { key: 'cobol', value: 590 }, { key: 'game:spelling-bee', value: 300 }], 'a COBOL test is part of COBOL\'s time');
+  assert.deepEqual(r.time.books, [{ key: 'hatchet--gary-paulsen', value: 600 }]);
+  assert.deepEqual(r.time.quizzes, { taken: 1, passed: 1 }, 'a test she left isn\'t taken');
+  assert.deepEqual(r.time.elsewhere, [{ key: 'game:fig', value: 1 }]);
+  assert.deepEqual(r.time.clock, { given: 45, gifts: 15, ups: 1 });
+  assert.deepEqual(r.first, { opens: 5, starts: [{ key: 'book', value: 1 }, { key: 'cobol', value: 1 }, { key: 'game:fig', value: 1 }, { key: 'game:spelling-bee', value: 1 }, { key: 'none', value: 1 }], taps: 3, seconds: 10 });
+  assert.deepEqual(r.stuck.empty, [{ key: 'dragons', value: 2 }]);
+  assert.equal(r.stuck.searches, 4);
+  assert.deepEqual(r.stuck.quick, [{ key: 'tab:shelves', visits: 3, seconds: 2 }], 'three visits or more, usually under 5 seconds');
+  assert.deepEqual(r.stuck.problems, [{ key: 'sync', value: 1 }]);
+  assert.deepEqual(r.chores, [
+    { key: 'minutes-given', times: 2, seconds: 30, taps: 4, who: ['Dad', 'Mom'] },
+    { key: 'piano-add', times: 1, seconds: 8, taps: 1, who: ['On her device'] }]);
+  assert.equal(C.usageReport(events, t0 + 86400e3, {}).events, 0, 'nothing in the period');
+});

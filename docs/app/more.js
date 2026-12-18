@@ -1,5 +1,5 @@
 /* Settings (the More tab): her name and color, the visiting pets, book money settings, backups, and how this device is
- * doing. On a grown-up's phone, setup only, in four groups (renderSetup below). */
+ * doing. On a grown-up's phone, setup only, in groups (renderSetup below). */
 
 import { C, $, $$, esc, plural, fmtDay, localDay, DUDE, CREW, fill } from './util.js';
 import { faceHtml } from './dude-talk.js';
@@ -15,6 +15,7 @@ import { accountPanelHtml } from './account.js';
 import { guideButtonHtml } from './guide.js';
 import { activeKid, activeKidName, isGrownup } from './cloud.js';
 import { changesHtml, loadChanges } from './changes.js';
+import { insightsHtml, loadInsights, setDays } from './insights.js';
 import { hasToday } from './today.js';
 import { grownupHere, parentOn, parentPanelHtml } from './grownup.js';
 import { APP_VERSION } from './version.js';
@@ -113,7 +114,7 @@ export function renderMore() {
     '</div></div>';
 }
 
-/* On a grown-up's phone, the one that opens on Today, Settings is setup only: four groups that open with a tap, each
+/* On a grown-up's phone, the one that opens on Today, Settings is setup only: groups that open with a tap, each
  * with one plain sentence. The daily jobs are on Today, and her own choices (her name, color and pets, and meeting the
  * crew) stay on her devices. A group stays open or shut while Settings is on screen, and every visit starts shut. */
 const GROUPS = [
@@ -123,13 +124,17 @@ const GROUPS = [
   ['family', 'Family and this device', 'Who’s signed in, backups, and how this phone is doing.',
     f => accountPanelHtml() + backupsHtml(f) + deviceHtml(f) + aboutHtml(f) + PRIVACY],
   // Only on a grown-up's own sign-in: her devices, even in parent mode, can't read it.
-  ['changes', 'Recent changes', 'Who changed which setting, and what it was before and after.', () => '<section class="panel">' + changesHtml() + '</section>', () => isGrownup()]
+  ['changes', 'Recent changes', 'Who changed which setting, and what it was before and after.', () => '<section class="panel">' + changesHtml() + '</section>', () => isGrownup()],
+  ['usage', 'How she uses it', 'Where her time goes, what she starts first, where she gets stuck, and your jobs.', () => '<section class="panel">' + insightsHtml() + '</section>', () => isGrownup()]
 ];
 
 // Recent changes load when their group opens, and fill it in when they arrive.
 const fillChanges = () => { const body = $('details.set-group[data-group="changes"][open] .set-body', main); if (body) body.innerHTML = '<section class="panel">' + changesHtml() + '</section>'; };
+// How she uses it: the same, and its 7 or 30 days switch.
+const fillInsights = () => { const body = $('details.set-group[data-group="usage"][open] .set-body', main); if (body) body.innerHTML = '<section class="panel">' + insightsHtml() + '</section>'; };
 main.addEventListener('toggle', e => {
   if (e.target.matches && e.target.matches('details.set-group[data-group="changes"]') && e.target.open) { fillChanges(); loadChanges(false, fillChanges); }
+  if (e.target.matches && e.target.matches('details.set-group[data-group="usage"]') && e.target.open) { fillInsights(); loadInsights(false, fillInsights); }
 }, true);
 
 function renderSetup() {
@@ -148,6 +153,7 @@ export function applyAccent() {
 }
 
 export const actions = {
+  'usage-days': el => { setDays(Number(el.dataset.days)); fillInsights(); },
   accent: async el => {
     await saveSetting('accent', el.dataset.accent);
     applyAccent();

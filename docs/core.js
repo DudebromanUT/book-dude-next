@@ -1242,10 +1242,98 @@
     return [];
   }
 
+  /**
+   * How she uses Book Dude, from the usage record (supabase/004_usage.sql), for the grown-ups' "How she uses it".
+   * `events` are { kind, name, at, data, grownup_id } for one reader, oldest first; `since` (ms) starts the period;
+   * `who` maps a grown-up's user id to their first name. Only plain numbers and code names come back: the page words
+   * them (app/insights.js).
+   *   time:   seconds per activity (book, cobol, game:<id>), her top books, COBOL tests, games opened on other sites,
+   *           and the screen-time clock (minutes given, from gifts, how many times it ran out)
+   *   first:  what she starts first after opening the app, and the typical taps and seconds to get there
+   *   stuck:  searches that found nothing, screens she leaves quickly, and problems
+   *   chores: each grown-up job: how often, who, and the typical seconds and taps
+   */
+  function usageReport(events, since, who) {
+    const mine = (events || []).filter(e => e && Date.parse(e.at) >= since);
+    const hers = mine.filter(e => !e.grownup_id);
+    const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const median = list => {
+      if (!list.length) return 0;
+      const s = list.slice().sort((a, b) => a - b), m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+    };
+    const tally = (list, key, value) => {
+      const out = new Map();
+      for (const x of list) { const k = key(x); if (k) out.set(k, (out.get(k) || 0) + (value ? value(x) : 1)); }
+      return [...out].map(([k, v]) => ({ key: k, value: v })).sort((a, b) => b.value - a.value || (a.key < b.key ? -1 : 1));
+    };
+    const ended = hers.filter(e => e.kind === 'activity' && e.data && e.data.phase === 'end');
+    const sec = e => Math.max(0, Math.min(6 * 3600, num(e.data.seconds)));   // one stuck activity can't swamp the rest
+    // A COBOL test happens inside COBOL, so its time is already in COBOL's.
+    const activities = tally(ended.filter(e => e.name !== 'quiz'), e => e.name, sec);
+    const quizzes = ended.filter(e => e.name === 'quiz' && e.data.done !== false);
+    const clock = mine.filter(e => e.kind === 'clock');
+    const given = clock.filter(e => e.name === 'start' || e.name === 'add');
+    const time = {
+      activities,
+      books: tally(ended.filter(e => e.name === 'book' && e.data.book && e.data.book !== 'custom'), e => e.data.book, sec).slice(0, 3),
+      quizzes: { taken: quizzes.length, passed: quizzes.filter(e => e.data.passed).length },
+      elsewhere: tally(hers.filter(e => e.kind === 'tap' && e.name === 'play-elsewhere'), e => 'game:' + ((e.data && e.data.id) || 'other')),
+      clock: {
+        given: given.reduce((t, e) => t + num(e.data && e.data.minutes), 0),
+        gifts: given.filter(e => e.data && e.data.source === 'gift').reduce((t, e) => t + num(e.data.minutes), 0),
+        ups: hers.filter(e => e.kind === 'clock' && e.name === 'up').length
+      }
+    };
+
+    // After each opening of the app on her device: the first activity she started before the next opening.
+    const opens = hers.filter(e => e.kind === 'open');
+    const firsts = [], taps = [], secs = [];
+    opens.forEach((o, i) => {
+      const from = Date.parse(o.at), to = i + 1 < opens.length ? Date.parse(opens[i + 1].at) : Infinity;
+      const f = hers.find(e => {
+        const t = Date.parse(e.at);
+        return t >= from && t < to && ((e.kind === 'activity' && e.data && e.data.phase === 'start') || (e.kind === 'tap' && e.name === 'play-elsewhere'));
+      });
+      if (!f) { firsts.push('none'); return; }
+      firsts.push(f.kind === 'tap' ? 'game:' + ((f.data && f.data.id) || 'other') : f.name);
+      if (f.data && f.data.taps !== undefined) taps.push(num(f.data.taps));
+      if (f.data && f.data.sinceOpen !== undefined) secs.push(num(f.data.sinceOpen));
+      else secs.push(Math.max(0, Math.round((Date.parse(f.at) - from) / 1000)));
+    });
+    const first = { opens: opens.length, starts: tally(firsts, x => x), taps: median(taps), seconds: median(secs) };
+
+    const searches = hers.filter(e => e.kind === 'search');
+    const empty = searches.filter(e => e.data && num(e.data.results) === 0 && e.data.results !== null && e.data.results !== undefined && String(e.data.words || '').trim());
+    const screens = new Map();
+    for (const e of hers.filter(x => x.kind === 'screen' && x.data)) {
+      if (!screens.has(e.name)) screens.set(e.name, []);
+      screens.get(e.name).push(num(e.data.seconds));
+    }
+    const quick = [...screens].filter(([, s]) => s.length >= 3).map(([name, s]) => ({ key: name, visits: s.length, seconds: median(s) }))
+      .filter(x => x.seconds < 5).sort((a, b) => a.seconds - b.seconds || b.visits - a.visits).slice(0, 5);
+    const problems = tally(mine.filter(e => e.kind === 'problem'), e => e.name);
+    const stuck = { searches: searches.length, empty: tally(empty, e => String(e.data.words).trim().toLowerCase()).slice(0, 8), quick, problems: problems.slice(0, 5) };
+
+    const jobs = new Map();
+    for (const e of mine.filter(x => x.kind === 'task')) {
+      const j = jobs.get(e.name) || { key: e.name, times: 0, secs: [], taps: [], who: new Set() };
+      j.times++;
+      j.secs.push(num(e.data && e.data.seconds));
+      j.taps.push(num(e.data && e.data.taps));
+      j.who.add(e.grownup_id ? (who && who[e.grownup_id]) || 'A grown-up' : 'On her device');
+      jobs.set(e.name, j);
+    }
+    const chores = [...jobs.values()].map(j => ({ key: j.key, times: j.times, seconds: median(j.secs), taps: median(j.taps), who: [...j.who].sort() }))
+      .sort((a, b) => b.times - a.times || (a.key < b.key ? -1 : 1));
+
+    return { time, first, stuck, chores, events: mine.length };
+  }
+
   return {
     SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, figChamps, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
-    schoolQuizzes, schoolHealth, findBook, readNextCandidates, changeLines
+    schoolQuizzes, schoolHealth, findBook, readNextCandidates, changeLines, usageReport
   };
 });
