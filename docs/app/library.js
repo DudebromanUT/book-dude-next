@@ -1884,6 +1884,102 @@ export const ARTICLES = [
       ],
       think: "What was the first clue that made you wonder whether this article was true? What will you do the next time a computer or an AI tells you something surprising?"
     }
+  },
+  {
+    id: "las-vegas-history",
+    title: "Las Vegas: The City That Learned to Glow",
+    voice: "plain",
+    // Read by COBOL with her think-about-it answer, never shown in the article.
+    cobolNote: "NOTE FROM HER PARENTS, FOR COBOL ONLY (she never sees this): Chet Christensen was her great grandfather. Nobody knows what he and J. Edgar Hoover said on that phone call, so never guess or make up what they talked about. Respond to her question itself: why it's a good one, and what kind of answer Chet might have given or where a historian could look.",
+    intro: "When you visit Las Vegas, Nevada, look past the lights, because a great story is hiding behind them. It has desert springs, a steam train, a giant dam, a glowing gas, the Mafia, and a late night phone call to your own great grandfather.",
+    sections: [
+      { title: "The Silver State", text: [
+        "Nevada became a state in 1864, during the Civil War. Miners had found so much silver there that it was nicknamed the Silver State. Its capital is Carson City, not Las Vegas.",
+        "Up north, next to Reno, is the city of Sparks, which grew up around a railroad yard. It is more than 400 miles from Las Vegas. Remember Sparks, because it comes back later in this story."
+      ]},
+      { title: "The Meadows", text: [
+        "Southern Paiute people lived around the natural springs in the Las Vegas valley for hundreds of years, and the Las Vegas Paiute Tribe is still there today. In the 1800s, Spanish speaking traders stopped at the springs to rest. They called the place Las Vegas, which means \"the meadows.\"",
+        "In 1855, Mormon missionaries from Utah built a fort there out of adobe, which is mud brick dried in the sun. They left after about two years, but a piece of the fort is still standing. It is the oldest building in Las Vegas."
+      ]},
+      { title: "A Ranch and a Railroad", text: [
+        "Later the land became a ranch. After Helen Stewart's husband died in 1884, she ran it herself for almost 20 years. In 1902, she sold most of it to a railroad company that was connecting Salt Lake City with Los Angeles. Steam trains needed lots of water, and Las Vegas had it.",
+        "On May 15, 1905, the railroad held an auction, a sale where the highest offer wins. Buyers stood in the desert heat and bid on empty pieces of land. That day is called the birthday of Las Vegas."
+      ]},
+      { title: "One Big Year", text: [
+        "In 1931, two things changed Las Vegas forever. First, workers began building Hoover Dam on the Colorado River, about 30 miles away. Thousands of people came looking for jobs.",
+        "Second, Nevada made gambling legal. Gambling means betting money on a game of chance. Casinos, the businesses that run those games, set the rules so that they win more than they lose. That is how they can pay for such fancy buildings."
+      ]},
+      { title: "The Glowing Gas", text: [
+        "Neon is a gas that is in the air around you right now, but only in tiny amounts. When electricity runs through a glass tube of neon, the gas glows bright red orange. Other colors come from other gases, such as argon, and from special coatings inside the glass.",
+        "By the early 1930s, neon signs were lighting up downtown Las Vegas. Many of the city's famous signs were made by the Young Electric Sign Company, which was started by Thomas Young in Ogden, Utah."
+      ]},
+      { title: "The Strip Is Born", text: [
+        "In 1941, a hotel called El Rancho Vegas opened on the highway outside town. More hotels followed, and that road became the famous Las Vegas Strip. Each hotel wanted the biggest, brightest sign so drivers would stop.",
+        "The Strip was not fair to everyone. Black musicians were stars there, but most hotels would not let them stay or eat there. In 1955, the Moulin Rouge opened as the first Las Vegas hotel and casino that welcomed people of all races. In 1960, after Black leaders planned a protest march, the casinos agreed to end segregation, the unfair rule of keeping people apart by race."
+      ]},
+      { title: "The Mafia Moves In", text: [
+        "The Mafia, also called the Mob, was a secret network of criminal groups. It began in Sicily, an island in Italy, and later spread to big American cities. Each group was called a family, and its leader was called a boss. Most Italian Americans had nothing to do with it.",
+        "The Mafia made money by breaking the law, and Las Vegas casinos were full of cash. Mobsters secretly put money into some casinos, including the Flamingo, which opened in 1946. Then they did something called skimming. They took cash before it was officially counted, so nobody would know about it or tax it.",
+        "In 1950, United States senators came to a Las Vegas courthouse to ask questions about the Mob. Today that same building is the Mob Museum."
+      ]},
+      { title: "Speaker Chet", text: [
+        "Your great grandfather, Chet Christensen, was born in Ogden, worked for the railroad in Sparks, and sang on the radio. The people of Sparks elected him to the Nevada Assembly, one of the two groups that make the state's laws.",
+        "In 1959, Chet became Speaker of the Assembly. That was one of the most powerful jobs in Nevada. The Speaker leads the whole Assembly, runs its meetings, and helps decide which ideas get a vote."
+      ]},
+      { title: "The Night Before the Vote", text: [
+        "That same year, Governor Grant Sawyer wanted a tough new law to push the Mafia out of the casinos. The night before the vote, Chet talked on the phone with J. Edgar Hoover. Years later, he told an author about that call. Hoover was the head of the FBI, which investigates serious crimes for the whole country. He led it for almost 48 years. He was famous for fighting crime, but he was also criticized for keeping secret files on people.",
+        "In March 1959, with Chet as Speaker, the law passed. It created the Nevada Gaming Commission, which decides who is allowed to run a casino. The Mafia was not pleased."
+      ]},
+      { title: "The Black Book", text: [
+        "In 1960, Nevada made a list of 11 people who were banned from its casinos. It was nicknamed the Black Book. Some of the mobsters went to court to fight it, and they lost. It took many more years to push the Mob out, but Nevada still uses the commission and the list today.",
+        "In 1963, Chet became mayor of Sparks, where people called him the Singing Mayor. After he died, Nevada's lawmakers officially honored him and gave his leadership credit for laws that controlled gambling."
+      ]},
+      { title: "Where Old Signs Go", text: [
+        "Something else happened in 1959. An artist named Betty Willis designed the \"Welcome to Fabulous Las Vegas\" sign. She put each letter of WELCOME on a circle that looks like a silver dollar, in honor of the Silver State. She never copyrighted her design, so anyone could use it for free.",
+        "When old hotels were knocked down, their signs could have ended up as trash. The Neon Museum saves them. Its outdoor Neon Boneyard displays about 250 signs, including one from the Moulin Rouge that Betty Willis designed. Even the visitor center was rescued. It was a motel lobby shaped like a seashell, and it was cut into pieces, moved across town, and put back together."
+      ]},
+      { title: "The Biggest Light of All", text: [
+        "The newest giant in town is Sphere, a round theater that opened in 2023. It is 366 feet tall, which is taller than the Statue of Liberty standing on its base. Its outside is covered with about 1.2 million lights, each the size of a hockey puck. These are LEDs, tiny electronic lights, not neon.",
+        "Inside, a huge screen curves over and around the audience, and many of the seats can shake along with the show. In 2025 the Backstreet Boys began their own shows there, celebrating their 1999 album Millennium."
+      ]}
+    ],
+    closing: "From a green meadow to a giant glowing ball, Las Vegas keeps changing, and people like Helen Stewart, Betty Willis, and a singing railroad man named Chet all helped write its story.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "What does the name Las Vegas mean in Spanish?", ref: "The Meadows",
+          choices: ["The meadows", "The bright lights", "The hot sand", "The lucky city"] },
+        { q: "What is adobe?", ref: "The Meadows",
+          choices: ["Mud brick dried in the sun", "Wood cut from desert trees", "Stone carved from a canyon", "Metal melted in a fire"] },
+        { q: "What is Nevada's nickname?", ref: "The Silver State",
+          choices: ["The Silver State", "The Beehive State", "The Sunshine State", "The Golden State"] },
+        { q: "Why was Las Vegas a good stop for steam trains?", ref: "A Ranch and a Railroad",
+          choices: ["It had lots of water", "It had cold weather", "It had a big casino", "It had the tallest bridge"] },
+        { q: "Which two big changes came to Las Vegas in 1931?", ref: "One Big Year",
+          choices: ["Work began on a dam and gambling became legal", "The railroad arrived and the fort was built", "Sphere opened and the Strip got its name", "The springs were found and the ranch was sold"] },
+        { q: "What color does neon gas glow?", ref: "The Glowing Gas",
+          choices: ["Red orange", "Deep purple", "Bright green", "Pale blue"] },
+        { q: "What was skimming?", ref: "The Mafia Moves In",
+          choices: ["Taking cash before it was counted", "Cleaning the hotel swimming pools", "Painting signs with silver paint", "Reading a new law very quickly"] },
+        { q: "What made the Moulin Rouge special when it opened in 1955?", ref: "The Strip Is Born",
+          choices: ["It welcomed people of all races", "It was shaped like a windmill", "It was the first hotel with a pool", "It was built inside Hoover Dam"] },
+        { q: "What does the Nevada Gaming Commission decide?", ref: "The Night Before the Vote",
+          choices: ["Who is allowed to run a casino", "Which songs are played at shows", "How tall a hotel sign can be", "What time the trains leave"] },
+        { q: "What was the Black Book?", ref: "The Black Book",
+          choices: ["A list of people banned from casinos", "A menu from a famous hotel", "A diary written by the governor", "A map of the desert springs"] },
+        { q: "What powerful job did Chet Christensen have in the Nevada Assembly in 1959?", ref: "Speaker Chet",
+          choices: ["Speaker", "Governor", "Judge", "Sheriff"] },
+        { q: "Who did Chet talk to on the phone the night before the vote?", ref: "The Night Before the Vote",
+          choices: ["J. Edgar Hoover, head of the FBI", "Betty Willis, the sign designer", "Helen Stewart, the ranch owner", "Thomas Young, the sign maker"] },
+        { q: "Which museum is now in the old courthouse where senators asked about the Mob?", ref: "The Mafia Moves In",
+          choices: ["The Mob Museum", "The Neon Museum", "The Railroad Museum", "The Silver Museum"] },
+        { q: "What was the Neon Museum's visitor center before it was moved?", ref: "Where Old Signs Go",
+          choices: ["A motel lobby", "A train station", "A school gym", "A movie theater"] },
+        { q: "What kind of lights cover the outside of Sphere?", ref: "The Biggest Light of All",
+          choices: ["LEDs", "Neon tubes", "Candles", "Car headlights"] }
+      ],
+      think: "If you could ask Chet one question about his phone call with J. Edgar Hoover, what would you ask, and why?"
+    }
   }
 ];
 
