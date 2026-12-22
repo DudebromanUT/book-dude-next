@@ -766,6 +766,22 @@ input[type="range"] { flex: 1; accent-color: var(--accent); height: 44px; }
 .t-title { margin: 0; color: #E8FFF0; font: 700 1.15em/1.3 inherit; text-shadow: 0 0 6px rgb(232 255 240 / .4); }
 .t-plain { font-family: var(--sans); font-size: 16px; line-height: 1.55; }
 .t-plain .t-filesec h3 { font-family: var(--sans); }
+/* A map in an article, clear of the screen's scan lines. The paper color shows behind a map with no background. */
+.t-map { position: relative; z-index: 1; display: grid; gap: 6px; margin: 4px 0 0; }
+.t-map button, .map-pan button { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 4px; background: #F7F3E8; color: #1C1A17; font: inherit; text-shadow: none; cursor: zoom-in; }
+.t-map img, .map-pan img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.t-map figcaption { color: #E8FFF0; font-size: .9em; }
+.t-map button:focus-visible { outline: 2px solid #33FF66; outline-offset: 2px; }
+.t-map-key { justify-self: start; }
+/* The big view fills the screen. A zoomed map pans inside its own frame, so the caption and the close button stay put. */
+dialog.sheet:has(.map-view) { width: 100%; max-width: 100%; height: 100dvh; max-height: calc(100dvh - var(--safe-t)); margin: auto 0 0; border-radius: 0; }
+.map-view, .map-view figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; }
+.map-view { gap: 20px; }
+.map-hint { margin: 0; color: var(--muted); }
+.map-pan { max-height: calc(100dvh - var(--safe-t) - 215px); overflow: auto; overscroll-behavior: contain; border-radius: 4px; }
+.map-pan img { max-height: calc(100dvh - var(--safe-t) - 215px); object-fit: contain; }
+.map-pan.zoomed button { width: 250%; cursor: zoom-out; }
+.map-pan.zoomed img { max-height: none; }
 /* The think-about-it question at the end of a test. */
 .t-think { display: grid; gap: 8px; padding: 12px; border: 1px dashed rgb(111 231 255 / .6); border-radius: 4px; }
 .t-think h3 { margin: 0; color: #6FE7FF; font: inherit; font-weight: 700; }

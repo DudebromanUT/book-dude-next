@@ -1,6 +1,6 @@
 /* Every Library article and test follows library/GUIDE.md: safe ids, the right size for its points, refs that name a
  * real section, four different choices, and one open think-about-it question. */
-const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), { pathToFileURL } = require('node:url');
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs'), { pathToFileURL } = require('node:url');
 const load = () => import(pathToFileURL(path.join(__dirname, '..', 'docs', 'app', 'library.js')).href);
 
 const words = a => [a.intro, a.closing, ...a.sections.flatMap(s => [...(s.text || []), ...(s.more || [])])].flat()
@@ -41,6 +41,26 @@ test('every test matches its length, and every question is well formed', async (
       qs.add(q.q);
     }
     assert.ok(typeof t.think === 'string' && t.think.length > 20 && t.think.endsWith('?'), a.id + ': think question');
+  }
+});
+
+test('every map is a safe SVG saved for offline use, with a caption and alt, and map questions have a map', async () => {
+  const { ARTICLES } = await load();
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'docs', 'sw.js'), 'utf8');
+  for (const a of ARTICLES) {
+    const maps = a.sections.filter(s => s.map);
+    for (const { map } of maps) {
+      assert.deepEqual(Object.keys(map).sort(), ['alt', 'caption', 'file'], a.id);
+      assert.match(map.file, /^[a-z0-9]+(-[a-z0-9]+)*\.svg$/, a.id);
+      assert.ok(map.caption.trim() && map.alt.trim(), a.id + ': ' + map.file);
+      const svg = fs.readFileSync(path.join(__dirname, '..', 'docs', 'maps', map.file), 'utf8');
+      assert.match(svg, /<svg[^>]*\sviewBox=/, map.file);
+      assert.doesNotMatch(svg, /<script|(href|src)\s*=\s*["']\s*(https?:)?\/\/|url\(\s*["']?\s*(https?:)?\/\/|@import/i, map.file);
+      assert.ok(sw.includes('"maps/' + map.file + '"'), map.file + ': run python3 scripts/build.py');
+    }
+    for (const q of a.test ? a.test.questions.filter(x => /^look at the maps?\b/i.test(x.q)) : []) {
+      assert.ok(maps.some(s => s.title === q.ref), a.id + ': no map in "' + q.ref + '"');
+    }
   }
 });
 

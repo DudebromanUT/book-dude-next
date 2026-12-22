@@ -17,9 +17,9 @@
  * there: the Library and the tests work without the script, and when the chat can't take messages (not switched on,
  * after hours, or done for the day), it says why. */
 
-import { UI_KEY, $, esc, today } from './util.js';
+import { UI_KEY, $, $$, esc, today } from './util.js';
 import { state, save, saveSetting } from './state.js';
-import { main, closeSheet, toast, celebrate } from './page.js';
+import { main, closeSheet, toast, celebrate, showBox } from './page.js';
 import { greeting } from './cards.js';
 import { goTab } from './tabs.js';
 import { rewardPoints, pointsNews } from './money.js';
@@ -223,6 +223,38 @@ function libraryBody() {
     menuList(ARTICLES, 'cobol-read', a => (a.test ? 'HAS A TEST' + (testState(a) ? ' · ' + testState(a) : '') : 'READING ONLY'));
 }
 
+// A section's map (library.js): the picture is a file in docs/maps, saved with the app. Its button opens it bigger.
+const mapsOf = a => a.sections.map(f => f.map).filter(Boolean);
+const mapImg = m => '<img src="maps/' + esc(m.file) + '" alt="' + esc(m.alt) + '">';
+const mapHtml = (a, m) => '<figure class="t-map"><button type="button" data-act="cobol-map" data-n="' + mapsOf(a).indexOf(m) + '">' + mapImg(m) +
+  '<span class="visually-hidden">Make the map bigger</span></button><figcaption>' + esc(m.caption) + '</figcaption></figure>';
+// A test question that starts with "Look at the map" gets a button that opens the article's maps over the test.
+const asksMap = q => /^look at the maps?\b/i.test(q.q);
+
+// The big view: one map, or all of the article's. Tapping a map there zooms in on that spot, and again zooms back out.
+function showMaps(maps) {
+  showBox(maps.length > 1 ? 'Maps' : 'Map', '<div class="map-view"><p class="map-hint">Tap a map to zoom in. Tap it again to zoom out.</p>' + maps.map(m => '<figure><div class="map-pan"><button type="button" data-act="cobol-zoom" aria-pressed="false">' +
+    mapImg(m) + '<span class="visually-hidden">Zoom in</span></button></div><figcaption>' + esc(m.caption) + '</figcaption></figure>').join('') + '</div>');
+}
+
+function zoomMap(el, e) {
+  const pan = el.parentNode, was = el.getBoundingClientRect();
+  // From the keyboard there is no spot, so it zooms in on the middle.
+  const spot = e && e.detail ? [(e.clientX - was.left) / was.width, (e.clientY - was.top) / was.height] : [0.5, 0.5];
+  const on = !pan.classList.contains('zoomed');
+  pan.classList.toggle('zoomed', on);
+  el.setAttribute('aria-pressed', String(on));
+  pan.scrollLeft = on ? el.offsetWidth * spot[0] - pan.clientWidth / 2 : 0;
+  pan.scrollTop = on ? el.offsetHeight * spot[1] - pan.clientHeight / 2 : 0;
+}
+
+// Back to how far down she was. A map has no height until it loads, so with maps it is set again once they have.
+function scrollBack(body, y) {
+  body.scrollTop = y;
+  const maps = $$('.t-map img', body);
+  if (maps.length) Promise.all(maps.map(m => m.decode().catch(() => {}))).then(() => { body.scrollTop = y; });
+}
+
 function articleBody() {
   const a = current;
   const cobol = a.voice === 'cobol';
@@ -230,7 +262,7 @@ function articleBody() {
   const secs = a.sections.map((f, n) => '<section class="t-filesec"><h3>' + (cobol ? 'FILE ' + n + ': ' : '') + esc(f.title) + '</h3>' +
     (f.code ? '<pre class="t-code">' + esc(f.code.join('\n')) + '</pre>' : '') + f.text.map(p).join('') +
     (f.keys ? '<dl class="t-keys">' + f.keys.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>' : '') +
-    (f.more || []).map(p).join('') + '</section>').join('');
+    (f.more || []).map(p).join('') + (f.map ? mapHtml(a, f.map) : '') + '</section>').join('');
   const test = a.test ? '<div class="t-actions"><p>' + (earned(examId(a)) ? 'TEST PASSED. ' + a.test.points + ' POINTS EARNED. YOU CAN TAKE IT AGAIN FOR FUN.' :
       'TEST AVAILABLE: ' + a.test.outOf + ' QUESTIONS. ' + testLine(a) + '.') + '</p>' +
     '<button type="button" class="t-key" data-act="cobol-test" data-id="' + esc(a.id) + '">' + (earned(examId(a)) ? 'TAKE THE TEST AGAIN' : 'TAKE THE TEST') + '</button></div>' : '';
@@ -253,7 +285,7 @@ function shuffled(n) {
 }
 
 function testBody() {
-  const a = current, t = a.test;
+  const a = current, t = a.test, maps = mapsOf(a).length;
   if (order.length !== t.questions.length) order = t.questions.map(q => shuffled(q.choices.length));
   return '<div class="t-body t-test"><h2 class="t-title">' + esc(a.title) + '</h2>' +
     '<p class="t-callout"><b>PASSING SCORE: 80%.</b> Pass with ' + t.pass + ' of ' + t.outOf + ' (80%) or better to earn ' + t.points + ' points. Points count just like AR points, and you can earn them once. You can retake the test.</p>' +
@@ -261,6 +293,7 @@ function testBody() {
     (earned(examId(a)) ? '<p class="t-ok">You already passed and earned your ' + t.points + ' points. This try is for fun.</p>' : '') +
     (earned(thinkId(a)) ? thinkHtml(a) : '') +
     '<form data-form="cobol-test" class="t-quiz">' + t.questions.map((q, i) => '<fieldset class="t-q"><legend>' + String(i + 1).padStart(2, '0') + '. ' + esc(q.q) + '</legend>' +
+      (maps && asksMap(q) ? '<button type="button" class="t-key t-map-key" data-act="cobol-map">' + (maps > 1 ? 'OPEN THE MAPS' : 'OPEN THE MAP') + '</button>' : '') +
       order[i].map(c => '<label><input type="radio" name="q' + i + '" value="' + c + '"> ' + esc(q.choices[c]) + '</label>').join('') + '</fieldset>').join('') +
       '<p class="error t-error" role="alert" hidden></p>' +
       '<button type="submit" class="t-key">SUBMIT ANSWERS</button></form></div>';
@@ -329,7 +362,7 @@ function draw(focus) {
   box.innerHTML = frame(BODIES[screen]());
   box.dataset.drawn = drawn();
   const body = $('.t-body', box);
-  if (body && y) body.scrollTop = y;
+  if (body && y) scrollBack(body, y);
   if (held) {
     if (held.at === drawn()) put(box, held);
     held = null;
@@ -377,7 +410,7 @@ function put(box, h) {
   const think = $('#think-input', box);
   if (think && h.think) think.value = h.think;
   const body = $('.t-body', box);
-  if (body && h.y) body.scrollTop = h.y;
+  if (body && h.y) scrollBack(body, h.y);
 }
 
 function go(next) {
@@ -717,6 +750,9 @@ export const actions = {
     beep([[880, 40]]);
   },
   'cobol-test': el => open(el.dataset.id, 'test'),
+  // From an article, the map she tapped; from a test question, all of the article's.
+  'cobol-map': el => { const maps = mapsOf(current); showMaps(el.dataset.n ? [maps[el.dataset.n]] : maps); },
+  'cobol-zoom': (el, e) => zoomMap(el, e),
   'cobol-break': () => { state.breakShown = false; goTab('explore'); },
   grownup: () => {
     if (screen !== 'grownup') before = screen;

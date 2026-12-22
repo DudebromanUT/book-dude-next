@@ -72,6 +72,7 @@ Give the article and test in exactly this shape, so it can be dropped into the a
     { title: 'The Sun', text: ['A paragraph.', 'Another paragraph.'] },
     { title: 'The Rocky Planets', text: ['…'] }
     // a section may also have `code: ['line 1', 'line 2']` for a code sample, shown in a box
+    // and `map: { file: 'nevada.svg', caption: 'Nevada and its neighbors.', alt: 'What the map shows, in words.' }`
   ],
   closing: 'One sentence that ends the article.',
   test: {
@@ -87,6 +88,18 @@ Give the article and test in exactly this shape, so it can be dropped into the a
 ```
 
 Leave out `test` for an article without a test.
+
+### Maps
+
+A section can have one map, shown below its text. She taps it to make it bigger.
+- `file` is an SVG in `docs/maps/`, named in lowercase words joined by hyphens (`las-vegas-springs.svg`). It needs a
+  `viewBox`, and it can't load anything from the web: no linked pictures or fonts. Run `python3 scripts/build.py` after
+  adding or changing one, so it works offline.
+- `caption` is one short sentence shown under the map.
+- `alt` says in words what the map shows, for someone who can't see it, including anything a question asks about.
+- To ask about a map, start the question with "Look at the map." It gets a button that opens the article's maps, so she
+  doesn't lose her answers. The map must hold the answer, and `ref` names the section the map is in.
+- Make the labels big enough to read on a phone. Every place, border and label on a map is a fact, so it must be true.
 
 ## Before you hand it over
 

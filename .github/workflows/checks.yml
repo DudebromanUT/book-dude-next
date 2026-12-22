@@ -75,6 +75,8 @@ jobs:
         run: node tests/browser/update.cjs
       - name: The talking Dude, with the Google script played by the test
         run: node tests/browser/dude-ai.cjs
+      - name: Maps in Library articles and their tests
+        run: node tests/browser/library-maps.cjs
       - name: AR points by quarter, apart from other points
         run: node tests/browser/ar-points.cjs
       - name: Fig's Litter-Robot, the parties, and piano practice
