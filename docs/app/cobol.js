@@ -223,21 +223,34 @@ function libraryBody() {
     menuList(ARTICLES, 'cobol-read', a => (a.test ? 'HAS A TEST' + (testState(a) ? ' · ' + testState(a) : '') : 'READING ONLY'));
 }
 
-// A section's map (library.js): the picture is a file in docs/maps, saved with the app. Its button opens it bigger.
-const mapsOf = a => a.sections.map(f => f.map).filter(Boolean);
-const mapImg = m => '<img src="maps/' + esc(m.file) + '" alt="' + esc(m.alt) + '">';
-const mapHtml = (a, m) => '<figure class="t-map"><button type="button" data-act="cobol-map" data-n="' + mapsOf(a).indexOf(m) + '">' + mapImg(m) +
-  '<span class="visually-hidden">Make the map bigger</span></button><figcaption>' + esc(m.caption) + '</figcaption></figure>';
-// A test question that starts with "Look at the map" gets a button that opens the article's maps over the test.
-const asksMap = q => /^look at the maps?\b/i.test(q.q);
+// A section's map or image (library.js) is a file in docs/maps or docs/pictures, saved with the app. Its button opens it
+// bigger, and a test question that starts with `asks` gets a button that opens all of the article's over the test.
+const FIGURES = {
+  map: { dir: 'maps/', name: 'map', asks: /^look at the maps?\b/i },
+  image: { dir: 'pictures/', name: 'picture', asks: /^look at the pictures?\b/i }
+};
+const figuresOf = (a, kind) => a.sections.map(f => f[kind]).filter(Boolean);
+const figureImg = (kind, m) => '<img src="' + FIGURES[kind].dir + esc(m.file) + '" alt="' + esc(m.alt) + '">';
+const figureText = m => '<figcaption>' + esc(m.caption) + (m.credit ? '<small>' + esc(m.credit) + '</small>' : '') + '</figcaption>';
+const figureHtml = (a, kind, m) => (!m ? '' : '<figure class="t-figure t-' + kind + '"><button type="button" data-act="cobol-figure" data-kind="' + kind + '" data-n="' + figuresOf(a, kind).indexOf(m) + '">' +
+  figureImg(kind, m) + '<span class="visually-hidden">Make the ' + FIGURES[kind].name + ' bigger</span></button>' + figureText(m) + '</figure>');
 
-// The big view: one map, or all of the article's. Tapping a map there zooms in on that spot, and again zooms back out.
-function showMaps(maps) {
-  showBox(maps.length > 1 ? 'Maps' : 'Map', '<div class="map-view"><p class="map-hint">Tap a map to zoom in. Tap it again to zoom out.</p>' + maps.map(m => '<figure><div class="map-pan"><button type="button" data-act="cobol-zoom" aria-pressed="false">' +
-    mapImg(m) + '<span class="visually-hidden">Zoom in</span></button></div><figcaption>' + esc(m.caption) + '</figcaption></figure>').join('') + '</div>');
+// The button on a test question that asks about the article's maps or pictures.
+function figureKey(a, q) {
+  const kind = Object.keys(FIGURES).find(k => FIGURES[k].asks.test(q.q));
+  const n = kind ? figuresOf(a, kind).length : 0;
+  return n ? '<button type="button" class="t-key t-figure-key" data-act="cobol-figure" data-kind="' + kind + '">OPEN THE ' + FIGURES[kind].name.toUpperCase() + (n > 1 ? 'S' : '') + '</button>' : '';
 }
 
-function zoomMap(el, e) {
+// The big view: the one she tapped, or all of the article's. Tapping one there zooms in on that spot, and again zooms back out.
+function showFigures(kind, list) {
+  const name = FIGURES[kind].name;
+  showBox(name[0].toUpperCase() + name.slice(1) + (list.length > 1 ? 's' : ''), '<div class="figure-view"><p class="figure-hint">Tap a ' + name + ' to zoom in. Tap it again to zoom out.</p>' +
+    list.map(m => '<figure><div class="figure-pan t-' + kind + '"><button type="button" data-act="cobol-zoom" aria-pressed="false">' +
+      figureImg(kind, m) + '<span class="visually-hidden">Zoom in</span></button></div>' + figureText(m) + '</figure>').join('') + '</div>');
+}
+
+function zoomFigure(el, e) {
   const pan = el.parentNode, was = el.getBoundingClientRect();
   // From the keyboard there is no spot, so it zooms in on the middle.
   const spot = e && e.detail ? [(e.clientX - was.left) / was.width, (e.clientY - was.top) / was.height] : [0.5, 0.5];
@@ -248,11 +261,11 @@ function zoomMap(el, e) {
   pan.scrollTop = on ? el.offsetHeight * spot[1] - pan.clientHeight / 2 : 0;
 }
 
-// Back to how far down she was. A map has no height until it loads, so with maps it is set again once they have.
+// Back to how far down she was. A picture has no height until it loads, so with any in the article it is set again once they have.
 function scrollBack(body, y) {
   body.scrollTop = y;
-  const maps = $$('.t-map img', body);
-  if (maps.length) Promise.all(maps.map(m => m.decode().catch(() => {}))).then(() => { body.scrollTop = y; });
+  const pics = $$('.t-figure img', body);
+  if (pics.length) Promise.all(pics.map(m => m.decode().catch(() => {}))).then(() => { body.scrollTop = y; });
 }
 
 function articleBody() {
@@ -262,7 +275,7 @@ function articleBody() {
   const secs = a.sections.map((f, n) => '<section class="t-filesec"><h3>' + (cobol ? 'FILE ' + n + ': ' : '') + esc(f.title) + '</h3>' +
     (f.code ? '<pre class="t-code">' + esc(f.code.join('\n')) + '</pre>' : '') + f.text.map(p).join('') +
     (f.keys ? '<dl class="t-keys">' + f.keys.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>' : '') +
-    (f.more || []).map(p).join('') + (f.map ? mapHtml(a, f.map) : '') + '</section>').join('');
+    (f.more || []).map(p).join('') + figureHtml(a, 'map', f.map) + figureHtml(a, 'image', f.image) + '</section>').join('');
   const test = a.test ? '<div class="t-actions"><p>' + (earned(examId(a)) ? 'TEST PASSED. ' + a.test.points + ' POINTS EARNED. YOU CAN TAKE IT AGAIN FOR FUN.' :
       'TEST AVAILABLE: ' + a.test.outOf + ' QUESTIONS. ' + testLine(a) + '.') + '</p>' +
     '<button type="button" class="t-key" data-act="cobol-test" data-id="' + esc(a.id) + '">' + (earned(examId(a)) ? 'TAKE THE TEST AGAIN' : 'TAKE THE TEST') + '</button></div>' : '';
@@ -285,7 +298,7 @@ function shuffled(n) {
 }
 
 function testBody() {
-  const a = current, t = a.test, maps = mapsOf(a).length;
+  const a = current, t = a.test;
   if (order.length !== t.questions.length) order = t.questions.map(q => shuffled(q.choices.length));
   return '<div class="t-body t-test"><h2 class="t-title">' + esc(a.title) + '</h2>' +
     '<p class="t-callout"><b>PASSING SCORE: 80%.</b> Pass with ' + t.pass + ' of ' + t.outOf + ' (80%) or better to earn ' + t.points + ' points. Points count just like AR points, and you can earn them once. You can retake the test.</p>' +
@@ -293,7 +306,7 @@ function testBody() {
     (earned(examId(a)) ? '<p class="t-ok">You already passed and earned your ' + t.points + ' points. This try is for fun.</p>' : '') +
     (earned(thinkId(a)) ? thinkHtml(a) : '') +
     '<form data-form="cobol-test" class="t-quiz">' + t.questions.map((q, i) => '<fieldset class="t-q"><legend>' + String(i + 1).padStart(2, '0') + '. ' + esc(q.q) + '</legend>' +
-      (maps && asksMap(q) ? '<button type="button" class="t-key t-map-key" data-act="cobol-map">' + (maps > 1 ? 'OPEN THE MAPS' : 'OPEN THE MAP') + '</button>' : '') +
+      figureKey(a, q) +
       order[i].map(c => '<label><input type="radio" name="q' + i + '" value="' + c + '"> ' + esc(q.choices[c]) + '</label>').join('') + '</fieldset>').join('') +
       '<p class="error t-error" role="alert" hidden></p>' +
       '<button type="submit" class="t-key">SUBMIT ANSWERS</button></form></div>';
@@ -750,9 +763,12 @@ export const actions = {
     beep([[880, 40]]);
   },
   'cobol-test': el => open(el.dataset.id, 'test'),
-  // From an article, the map she tapped; from a test question, all of the article's.
-  'cobol-map': el => { const maps = mapsOf(current); showMaps(el.dataset.n ? [maps[el.dataset.n]] : maps); },
-  'cobol-zoom': (el, e) => zoomMap(el, e),
+  // From an article, the map or picture she tapped; from a test question, all of the article's.
+  'cobol-figure': el => {
+    const all = figuresOf(current, el.dataset.kind);
+    showFigures(el.dataset.kind, el.dataset.n ? [all[el.dataset.n]] : all);
+  },
+  'cobol-zoom': (el, e) => zoomFigure(el, e),
   'cobol-break': () => { state.breakShown = false; goTab('explore'); },
   grownup: () => {
     if (screen !== 'grownup') before = screen;

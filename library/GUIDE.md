@@ -73,6 +73,7 @@ Give the article and test in exactly this shape, so it can be dropped into the a
     { title: 'The Rocky Planets', text: ['…'] }
     // a section may also have `code: ['line 1', 'line 2']` for a code sample, shown in a box
     // and `map: { file: 'nevada.svg', caption: 'Nevada and its neighbors.', alt: 'What the map shows, in words.' }`
+    // and `image: { file: 'bighorn-sheep.webp', caption: '…', alt: '…', credit: 'Photo: National Park Service' }`
   ],
   closing: 'One sentence that ends the article.',
   test: {
@@ -100,6 +101,16 @@ A section can have one map, shown below its text. She taps it to make it bigger.
 - To ask about a map, start the question with "Look at the map." It gets a button that opens the article's maps, so she
   doesn't lose her answers. The map must hold the answer, and `ref` names the section the map is in.
 - Make the labels big enough to read on a phone. Every place, border and label on a map is a fact, so it must be true.
+
+### Pictures
+
+A section can also have one `image`, a photo or drawing, shown below its text (and below its map, if it has both). It
+works like a map, with these differences:
+- `file` is a JPG, PNG or WebP in `docs/pictures/`, named the same way. Shrink it first to at most 1,600 pixels on its
+  long side and 400 KB, and strip the hidden photo data (EXIF), which can hold the place it was taken.
+- `credit` is optional: the photographer and license, when the picture's terms ask for them. It shows under the caption.
+- To ask about one, start the question with "Look at the picture."
+- The site is public. Use only pictures the family owns or that are free to reuse, and never one of her.
 
 ## Before you hand it over
 

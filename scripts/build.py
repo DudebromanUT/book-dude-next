@@ -50,8 +50,9 @@ ASSETS = [
     # Fig-o-Clock, the clock's own page, which the clock box and the alerts open. Its pictures in timer/img are for the
     # alerts, which load them from the web, so they stay out.
     *sorted('timer/' + p.name for p in (DOCS / 'timer').glob('*') if p.is_file()),
-    # The Library's maps (docs/app/library.js).
+    # The Library's maps and pictures (docs/app/library.js).
     *sorted('maps/' + p.name for p in (DOCS / 'maps').glob('*.svg')),
+    *sorted('pictures/' + p.name for p in (DOCS / 'pictures').glob('*') if p.suffix in ('.jpg', '.png', '.webp')),
     'img/dude.jpg',
     'img/dude-face.jpg',
     'img/dog.jpg',

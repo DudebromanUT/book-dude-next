@@ -6,8 +6,9 @@
  * In every test the right answer is listed first; the app shuffles the choices. `ref` names the section that holds
  * the answer, for the "reread these" list. Voice "cobol" is COBOL reading out a file: its sections are FILE 0, FILE 1,
  * and so on. A section can also carry `code` (shown in a box), `keys` (a list of keys and what they do), `more`, and
- * `map: { file, caption, alt }`, an SVG in docs/maps shown below its text. A test question that starts with "Look at the
- * map" gets a button that opens the article's maps. */
+ * two pictures shown below its text: `map: { file, caption, alt }`, an SVG in docs/maps, and `image: { file, caption, alt,
+ * credit }`, a photo or drawing in docs/pictures (credit is optional). A test question that starts with "Look at the map"
+ * or "Look at the picture" gets a button that opens the article's maps or pictures. */
 
 export const ARTICLES = [
   {

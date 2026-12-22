@@ -6,6 +6,12 @@ const load = () => import(pathToFileURL(path.join(__dirname, '..', 'docs', 'app'
 const words = a => [a.intro, a.closing, ...a.sections.flatMap(s => [...(s.text || []), ...(s.more || [])])].flat()
   .filter(Boolean).join(' ').split(/\s+/).filter(Boolean).length;
 
+// The site is public, so a picture carries no hidden photo data (which can hold the place it was taken), and stays small.
+function checkPicture(name, data) {
+  assert.ok(data.length <= 400 * 1024, name + ': ' + Math.round(data.length / 1024) + ' KB, over 400');
+  for (const mark of ['Exif\0\0', 'EXIF', 'eXIf', 'http://ns.adobe.com/xap/']) assert.ok(!data.includes(Buffer.from(mark, 'latin1')), name + ' still has its hidden photo data');
+}
+
 test('every article has a unique id, a voice, and 4 to 12 sections of 1 to 3 paragraphs', async () => {
   const { ARTICLES } = await load();
   const ids = ARTICLES.map(a => a.id);
@@ -44,24 +50,37 @@ test('every test matches its length, and every question is well formed', async (
   }
 });
 
-test('every map is a safe SVG saved for offline use, with a caption and alt, and map questions have a map', async () => {
+test('maps and pictures are safe files saved for offline use, with a caption and alt, and questions about them have one', async () => {
   const { ARTICLES } = await load();
-  const sw = fs.readFileSync(path.join(__dirname, '..', 'docs', 'sw.js'), 'utf8');
+  const docs = path.join(__dirname, '..', 'docs');
+  const sw = fs.readFileSync(path.join(docs, 'sw.js'), 'utf8');
+  const check = (a, m, dir, name, keys) => {
+    const at = a.id + ': ' + m.file;
+    assert.deepEqual(Object.keys(m).filter(k => k !== 'credit' || !keys.includes(k)).sort(), ['alt', 'caption', 'file'], at);
+    assert.match(m.file, name, at);
+    assert.ok(m.caption.trim() && m.alt.trim(), at);
+    assert.ok(sw.includes('"' + dir + '/' + m.file + '"'), at + ': run python3 scripts/build.py');
+    return fs.readFileSync(path.join(docs, dir, m.file));
+  };
   for (const a of ARTICLES) {
-    const maps = a.sections.filter(s => s.map);
-    for (const { map } of maps) {
-      assert.deepEqual(Object.keys(map).sort(), ['alt', 'caption', 'file'], a.id);
-      assert.match(map.file, /^[a-z0-9]+(-[a-z0-9]+)*\.svg$/, a.id);
-      assert.ok(map.caption.trim() && map.alt.trim(), a.id + ': ' + map.file);
-      const svg = fs.readFileSync(path.join(__dirname, '..', 'docs', 'maps', map.file), 'utf8');
+    for (const { map } of a.sections.filter(s => s.map)) {
+      const svg = check(a, map, 'maps', /^[a-z0-9]+(-[a-z0-9]+)*\.svg$/, []).toString('utf8');
       assert.match(svg, /<svg[^>]*\sviewBox=/, map.file);
       assert.doesNotMatch(svg, /<script|(href|src)\s*=\s*["']\s*(https?:)?\/\/|url\(\s*["']?\s*(https?:)?\/\/|@import/i, map.file);
-      assert.ok(sw.includes('"maps/' + map.file + '"'), map.file + ': run python3 scripts/build.py');
     }
-    for (const q of a.test ? a.test.questions.filter(x => /^look at the maps?\b/i.test(x.q)) : []) {
-      assert.ok(maps.some(s => s.title === q.ref), a.id + ': no map in "' + q.ref + '"');
+    for (const { image } of a.sections.filter(s => s.image)) checkPicture(image.file, check(a, image, 'pictures', /^[a-z0-9]+(-[a-z0-9]+)*\.(jpg|png|webp)$/, ['credit']));
+    for (const [kind, asks] of [['map', /^look at the maps?\b/i], ['image', /^look at the pictures?\b/i]]) {
+      for (const q of a.test ? a.test.questions.filter(x => asks.test(x.q)) : []) {
+        assert.ok(a.sections.some(s => s[kind] && s.title === q.ref), a.id + ': no ' + kind + ' in "' + q.ref + '"');
+      }
     }
   }
+});
+
+test('a picture that is too big, or still holds where it was taken, is caught', () => {
+  assert.throws(() => checkPicture('big.jpg', Buffer.alloc(401 * 1024)), /KB/);
+  for (const mark of ['Exif\0\0', 'EXIF', 'eXIf', 'http://ns.adobe.com/xap/1.0/']) assert.throws(() => checkPicture('a.jpg', Buffer.from('xx' + mark + 'xx', 'latin1')), /photo data/);
+  checkPicture('ok.webp', fs.readFileSync(path.join(__dirname, '..', 'docs', 'img', 'bb.webp')));
 });
 
 test('the COBOL history file stays in the Library with no test, and its old test is retired', async () => {
