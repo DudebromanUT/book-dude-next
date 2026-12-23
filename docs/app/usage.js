@@ -293,7 +293,7 @@ export const noteSubmit = safe(form => {
 /** How many books the Explore search found (explore.js), for the search event. */
 export const noteResults = safe(n => { results = n; });
 
-/** COBOL's own screen changed: menu, chat, library, article, tests, test, result or grownup (cobol.js). */
+/** COBOL's own screen changed: menu, chat, library, series, article, tests, test, result or grownup (cobol.js). */
 export const noteScreen = safe(name => { if (!paused) setBase(name); });
 
 /** A COBOL test was marked (cobol.js): which article, how many right, and whether she passed. */

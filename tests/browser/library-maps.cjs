@@ -1,7 +1,8 @@
 /* Maps and pictures in Library articles, tried with stand-ins (none of them ship in the app): a map shows below its
- * section's text at full width with its caption and alt, a tap opens it bigger, and a question that starts with "Look at
- * the map" opens the article's maps without losing her answers. A picture does the same with "Look at the picture", can
- * have a credit, and a tall one doesn't run past the reading window. Articles with neither are drawn as before.
+ * section's text with its caption and alt, at full width when that fits the reading window; a tap opens it bigger; and a
+ * question that starts with "Look at the map" opens the article's maps, its own section's first, without losing her
+ * answers. A picture does the same with "Look at the picture", can have a credit, and a tall one shrinks to fit the window
+ * with its caption. Articles with neither have nothing new in them. (The real ones: library-series.cjs.)
  *
  *   Run:     node tests/browser/library-maps.cjs
  *
@@ -15,7 +16,7 @@ const { chromium, devices } = require('playwright');
 const DOCS = path.join(__dirname, '..', '..', 'docs');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png' };
-const svg = name => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect x="20" y="20" width="760" height="460" fill="#CFE3D4" stroke="#333" stroke-width="4"/>' +
+const svg = name => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="1600" height="1000"><rect x="20" y="20" width="760" height="460" fill="#CFE3D4" stroke="#333" stroke-width="4"/>' +
   '<text x="400" y="260" font-size="48" text-anchor="middle">' + name + '</text></svg>';
 // Two maps in the condor article and three map questions; everything else in the Library is as it ships.
 const EXTRA = `
@@ -23,13 +24,15 @@ const EXTRA = `
   a.sections[1].map = { file: 'one.svg', caption: 'Map one & its "caption".', alt: 'The first test map.' };
   a.sections[3].map = { file: 'two.svg', caption: 'Map two.', alt: 'The second test map.' };
   a.test.questions[0].q = 'Look at the map. Which way is north?';
+  a.test.questions[0].ref = a.sections[3].title;
   a.test.questions[2].q = 'When you look at the map, what do you see?';
   const b = ARTICLES.find(x => x.id === 'topaz-mountain') || ARTICLES[1];
   b.sections[0].map = { file: 'one.svg', caption: 'Only map.', alt: 'The only test map.' };
   b.test.questions[1].q = 'Look at the map. Where is the mountain?';
   b.sections[0].image = { file: 'drawing.webp', caption: 'A drawing.', alt: 'The test drawing.', credit: 'Photo: Test & Co.' };
   b.sections[1].image = { file: 'tall.svg', caption: 'A tall picture.', alt: 'The tall test picture.' };
-  b.test.questions[2].q = 'Look at the picture. What is it?'; }
+  b.test.questions[2].q = 'Look at the picture. What is it?';
+  b.test.questions[2].ref = b.sections[1].title; }
 `;
 
 function serve() {
@@ -66,7 +69,7 @@ async function run(browser, BASE, device) {
   await p.goto(BASE); await p.waitForSelector('#sheet[open] .welcome');
   await p.$eval('#sheet [data-act="close-sheet"]', e => e.click()); await sleep(400);
 
-  // The article: each map last in its section, full width, with its caption and alt.
+  // The article: each map last in its section, full width (these wide ones fit), with its caption and alt.
   await read('california-condor'); await sleep(400);
   await loaded(V + ' .t-map img');
   const maps = await p.$$eval(V + ' .t-map', fs => fs.map(f => {
@@ -108,13 +111,14 @@ async function run(browser, BASE, device) {
   await p.$eval('.tab[data-tab="explore"]', () => { location.hash = '#cobol'; }); await p.waitForSelector(V + ' .t-map'); await sleep(500);
   assert.ok(Math.abs(await p.$eval(V + ' .t-body', b => b.scrollTop) - end) <= 1, 'back to her place');
 
-  // The test: only the question that starts with "Look at the map" has the button. It opens both maps, and her answers stay.
+  // The test: only the question that starts with "Look at the map" has the button. It opens both maps, the one in its own
+  // section first, and her answers stay.
   await p.$eval(V + ' .t-actions [data-act="cobol-test"]', e => e.click()); await sleep(300);
   assert.deepEqual(await p.$$eval(V + ' .t-q', qs => qs.map((q, i) => q.querySelector('.t-figure-key') ? i + ' ' + q.querySelector('.t-figure-key').textContent : '').filter(Boolean)), ['0 OPEN THE MAPS']);
   await p.check(V + ' input[name="q0"][value="1"]'); await p.check(V + ' input[name="q1"][value="0"]');
   await shot('test');
   await p.click(V + ' .t-figure-key'); await p.waitForSelector('#confirm[open] .figure-view');
-  assert.equal((await p.$$('#confirm img')).length, 2);
+  assert.deepEqual(await p.$$eval('#confirm img', l => l.map(i => i.alt)), ['The second test map.', 'The first test map.']);
   await p.click('#confirm [data-act="close-confirm"]'); await sleep(200);
   assert.deepEqual(await p.$$eval(V + ' input:checked', l => l.map(i => i.name + '=' + i.value)), ['q0=1', 'q1=0']);
   assert.ok(await p.$eval(V + ' .t-figure-key', e => e === document.activeElement), 'focus goes back to the button');
@@ -125,7 +129,8 @@ async function run(browser, BASE, device) {
   await loaded(V + ' .t-figure img');
   assert.deepEqual(await p.$$eval(V + ' .t-filesec:first-of-type .t-figure img', l => l.map(i => i.alt)), ['The only test map.', 'The test drawing.']);
   assert.deepEqual(await p.$$eval(V + ' .t-image', l => l.map(f => (f.querySelector('small') || {}).textContent || '')), ['Photo: Test & Co.', '']);
-  assert.ok(await p.$$eval(V + ' .t-image', l => l.every(f => f.offsetHeight <= f.closest('.t-body').clientHeight)), 'a picture and its caption fit in the reading window');
+  assert.ok(await p.$$eval(V + ' .t-figure', l => l.every(f => f.offsetHeight <= f.closest('.t-body').clientHeight)), 'each fits in the reading window with its caption');
+  assert.ok(await p.$eval(V + ' img[src$="tall.svg"]', m => Math.abs(m.offsetWidth / m.offsetHeight - 400 / 900) < 0.02), 'a tall one keeps its shape');
   await p.$eval(V + ' .t-image', e => e.scrollIntoView({ block: 'center' })); await shot('picture');
   await p.click(V + ' .t-image button'); await p.waitForSelector('#confirm[open] .figure-view'); await loaded('#confirm img'); await sleep(400);
   assert.deepEqual(await p.$$eval('#confirm img', l => l.map(i => i.alt)), ['The test drawing.']);
@@ -136,7 +141,7 @@ async function run(browser, BASE, device) {
   await p.$eval(V + ' .t-actions [data-act="cobol-test"]', e => e.click()); await sleep(300);
   assert.deepEqual(await p.$$eval(V + ' .t-figure-key', l => l.map(b => b.textContent)), ['OPEN THE MAP', 'OPEN THE PICTURES']);
   await p.click(V + ' .t-figure-key[data-kind="image"]'); await p.waitForSelector('#confirm[open] .figure-view');
-  assert.deepEqual(await p.$$eval('#confirm img', l => l.map(i => i.alt)), ['The test drawing.', 'The tall test picture.']);
+  assert.deepEqual(await p.$$eval('#confirm img', l => l.map(i => i.alt)), ['The tall test picture.', 'The test drawing.']);
   await p.click('#confirm [data-act="close-confirm"]'); await sleep(200);
 
   // An article with neither has nothing new in it, and other boxes keep their size.

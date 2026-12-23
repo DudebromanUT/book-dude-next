@@ -20,8 +20,9 @@ like AR points, once per test.
 
 ## The article
 
-- **Length:** 300 to 1,500 words, in 4 to 12 short sections. Each section has a short title and 1 to 3 short paragraphs.
-  The length sets the points (see the test).
+- **Length:** 300 to 2,200 words, in 4 to 18 short sections. Each section has a short title and 1 to 3 short paragraphs.
+  The length sets the points (see the test). Keep one with a test under 12,000 characters, spaces included: COBOL reads
+  that much of it when she answers the last question. A subject too big for one article makes a good series (see below).
 - **Facts:** every fact must be true and checkable. Use numbers and names a reliable encyclopedia would agree with. If
   sources disagree, leave the fact out. Never invent quotes, dates or statistics.
 - **Words:** short sentences, plain words. When a hard word is worth keeping, explain it in the same sentence.
@@ -40,7 +41,7 @@ like AR points, once per test.
 
 - **Questions:** 10 for a short article, 15 for a long one, unless the parents ask for a different number.
 - **Points by length:** a **short** article (up to 700 words, like COBOL's history) is worth **2 points**; a **long**
-  article (701 to 1,500 words) is worth **4 points**. State the article's word count.
+  article (701 to 2,200 words) is worth **4 points**. State the article's word count.
 - **Pass mark:** 80%: 8 of 10 for a short article, 12 of 15 for a long one, unless the parents say otherwise. Math
   tests may need 90% and give more points.
 - **Every question must be answerable from the article alone,** with one clearly right answer.
@@ -77,7 +78,7 @@ Give the article and test in exactly this shape, so it can be dropped into the a
   ],
   closing: 'One sentence that ends the article.',
   test: {
-    pass: 8, outOf: 10, points: 2,   // short (up to 700 words): 8 of 10 for 2 points; long (701 to 1,500): 12 of 15 for 4
+    pass: 8, outOf: 10, points: 2,   // short (up to 700 words): 8 of 10 for 2 points; long (701 to 2,200): 12 of 15 for 4
     questions: [
       { q: 'What is at the center of the solar system?', ref: 'The Sun',
         choices: ['The Sun', 'The Earth', 'The Moon', 'Jupiter'] }
@@ -90,24 +91,41 @@ Give the article and test in exactly this shape, so it can be dropped into the a
 
 Leave out `test` for an article without a test.
 
+### A series
+
+Articles whose titles run "The Cold War, Part I: You Be the Judge", "The Cold War, Part II: From Allies to Rivals" and so
+on are grouped by themselves. The Library and Tests show the series as one line with a cell for each part she has passed,
+and tapping it opens the list of parts. There is nothing else to set up.
+- Write every title the same way: the series name, a comma, `Part` and a Roman numeral, a colon, and the part's own title.
+- Give each part its own id and test, number them from I with none missing, and keep them together and in order in
+  `docs/app/library.js`.
+- Write them to be read in order: the app offers her the next part after each test. Each one should still make sense
+  alone, because she can open any part she likes.
+
 ### Maps
 
-A section can have one map, shown below its text. She taps it to make it bigger.
-- `file` is an SVG in `docs/maps/`, named in lowercase words joined by hyphens (`las-vegas-springs.svg`). It needs a
-  `viewBox`, and it can't load anything from the web: no linked pictures or fonts. Run `python3 scripts/build.py` after
-  adding or changing one, so it works offline.
+A section can have one map, shown below its text and sized so the whole map and its caption fit on her screen. She taps it
+to make it bigger.
+- `file` is an SVG in `docs/maps/`, named in lowercase words joined by hyphens (`las-vegas-springs.svg`). Its `<svg>` tag
+  needs a `viewBox`, and a `width` and `height` of the same shape (twice the viewBox's numbers works well). It can't run
+  anything or load anything from the web: no scripts, linked pictures or fonts. Run `python3 scripts/build.py` after adding
+  or changing one, so it works offline.
 - `caption` is one short sentence shown under the map.
 - `alt` says in words what the map shows, for someone who can't see it, including anything a question asks about.
 - To ask about a map, start the question with "Look at the map." It gets a button that opens the article's maps, so she
   doesn't lose her answers. The map must hold the answer, and `ref` names the section the map is in.
 - Make the labels big enough to read on a phone. Every place, border and label on a map is a fact, so it must be true.
+- A map wider than it is tall fills more of the screen.
 
 ### Pictures
 
 A section can also have one `image`, a photo or drawing, shown below its text (and below its map, if it has both). It
 works like a map, with these differences:
-- `file` is a JPG, PNG or WebP in `docs/pictures/`, named the same way. Shrink it first to at most 1,600 pixels on its
-  long side and 400 KB, and strip the hidden photo data (EXIF), which can hold the place it was taken.
+- `file` is a JPG, PNG or WebP photo in `docs/pictures/`, named the same way. Shrink it first to at most 1,600 pixels on
+  its long side and 400 KB, and strip the hidden photo data (EXIF), which can hold the place it was taken. A drawing can be
+  an SVG, which follows the rules for maps.
+- Her device saves pictures for offline use after the app itself, and saves each one once. Run `python3 scripts/build.py`
+  after adding or changing one, or her device won't fetch it.
 - `credit` is optional: the photographer and license, when the picture's terms ask for them. It shows under the caption.
 - To ask about one, start the question with "Look at the picture."
 - The site is public. Use only pictures the family owns or that are free to reuse, and never one of her.
@@ -120,8 +138,9 @@ Check that:
 - the right answer is first in every `choices` list
 - the test ends with one open `think` question that has no right answer and asks for nothing private
 - the article reads at about a 6th-grade level and stays within the kid-safe rules
-- the word count matches the test: up to 700 words is 10 questions, 8 to pass, 2 points; 701 to 1,500 is 15
+- the word count matches the test: up to 700 words is 10 questions, 8 to pass, 2 points; 701 to 2,200 is 15
   questions, 12 to pass, 4 points
+- in a series, the titles match but for the numeral and the part's own title, and no numeral is missing
 - nothing mentions her name, and nothing spoils a book she hasn't finished
 
 Then list, in plain words for her parents, any fact you were less than certain of, so they can check it.

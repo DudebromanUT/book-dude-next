@@ -8,12 +8,16 @@ const PREFIX = 'reading-room:' + SCOPE + ':';
 const CACHE = PREFIX + VERSION;
 const URLS = ASSETS.map(path => new URL(path, SCOPE).href);
 const SHELL = new URL('index.html', SCOPE).href;
-// Book covers are saved separately, a few at a time after the app itself is ready, in a cache that
-// outlives app updates. Each file name is a hash of the picture, so a changed cover is a new file.
+// Book covers and the Library's pictures are saved separately, a few at a time after the app itself is ready, in a cache
+// that outlives app updates, so an update never downloads them again. A cover's file name is a hash of the picture; a
+// Library picture is saved under its address with its hash (?v=). Either way, a changed one counts as new.
 const COVERS = __COVERS__;
+const PICTURES = __PICTURES__;
 const COVER_CACHE = 'reading-room-covers:' + SCOPE;
-const COVER_URLS = COVERS.map(path => new URL(path, SCOPE).href);
-const COVER_SET = new Set(COVER_URLS);
+// The Library's few pictures go first: a book without its cover has a homemade one, but a picture has no stand-in.
+const LATER = PICTURES.concat(COVERS).map(path => new URL(path, SCOPE).href);
+const LATER_SET = new Set(LATER);
+const SAVED_AS = new Map(LATER.map(url => [url.split('?')[0], url]));
 
 self.addEventListener('install', event => {
   // Bypass the HTTP cache so a new version never stores stale files.
@@ -29,7 +33,7 @@ self.addEventListener('activate', event => {
 });
 
 // A waiting update activates only when the reader taps "Update app".
-// The page asks for covers once it is running; this keeps the first install quick.
+// The page asks for covers and pictures once it is running; this keeps the first install quick.
 self.addEventListener('message', event => {
   if (event.data === 'ACTIVATE') self.skipWaiting();
   else if (event.data === 'COVERS') event.waitUntil(saveCovers());
@@ -49,9 +53,9 @@ async function tell(message) {
 async function fillCovers() {
   const cache = await caches.open(COVER_CACHE);
   const have = new Set((await cache.keys()).map(request => request.url));
-  await Promise.all([...have].filter(url => !COVER_SET.has(url)).map(url => cache.delete(url)));
-  const todo = COVER_URLS.filter(url => !have.has(url));
-  let saved = COVER_URLS.length - todo.length;
+  await Promise.all([...have].filter(url => !LATER_SET.has(url)).map(url => cache.delete(url)));
+  const todo = LATER.filter(url => !have.has(url));
+  let saved = LATER.length - todo.length;
   let next = 0;
   const worker = async () => {
     while (next < todo.length) {
@@ -60,11 +64,11 @@ async function fillCovers() {
       if (!response || !response.ok) return; // Offline or failing: try again next time the app opens.
       await cache.put(url, response);
       saved++;
-      if (saved % 25 === 0) await tell({ type: 'covers', saved, total: COVER_URLS.length });
+      if (saved % 25 === 0) await tell({ type: 'covers', saved, total: LATER.length });
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  await tell({ type: 'covers', saved, total: COVER_URLS.length, done: true });
+  await tell({ type: 'covers', saved, total: LATER.length, done: true });
 }
 
 self.addEventListener('fetch', event => {
@@ -81,10 +85,11 @@ self.addEventListener('fetch', event => {
     else if (URLS.includes(clean + 'index.html')) key = clean + 'index.html';
   } else if (URLS.includes(clean)) {
     key = clean;
-  } else if (COVER_SET.has(clean)) {
-    // A cover not saved yet comes from the network (and is kept); offline, the page shows its own cover instead.
-    event.respondWith(caches.open(COVER_CACHE).then(cache => cache.match(clean).then(hit => hit || fetch(request).then(response => {
-      if (response.ok) cache.put(clean, response.clone());
+  } else if (SAVED_AS.has(clean)) {
+    // One not saved yet comes from the network (and is kept); offline, the page shows its own cover, or says why there's no picture.
+    const as = SAVED_AS.get(clean);
+    event.respondWith(caches.open(COVER_CACHE).then(cache => cache.match(as).then(hit => hit || fetch(as === clean ? request : as).then(response => {
+      if (response.ok) cache.put(as, response.clone());
       return response;
     }))));
     return;

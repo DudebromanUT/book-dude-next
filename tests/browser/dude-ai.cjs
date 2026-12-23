@@ -156,11 +156,11 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await tab('cobol');
     assert.equal(await screenName(), 'MAIN MENU');
     assert.equal((await txt(p, V + ' .t-status')), AI_LINE);
-    assert.equal((await txt(p, V + ' .grownup-btn')), 'Talk to a grown-up');
-    const btn = await p.$eval(V + ' .grownup-btn', e => ({ bg: getComputedStyle(e).backgroundColor, h: e.getBoundingClientRect().height }));
+    assert.equal((await txt(p, '#main .grownup-btn')), 'Talk to a grown-up');
+    const btn = await p.$eval('#main .grownup-btn', e => ({ bg: getComputedStyle(e).backgroundColor, h: e.getBoundingClientRect().height }));
     assert.equal(btn.bg, 'rgb(242, 181, 58)', 'yellow');
     assert.ok(btn.h <= 44, 'small: ' + btn.h);
-    assert.deepEqual(await options(), ['1 CHAT WITH COBOL OPEN UNTIL 8 P.M.', '2 LIBRARY 23 ARTICLES TO READ', '3 TESTS 108 POINTS UP FOR GRABS']);
+    assert.deepEqual(await options(), ['1 CHAT WITH COBOL OPEN UNTIL 8 P.M.', '2 LIBRARY 33 ARTICLES TO READ', '3 TESTS 158 POINTS UP FOR GRABS']);
     assert.deepEqual(await pfKeys(), ['PF1 LIBRARY', 'PF3 EXIT', 'PF5 SOUND ON']);
     // Typing an option: a number that isn't one says so; 1 opens the chat.
     await p.fill('#cobol-option', '9'); await p.$eval('form[data-form="cobol-option"] button', e => e.click()); await sleep(200);
@@ -194,7 +194,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
 
     // Talk to a grown-up: a calm, plain screen that says to go talk to Mom or Dad (no phone numbers), and her parents
     // get the last messages.
-    await p.click(V + ' .grownup-btn');
+    await p.click('#main .grownup-btn');
     const panel = (await txt(p, V + ' .grownup-panel'));
     assert.match(panel, /Go talk to Mom or Dad right now\. ?Tell them you want to talk\. You are not in trouble\./);
     assert.doesNotMatch(panel, /911|988|\bcall (911|988)|hotline|\d{3}[ -]\d{4}/i, 'no phone numbers');
@@ -211,12 +211,12 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     assert.equal(await screenName(), 'LIBRARY');
     await shot('1-library');
     const library = await options();
-    assert.equal(library.length, 23);
+    assert.equal(library.length, 12, 'a series is one line');
     assert.deepEqual(library.slice(0, 4), ["1 THE CALIFORNIA CONDOR: UTAH'S GIANT COMEBACK BIRD HAS A TEST", '2 THE GUARD DOG, THE WISE OWL, AND DOPAMINE HAS A TEST', '3 TOPAZ MOUNTAIN: ROCKS, PEOPLE, AND MEMORY HAS A TEST', '4 THE ALKALI METALS: THE WILD FAMILY OF THE PERIODIC TABLE HAS A TEST']);
-    assert.equal(library[20], '21 THE DOG WHO DISCOVERED CALCIUM HAS A TEST');
-    assert.equal(library[21], '22 LAS VEGAS: THE CITY THAT LEARNED TO GLOW HAS A TEST');
+    assert.deepEqual(library.slice(5, 8), ['6 THINK LIKE A DEBATER 3 PARTS', '7 THE WAR THAT CHANGED EVERYTHING 5 PARTS', '8 THE WORLD AT WAR 7 PARTS']);
+    assert.deepEqual(library.slice(8, 11), ['9 THE DOG WHO DISCOVERED CALCIUM HAS A TEST', '10 LAS VEGAS: THE CITY THAT LEARNED TO GLOW HAS A TEST', '11 THE COLD WAR 10 PARTS']);
     // COBOL's history file sits with the done ones, in amber, from the start.
-    assert.equal(library[22], '23 COBOL’S HISTORY FILE ✓ READING ONLY');
+    assert.equal(library[11], '12 COBOL’S HISTORY FILE ✓ READING ONLY');
     assert.equal(await txt(p, V + ' .t-divider'), 'DONE: 1');
     assert.deepEqual(await p.$$eval(V + ' .t-opt.t-done', b => b.map(x => x.dataset.id)), ['cobol-history']);
     await p.click(V + ' [data-act="cobol-read"][data-id="cobol-history"]'); await sleep(200);
@@ -227,12 +227,12 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) assert.match(file, new RegExp('FILE ' + n + ': '));
     assert.match(file, /END OF FILE\.$/);
     assert.equal(await p.$(V + ' [data-act="cobol-test"]'), null, 'the history file has no test now');
-    assert.ok(await p.$(V + ' .grownup-btn'), 'the grown-up button is on every COBOL screen');
+    assert.ok(await p.$('#main .grownup-btn'), 'the grown-up button is on every COBOL screen');
     await key(3);
     assert.equal(await screenName(), 'LIBRARY');
     await key(3);
     assert.equal(await screenName(), 'MAIN MENU');
-    assert.equal((await options())[2], '3 TESTS 108 POINTS UP FOR GRABS');
+    assert.equal((await options())[2], '3 TESTS 158 POINTS UP FOR GRABS');
     await option(1);
     assert.equal((await lines()).length, 4, 'the conversation is still there');
 
@@ -244,7 +244,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await shot('2-article');
     assert.match(art, /^The Guard Dog, the Wise Owl, and Dopamine Most of what people do/);
     assert.match(art, /a scientist named Wolfram Schultz, working in Switzerland/);
-    assert.match(await txt(p, V + ' .t-actions'), /TEST AVAILABLE: 15 QUESTIONS\. PASS 12 OF 15 \(80%\): 4 POINTS, \+1 BONUS\./);
+    assert.match(await txt(p, V + ' .t-actions'), /^TAKE THE TEST ?15 QUESTIONS\. 4 POINTS, \+1 BONUS\.$/);
     await p.click(V + ' .t-actions [data-act="cobol-test"]'); await sleep(200);
     assert.equal(await screenName(), 'TEST');
     const intro = (await txt(p, V + ' .t-test'));
@@ -269,7 +269,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     await shot('4-not-yet');
     let res = (await txt(p, V + ' .t-result'));
     assert.match(res, /^SCORE: 11 OF 15 \(73%\) RESULT: NOT YET\. You need 12 of 15 \(80%\) to pass\. REREAD THESE, THEN TRY AGAIN:/);
-    assert.match(res, /12\. What did the rats in the McGill experiment do over and over\? \(The Rats and the Lever\)/);
+    assert.match(res, /12\. What did the rats in the McGill experiment do over and over\? ?The Rats and the Lever/);
     assert.doesNotMatch(res, /Press a lever|Two marshmallows/, 'no right answers shown');
     assert.match(res, /THINK ABOUT IT If you were a scientist, what experiment would you design/);
     assert.equal(await records('exam:' + GUARD), null, 'no points for 73%');
@@ -324,20 +324,21 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     assert.equal((await records('exam:' + GUARD)).earnedPoints, 4);
     // PF3 steps back: the result to the article (where the test started), then the Library, then the menu.
     await key(3);
-    assert.match((await txt(p, V + ' .t-actions')), /TEST PASSED\. 4 POINTS EARNED\./);
+    assert.match((await txt(p, V + ' .t-actions')), /^RETAKE THE TEST ?✓ PASSED\. 4 POINTS EARNED\.$/);
     await key(3);
     assert.equal(await screenName(), 'LIBRARY');
     await key(3);
     assert.equal(await screenName(), 'MAIN MENU');
-    assert.equal((await options())[2], '3 TESTS 103 POINTS UP FOR GRABS');
+    assert.equal((await options())[2], '3 TESTS 153 POINTS UP FOR GRABS');
     // Option 3 lists the tests; PF3 from a test goes back to the list.
     await option(3);
     assert.equal(await screenName(), 'TESTS');
     // A passed test moves to the end, in amber, under "DONE"; what's left comes first.
     let list = await options();
-    assert.equal(list.length, 22);
+    assert.equal(list.length, 11);
     assert.match(list[0], /^1 THE CALIFORNIA CONDOR: UTAH'S GIANT COMEBACK BIRD PASS 12 OF 15/);
-    assert.equal(list[21], '22 THE GUARD DOG, THE WISE OWL, AND DOPAMINE ✓ PASSED · BONUS EARNED');
+    assert.equal(list[9], '10 THE COLD WAR 10 TESTS · 50 POINTS UP FOR GRABS');
+    assert.equal(list[10], '11 THE GUARD DOG, THE WISE OWL, AND DOPAMINE ✓ PASSED · BONUS EARNED');
     assert.deepEqual(await p.$$eval(V + ' .t-opt.t-done', b => b.map(x => x.dataset.id)), ['guard-dog-wise-owl-dopamine']);
     assert.equal(await txt(p, V + ' .t-divider'), 'DONE: 1');
     await p.click(V + ' .t-opt[data-act="cobol-test"]'); await sleep(200);
@@ -356,7 +357,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     assert.doesNotMatch((await txt(p, V)), /come back|tomorrow/i);
     assert.equal(await p.$('#chat-input'), null);
     assert.equal((await txt(p, V + ' .t-status')), AI_LINE);
-    assert.ok(await p.$(V + ' .grownup-btn'), 'still there at the limit');
+    assert.ok(await p.$('#main .grownup-btn'), 'still there at the limit');
     assert.equal(posts.filter(x => x.body.action === 'chat')[1].body.messages.length, 3, 'the history goes with it');
     await key(3);
     assert.match((await options())[0], /DONE FOR TODAY$/);
@@ -399,7 +400,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     assert.equal((await txt(p, V + ' .t-status')), AI_LINE);
     assert.deepEqual(await pfKeys(), ['PF1 LIBRARY', 'PF3 EXIT', 'PF5 SOUND OFF'], 'the sound choice was remembered');
     await ctx.setOffline(true);
-    await p.click(V + ' .grownup-btn');
+    await p.click('#main .grownup-btn');
     assert.match((await txt(p, V + ' .grownup-panel')), /Go talk to Mom or Dad right now/);
     await p.waitForFunction(() => /didn’t go through, so go find them yourself/.test(document.querySelector('#main .grownup-sent').textContent), null, { timeout: 10000 });
     await ctx.setOffline(false);
@@ -500,7 +501,7 @@ const txt = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').tri
     list = await options();
     assert.equal(list[0], "1 THE CALIFORNIA CONDOR: UTAH'S GIANT COMEBACK BIRD HAS A TEST");
     assert.equal(list[1], '2 TOPAZ MOUNTAIN: ROCKS, PEOPLE, AND MEMORY HAS A TEST');
-    assert.deepEqual(list.slice(-3), ['21 COBOL’S HISTORY FILE ✓ READING ONLY', '22 THE GUARD DOG, THE WISE OWL, AND DOPAMINE ✓ PASSED · BONUS EARNED', '23 THE DOG WHO DISCOVERED CALCIUM ✓ PASSED · BONUS EARNED']);
+    assert.deepEqual(list.slice(-3), ['10 COBOL’S HISTORY FILE ✓ READING ONLY', '11 THE GUARD DOG, THE WISE OWL, AND DOPAMINE ✓ PASSED · BONUS EARNED', '12 THE DOG WHO DISCOVERED CALCIUM ✓ PASSED · BONUS EARNED']);
     assert.equal(await txt(p, V + ' .t-divider'), 'DONE: 3');
     await key(3);
 

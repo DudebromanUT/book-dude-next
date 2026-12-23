@@ -1,7 +1,10 @@
 /* The Library in COBOL (opened from the Play tab): knowledge articles she can read any time, and the tests that go with some of them.
  * Each test earns its points once (a record "exam:<id>"), plus 1 bonus point once for answering its think-about-it
  * question ("exam:<id>:think"). Short articles (up to 700 words): 10 questions, 8 to pass, 2 points. Long ones (701 to
- * 1,500 words): 15 questions, 12 to pass, 4 points. How to write one: library/GUIDE.md.
+ * 2,200 words): 15 questions, 12 to pass, 4 points. How to write one: library/GUIDE.md.
+ *
+ * Articles titled "The Cold War, Part I: ...", "Part II: ..." and so on are a series, one line in the Library and in
+ * Tests (cobol.js). Keep a series' parts together here, in order.
  *
  * In every test the right answer is listed first; the app shuffles the choices. `ref` names the section that holds
  * the answer, for the "reread these" list. Voice "cobol" is COBOL reading out a file: its sections are FILE 0, FILE 1,
@@ -1982,6 +1985,1137 @@ export const ARTICLES = [
           choices: ["LEDs", "Neon tubes", "Candles", "Car headlights"] }
       ],
       think: "If you could ask Chet one question about his phone call with J. Edgar Hoover, what would you ask, and why?"
+    }
+  },
+  {
+    id: "cold-war-part-1",
+    title: "The Cold War, Part I: The Bomb, You Be the Judge",
+    voice: "plain",
+    // Read by COBOL with her think-about-it answer, never shown in the article.
+    cobolNote: "NOTE FROM HER PARENTS, FOR COBOL ONLY (she never sees this): this article gives both sides on the atomic bombs and never says which is right. Respect any verdict she gives, including \"still unsure\", and never tell her which one is correct. Talk about the evidence she named: what it shows, and what someone on the other side might say about it.",
+    intro: "In August 1945, the United States dropped two atomic bombs on Japan, and the world changed forever. Did it have to happen? People have argued about that ever since. This is Part I of a ten part series about the Cold War, and in this one, you get the evidence and you are the judge.",
+    sections: [
+      { title: "Why Start Here?", text: [
+        "The Cold War was a rivalry between the United States and the Soviet Union that lasted more than 40 years. It had spies, rockets, and a race to the Moon. But behind all of it was one frightening fact: both countries came to have weapons that could destroy whole cities.",
+        "So the story begins with the only time those weapons were ever used in a war. This is a serious subject, and good judges look at all the evidence before they decide. Watch for claims, evidence, and reasoning as you read."
+      ]},
+      { title: "Beaten but Not Finished", text: [
+        "By the summer of 1945, Japan was losing badly. Its navy was mostly sunk. American ships and submarines blocked food and fuel from reaching the islands, and people were going hungry. American bombers had burned dozens of cities. One night of firebombing in Tokyo, in March 1945, killed about 100,000 people.",
+        "Japan's leaders knew they could not win. But being beaten and giving up are two different things, and Japan had not given up.",
+        "Japan had also caused terrible suffering. Its armies had invaded much of Asia, and millions of people had died in China alone. In the battle for the island of Okinawa that spring, more than 12,000 Americans and around 100,000 Japanese soldiers were killed, along with a huge number of the island's civilians. Leaders on both sides expected an invasion of Japan to look like Okinawa, only much bigger."
+      ]},
+      { title: "Inside Japan's Government", text: [
+        "Six powerful men on a war council made Japan's biggest decisions, and they did not agree. Some wanted to find a way to end the war. Others wanted one last giant battle. They hoped to hurt the Americans so badly that Japan would be offered a better deal.",
+        "The Allies demanded unconditional surrender, which means giving up without getting to set any rules. Japan's leaders worried about what would happen to their emperor, Hirohito, whom many Japanese people thought of as almost a god. Japan secretly asked the Soviet Union to help arrange a peace deal. American codebreakers were reading those messages, but the messages never offered a clear surrender."
+      ]},
+      { title: "The Invasion Plan", text: [
+        "American leaders were preparing to invade Japan on November 1, 1945. The first landing would have been even bigger than D-Day. Japan had guessed where it would come and was rushing soldiers there. Its plan even counted on ordinary people, including schoolchildren, to help fight.",
+        "Nobody knows how many people would have died. Guesses for the Allies ran from the low hundreds of thousands to more than a million, and guesses for Japan ran into the millions. Those numbers are estimates, not facts, and historians still argue about them."
+      ]},
+      { title: "The Secret Weapon", text: [
+        "On July 16, 1945, scientists tested the first atomic bomb in the New Mexico desert. It worked. Some of the scientists were worried. Leo Szilard, who had helped start the project, wrote a petition asking the president not to use the bomb unless Japan had been told the surrender terms and refused them. Seventy scientists at his laboratory in Chicago signed it.",
+        "On July 26, the Allies warned Japan to surrender or face \"prompt and utter destruction.\" The warning did not mention an atomic bomb, and it did not say what would happen to the emperor. Japan did not accept."
+      ]},
+      { title: "Four Days in August", text: [
+        "On August 6, an American plane dropped an atomic bomb on the city of Hiroshima. Japan's leaders sent experts to find out what had happened, but they did not surrender.",
+        "Late on August 8, the Soviet Union declared war on Japan. Hours later, more than a million Soviet soldiers attacked Japanese forces in Manchuria, a region of China that Japan controlled. Japan's hope that the Soviets would help make peace was gone.",
+        "On August 9, a second plane headed for the city of Kokura. Clouds and smoke hid the target, so the crew flew on and bombed Nagasaki instead."
+      ],
+        map: { file: "japan-1945.svg", caption: "Japan in August 1945. The arrows show where American troops planned to land in November.",
+          alt: "Map of Japan with Hiroshima, Nagasaki, Kokura and Tokyo marked, and arrows showing three planned landings on the southern island of Kyushu" } },
+      { title: "What the Bombs Did", text: [
+        "It is important to be honest about this part. Each bomb wrecked much of a city in moments, with a blinding flash, terrible heat, and a blast that flattened buildings. Most of the people who died were civilians, including many children.",
+        "The bombs also gave off radiation, invisible energy that can damage the inside of the body. Some people who seemed unhurt became sick days or weeks later. No one knows the exact number of deaths, but estimates for the two cities run from about 110,000 to 210,000 by the end of 1945."
+      ],
+        image: { file: "hiroshima-before-after.webp", caption: "Hiroshima from the air, before and after the bomb. The rivers are the same. The pale area in the middle of the second photo is where the city was destroyed.",
+          alt: "Two aerial photos of Hiroshima. The first, from April 1945, shows a crowded city between rivers. The second, from August 1945, shows the same land mostly bare", credit: "U.S. Strategic Bombing Survey, National Archives" } },
+      { title: "Shadows and Survivors", text: [
+        "The flash was so bright and hot that it changed the color of stone and pavement. Anything in the way acted like a shield. On one bridge, the flash darkened the road, but the posts of the railing protected the strips behind them. They left pale shadows that did not move with the Sun. Scientists used the direction of the shadows to work out where in the sky the bomb had exploded.",
+        "In a few places, people left shadows too. They are not the people themselves, only marks showing where someone had been. One, on the steps of a bank, is now kept in a museum in Hiroshima, so that the person who sat there is remembered.",
+        "The survivors are called hibakusha (say hih-BAHK-shah). Many spent the rest of their lives telling their stories, so that no one would ever use such a weapon again."
+      ],
+        image: { file: "hiroshima-bridge-shadows.webp", caption: "A bridge in Hiroshima after the bomb. The pale stripes across the road are shadows left by the posts.",
+          alt: "Black and white photo of a bridge with a white stone railing. Pale stripes cross the dark road beside each post", credit: "U.S. Army, 1945" } },
+      { title: "Japan Surrenders", text: [
+        "Japan's war council was already meeting on August 9 when news of Nagasaki arrived. Even then, the six men were split, three against three. That night, Emperor Hirohito did something very unusual. He stepped in and chose peace.",
+        "On August 15, he told his people over the radio that the war was over and spoke of the enemy's cruel new bomb. Two days later, in a message to his soldiers, he talked about the Soviet attack instead. The Allies let him stay as emperor, but without real power."
+      ]},
+      { title: "The Case for the Bombs", text: [
+        "People who defend the decision say Japan had many chances to surrender and did not take them. They say the bombs shocked the emperor into acting and ended the war before an invasion that could have killed far more people, both Japanese and American.",
+        "They also point out that waiting was not harmless. The war was still killing people every day across Asia, including in China and other places Japan had taken over. Blocking food from Japan for months more could have starved huge numbers of people."
+      ]},
+      { title: "The Case Against the Bombs", text: [
+        "People who criticize the decision say Japan was already close to collapse. An American government study in 1946 said Japan would probably have surrendered before the invasion even without the atomic bombs. Some historians believe the Soviet attack mattered more than the bombs did.",
+        "Critics also say America had other choices. It could have promised that the emperor would be safe, shown the bomb's power in an empty place, or waited for the Soviets to join. And many say that killing a city full of civilians is wrong, no matter what it is meant to achieve."
+      ]},
+      { title: "What About the Second One?", text: [
+        "Nagasaki is even harder to agree on. Only three days had passed since Hiroshima. Some historians say Japan needed more time to understand what had happened, and that the second bomb was unnecessary.",
+        "Others say it proved that America had more than one bomb and could keep going. There was no separate order from President Truman for Nagasaki. One order in July had covered all the bombs as they became ready. On August 10, Truman said no more could be dropped without his permission."
+      ]},
+      { title: "Was It a Message to Stalin?", text: [
+        "Some American leaders hoped the bomb would make the Soviet dictator, Joseph Stalin, easier to deal with. A few historians think that was the main reason for using it. Many others think the main reason was to end the war quickly, and that impressing Stalin was an extra benefit.",
+        "Either way, it did not work as planned. Stalin was not scared into behaving. He ordered his own scientists to build a bomb as fast as they could, and just four years later, they had one."
+      ]},
+      { title: "A Changed World", text: [
+        "The end of the war redrew the map of Asia. The United States took charge of Japan. The Soviets took charge in northern Korea and the Americans in the south, a split that would soon lead to another war. In Europe, American and Soviet armies faced each other across Germany.",
+        "America came out of the war as the most powerful country on Earth, and the only one with the bomb. Its old partner was suspicious and hurrying to catch up. That is how the Cold War began."
+      ],
+        image: { file: "hiroshima-dome-1945.webp", caption: "This building stood almost directly under the explosion in Hiroshima. Its ruins were left standing, and today it is a peace memorial.",
+          alt: "Black and white photo of a ruined building with a bare metal dome, surrounded by rubble and burned trees", credit: "Shigeo Hayashi, October 1945" } },
+      { title: "Your Turn, Judge", text: [
+        "Here are two tips. First, remember that we know things today that people in 1945 did not. A fair judge asks what the leaders knew at the time, and what they could have found out. Second, a decision can have more than one reason, and more than one result.",
+        "Smart, caring people have looked at this same evidence and disagreed. You are allowed to be unsure. What matters is that you can explain your reasons.",
+        "Here is a hard question to get you started. The firebombing of Tokyo killed about as many people in one night as an atomic bomb did. Was the atomic bomb a different kind of wrong, or the same kind of war? Adults still argue about that one."
+      ]}
+    ],
+    closing: "No country has used an atomic bomb in a war since August 1945, and keeping it that way became the most important job of the Cold War.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Look at the map. Which bombed city was on the same island as the planned invasion?", ref: "Four Days in August",
+          choices: ["Nagasaki", "Hiroshima", "Tokyo", "Pyongyang"] },
+        { q: "What does it mean that Japan was beaten but not finished?", ref: "Beaten but Not Finished",
+          choices: ["It could not win, but it had not surrendered", "It had surrendered, but kept on winning battles", "It had lost its army, but its navy was stronger", "It was winning, but its leaders wanted to stop"] },
+        { q: "Why did some of Japan's leaders want one last giant battle?", ref: "Inside Japan's Government",
+          choices: ["They hoped to get a better deal", "They believed they would conquer America", "They wanted to use up their old weapons", "They had been told to by the Soviets"] },
+        { q: "What was the biggest worry Japan's leaders had about unconditional surrender?", ref: "Inside Japan's Government",
+          choices: ["What would happen to the emperor", "What would happen to the railroads", "Who would run the Olympic Games", "Who would own the atomic bomb"] },
+        { q: "Why should a careful reader be cautious with the invasion death numbers?", ref: "The Invasion Plan",
+          choices: ["They are estimates of something that never happened", "They were counted by soldiers after the invasion ended", "They were kept secret and have never been seen", "They only include people who lived in Hiroshima"] },
+        { q: "What did Leo Szilard's petition ask for?", ref: "The Secret Weapon",
+          choices: ["Giving Japan clear terms before using the bomb", "Building many more bombs before the war ended", "Sharing the bomb's design with every country", "Dropping the bomb without any warning at all"] },
+        { q: "Which list puts the events of August 1945 in the right order?", ref: "Four Days in August",
+          choices: ["Hiroshima, Soviet declaration of war, Nagasaki", "Nagasaki, Hiroshima, Soviet declaration of war", "Soviet declaration of war, Nagasaki, Hiroshima", "Hiroshima, Nagasaki, Soviet declaration of war"] },
+        { q: "Why was the Soviet attack such a blow to Japan's plans?", ref: "Four Days in August",
+          choices: ["Japan had hoped the Soviets would help make peace", "Japan had hoped the Soviets would build it a new navy", "The Soviets had promised to give Japan an atomic bomb", "The Soviets had already captured the city of Tokyo"] },
+        { q: "Why did people keep getting sick after the bombings were over?", ref: "What the Bombs Did",
+          choices: ["Radiation had damaged their bodies", "The flash had made the winter colder", "The bombs had carried a kind of flu", "The noise had kept them from sleeping"] },
+        { q: "Look at the picture of the bridge. Why are there pale stripes across the road?", ref: "Shadows and Survivors",
+          choices: ["The posts shielded those spots from the flash", "The posts were painted and the paint dripped", "The Sun was shining when the photo was taken", "The river had washed those parts of the road"] },
+        { q: "Why do the emperor's two messages make it hard to say what ended the war?", ref: "Japan Surrenders",
+          choices: ["One spoke of the bomb, the other of the Soviets", "One said Japan had won, the other that it had lost", "One was written in English, the other in Russian", "One came before Hiroshima, the other after the invasion"] },
+        { q: "Which statement belongs in the case FOR using the bombs?", ref: "The Case for the Bombs",
+          choices: ["Waiting would have cost many lives across Asia", "Japan was already very close to collapse", "The emperor could have been promised safety", "The Soviet attack mattered more than the bombs"] },
+        { q: "A critic says, \"Show the bomb's power in an empty place first.\" What kind of argument is this?", ref: "The Case Against the Bombs",
+          choices: ["America had other choices it could have tried", "America did not have any bombs that worked", "Japan had already agreed to surrender in July", "Japan was too strong to be frightened"] },
+        { q: "What is one argument that the Nagasaki bomb was unnecessary?", ref: "What About the Second One?",
+          choices: ["Japan needed more time to understand Hiroshima", "It proved America had more than one bomb", "Japan had surrendered the day before it fell", "The war council had agreed on peace by then"] },
+        { q: "Why should a fair judge ask what leaders knew in 1945?", ref: "Your Turn, Judge",
+          choices: ["We know things now that they did not know then", "People in 1945 never made any mistakes", "Leaders wrote down everything they were thinking", "Nothing new has been learned since the war ended"] }
+      ],
+      think: "You are the judge. Was using the atomic bombs the right decision, the wrong one, or are you still unsure? What piece of evidence mattered most to you?"
+    }
+  },
+  {
+    id: "cold-war-part-2",
+    title: "The Cold War, Part II: From Allies to Rivals",
+    voice: "plain",
+    intro: "In April 1945, American and Soviet soldiers met at a river in Germany, shook hands, and celebrated together. Within three years, their countries were bitter rivals. This is Part II of a ten part series about the Cold War, and it explains how a friendship fell apart in the shadow of the most powerful weapon ever made.",
+    sections: [
+      { title: "A Handshake at the River", text: [
+        "On April 25, 1945, American soldiers moving east across Germany met Soviet soldiers moving west. They met at the Elbe River, hugged, traded souvenirs, and promised to remember that day. Nazi Germany was nearly beaten, and they had beaten it together.",
+        "The Soviet Union was a huge country made up of Russia and its neighbors. It had been one of the most important Allies. But the two sides had never truly been friends. They were partners because they shared an enemy. What would hold them together once that enemy was gone?"
+      ]},
+      { title: "Two Very Different Systems", text: [
+        "The United States was a democracy, where voters choose their leaders. It was also capitalist, which means people can own businesses and try to earn a profit. The Soviet Union was communist. Its government owned the factories, farms, and stores, and it promised that everyone would share the wealth.",
+        "In real life, the Soviet Union was a dictatorship. Joseph Stalin ruled through fear, and people who disagreed with him could be sent to prison camps or killed. Only the Communist Party was allowed to hold power.",
+        "The mistrust was old. In 1918, during a civil war in Russia, the United States and other countries had sent troops there, and the Soviets never forgot it. Americans remembered that Stalin had made a deal with Hitler in 1939."
+      ]},
+      { title: "A Country in Ruins", text: [
+        "To understand Stalin's next moves, look at what the war did to his country. About 27 million Soviet people died, more than from any other nation. The United States lost about 400,000. Thousands of Soviet towns and villages were destroyed.",
+        "Germany had also invaded Russia in World War I. Both times, armies had come from the west. Stalin wanted a buffer zone, a row of countries between Germany and the Soviet Union that would do what he said. To him, that meant safety. To the people who lived in those countries, it meant losing their freedom."
+      ]},
+      { title: "The Promise at Yalta", text: [
+        "In February 1945, Roosevelt, Churchill, and Stalin met at Yalta, a town on the Black Sea. They agreed to divide Germany into zones after the war. Stalin also promised that the freed countries of Eastern Europe, including Poland, would hold free elections.",
+        "Poland mattered a great deal. Britain had gone to war in 1939 to protect it. But by the time of the meeting, the Soviet army already controlled most of Poland. Roosevelt and Churchill had Stalin's promise. Stalin had soldiers on the ground.",
+        "That is an important lesson about agreements. A promise is only as strong as the reasons people have to keep it. If one side breaks its word, someone has to be willing and able to do something about it, and nobody wanted to start another war over Poland."
+      ],
+        image: { file: "yalta-big-three.webp", caption: "The Big Three at Yalta in February 1945. Seated from left to right: Winston Churchill, Franklin Roosevelt, and Joseph Stalin.",
+          alt: "Color photo of Churchill, Roosevelt and Stalin seated side by side in a courtyard with military officers standing behind them", credit: "U.S. Army Signal Corps, National Archives" } },
+      { title: "A Secret That Wasn't", text: [
+        "Roosevelt died in April 1945, and Harry Truman became president. In July, Truman met Stalin at Potsdam, near Berlin. Just before the meeting began, American scientists tested the first atomic bomb in the New Mexico desert.",
+        "On July 24, Truman walked over to Stalin and told him that the United States had a new weapon of unusual power. He did not say it was an atomic bomb. Stalin seemed hardly interested, and Truman thought he had not understood.",
+        "Stalin understood very well. Soviet spies, including a scientist named Klaus Fuchs, had been sending him secrets from inside the American bomb project. Stalin now knew two things: the bomb worked, and his ally had not told him the whole truth."
+      ]},
+      { title: "In the Shadow of the Bomb", text: [
+        "In August 1945, atomic bombs destroyed much of Hiroshima and Nagasaki, and the war ended. Part I of this series told that story. Now look at it from Moscow. One country had a weapon that could wipe out a city, and that country was not yours.",
+        "Stalin ordered his scientists to build a Soviet bomb as fast as they could. American leaders had hoped the bomb would make him more careful. Instead, it made him more suspicious. The Americans, for their part, had no plans to share the secret, and learning about Soviet spies made them suspicious too."
+      ]},
+      { title: "Asia Splits Too", text: [
+        "The trouble was not only in Europe. When Japan surrendered, Soviet soldiers were in northern Korea and Americans soon arrived in the south. The two sides divided the country at a line on the map called the 38th parallel. It was supposed to be temporary. Korea is still divided today.",
+        "The United States ran Japan until 1952. Japan got a new constitution, women won the right to vote, and an enemy slowly became a close friend. In China, a civil war between the government and communists led by Mao Zedong started up again. In 1949, the communists won, and Americans feared that communism was spreading across the world."
+      ],
+        map: { file: "korea-1945.svg", caption: "Korea was divided at the 38th parallel in 1945.",
+          alt: "Map of Korea split at the 38th parallel, with the Soviet zone in the north and the American zone in the south" } },
+      { title: "The Plan to Give Up the Bomb", text: [
+        "In 1946, there was a chance to stop the race before it started. The United States offered a plan at the United Nations, a new group where countries could work out problems. An international agency would control atomic energy and inspect every country. Once that system was working, America would give up its bombs.",
+        "The Soviets said no. They wanted America to destroy its bombs first, and they did not want inspectors in their country. Each side was asking the other to trust it first, and neither one would. The plan failed.",
+        "This kind of problem is called an arms race. If your rival has a powerful weapon, you feel unsafe until you have one too. Then your rival feels unsafe and builds a bigger one. Both sides spend more and more, and neither side ends up feeling safer."
+      ]},
+      { title: "The Iron Curtain", text: [
+        "Meanwhile, Stalin broke his promise. In one Eastern European country after another, communists backed by the Soviet army took control. They arrested rivals, shut down newspapers, and cheated in elections. Poland finally voted in January 1947, but the election was rigged, which means the result was fixed ahead of time.",
+        "In March 1946, Winston Churchill gave a famous speech in Fulton, Missouri. He warned that \"an iron curtain\" had come down across Europe. It was not a real curtain. He meant a line dividing the free countries of the West from the Soviet controlled countries of the East. Stalin was furious and compared Churchill to Hitler."
+      ],
+        map: { file: "iron-curtain.svg", caption: "Europe in 1949. The thick line shows the Iron Curtain.",
+          alt: "Map of Europe showing the Soviet Union, the countries Stalin controlled, Yugoslavia, and the Iron Curtain dividing them from the West" } },
+      { title: "Drawing a Line", text: [
+        "An American diplomat in Moscow named George Kennan sent Washington a very long telegram in 1946. He said the Soviet government would keep pushing outward wherever it found weakness, but would often back off when it met strength. His idea became known as containment: don't attack communism where it already rules, but stop it from spreading.",
+        "In March 1947, President Truman asked Congress for 400 million dollars to help Greece and Turkey resist communist pressure. He said America should support free peoples everywhere. This promise was called the Truman Doctrine, and it guided the country for decades.",
+        "Not everyone agreed with it. Some Americans worried that the country was promising to step into fights all over the world, and that it might end up helping bad governments just because they were against communism. That argument would come back again and again during the Cold War."
+      ]},
+      { title: "Fighting Hunger with Money", text: [
+        "Much of Europe was still hungry, cold, and broke. Secretary of State George Marshall believed that desperate people might turn to dictators, just as many Germans had in the 1930s. So the United States gave about 13 billion dollars to help 16 countries rebuild. It was called the Marshall Plan.",
+        "The plan was generous, and it was also smart. Healthy countries could buy American goods and were less likely to turn communist. The Soviet Union was invited to join, but Stalin refused, and he made the countries he controlled refuse too. He saw the plan as a trick to buy friends."
+      ]},
+      { title: "Why Was It Cold?", text: [
+        "By 1948, Europe was split in two. People called the struggle the Cold War because the United States and the Soviet Union never officially fought each other directly. They competed with money, spies, science, and threats, and they took sides in other countries' wars.",
+        "Historians still debate who was most to blame. Some point to Stalin, who crushed freedom in Eastern Europe. Others say each side was frightened and mistook the other's fear for a plan to attack. Both ideas can be partly true. What we know for sure is that the next test came quickly, in a hungry city called Berlin, and that candy had something to do with it."
+      ]}
+    ],
+    closing: "The Allies won the war together, but broken promises, old fears, and a terrible new weapon turned partners into rivals, and the whole world would live with that rivalry for more than 40 years.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Look at the map of Europe. Which country was communist but not controlled by Stalin?", ref: "The Iron Curtain",
+          choices: ["Yugoslavia", "Poland", "Greece", "Hungary"] },
+        { q: "Which example best fits a communist system like the Soviet Union's?", ref: "Two Very Different Systems",
+          choices: ["The government owns the town's bakery", "A family opens its own bakery for profit", "Two bakeries compete for customers", "Voters choose which bakery is best"] },
+        { q: "How did the war's damage shape what Stalin wanted afterward?", ref: "A Country in Ruins",
+          choices: ["He wanted a buffer against another invasion", "He wanted to give up his army for good", "He wanted Germany to become stronger", "He wanted to move his people to Poland"] },
+        { q: "The same buffer zone looked different depending on who you were. How?", ref: "A Country in Ruins",
+          choices: ["Safety to Stalin, lost freedom to people living there", "Lost freedom to Stalin, safety to people living there", "A gift to Germany, a punishment to the Soviet Union", "A trade route to Stalin, a vacation spot to Americans"] },
+        { q: "Why was Stalin in a stronger position than Roosevelt and Churchill at Yalta when it came to Poland?", ref: "The Promise at Yalta",
+          choices: ["His army already controlled most of it", "He had already built an atomic bomb", "He had been elected leader of Poland", "He had more ships in the Black Sea"] },
+        { q: "Why did Stalin seem hardly interested when Truman mentioned a new weapon?", ref: "A Secret That Wasn't",
+          choices: ["His spies had already told him about it", "He did not believe such a weapon could work", "He had not heard what Truman said", "He had already tested a bomb of his own"] },
+        { q: "How did the American bomb change the way Stalin acted?", ref: "In the Shadow of the Bomb",
+          choices: ["It made him more suspicious, not more careful", "It made him more careful and more friendly", "It convinced him to give up on building weapons", "It convinced him to move his army out of Europe"] },
+        { q: "How were Korea and Germany alike after the war?", ref: "Asia Splits Too",
+          choices: ["Both were divided between the rival sides", "Both were ruled by the emperor of Japan", "Both had won the war and gained new land", "Both had built atomic bombs of their own"] },
+        { q: "What was the main reason the 1946 plan to control atomic bombs failed?", ref: "The Plan to Give Up the Bomb",
+          choices: ["Neither side would trust the other first", "Neither side knew how the bombs worked", "The United Nations had closed down", "All of the bombs had already been destroyed"] },
+        { q: "How did Poland's 1947 election break the promise Stalin made at Yalta?", ref: "The Iron Curtain",
+          choices: ["It was rigged instead of free", "It was held in Germany instead of Poland", "It let too many people vote", "It was won by Winston Churchill"] },
+        { q: "What did Churchill mean by an iron curtain?", ref: "The Iron Curtain",
+          choices: ["A line dividing free and Soviet controlled Europe", "A metal wall built around the city of Moscow", "A secret weapon hidden in Eastern Europe", "A theater where the Allies held meetings"] },
+        { q: "Which action is the best example of containment?", ref: "Drawing a Line",
+          choices: ["Helping Greece resist a communist takeover", "Invading Moscow to end communism there", "Ignoring communism wherever it spreads", "Joining the Soviet Union's government"] },
+        { q: "Why did George Marshall think feeding and rebuilding Europe would help stop communism?", ref: "Fighting Hunger with Money",
+          choices: ["Desperate people might turn to dictators", "Hungry people cannot read newspapers", "Communists were not allowed to eat bread", "Rebuilt cities would be easier to bomb"] },
+        { q: "Which list puts these events in the right order?", ref: "Drawing a Line",
+          choices: ["Yalta meeting, Hiroshima, Iron Curtain speech, Truman Doctrine", "Hiroshima, Truman Doctrine, Yalta meeting, Iron Curtain speech", "Iron Curtain speech, Yalta meeting, Truman Doctrine, Hiroshima", "Truman Doctrine, Iron Curtain speech, Hiroshima, Yalta meeting"] },
+        { q: "Why is this struggle called a cold war?", ref: "Why Was It Cold?",
+          choices: ["The two rivals never officially fought each other directly", "Most of its battles were fought in the snow", "It began during the coldest winter in history", "Both countries stopped speaking for 40 years"] }
+      ],
+      think: "In 1946, each side wanted the other to go first in giving up the bomb. If you were in charge of the talks, what would you suggest to help two rivals trust each other?"
+    }
+  },
+  {
+    id: "cold-war-part-3",
+    title: "The Cold War, Part III: The Candy Bomber",
+    voice: "plain",
+    intro: "In 1948, Joseph Stalin tried to win a city by cutting off its food. The answer came from the sky, one airplane after another, and a farm boy from Utah added something nobody had ordered: chocolate. This is Part III of a ten part series about the Cold War.",
+    sections: [
+      { title: "An Island on Land", text: [
+        "After World War II, the winners split Germany into four zones. The Soviet Union controlled the east. The United States, Britain, and France each controlled part of the west. Berlin, the capital, was split into four parts too.",
+        "But there was a catch. Berlin sat deep inside the Soviet zone, about 100 miles from the western zones. That made West Berlin like an island, except that it was surrounded by Soviet soldiers instead of water. More than 2 million people lived there, and almost everything they ate or burned for heat had to be brought in from far away."
+      ]},
+      { title: "A Fight About Money", text: [
+        "Germany's old money had become almost worthless. People traded cigarettes and chocolate instead of cash. In June 1948, the Western countries introduced a new kind of money, called the Deutsche Mark, to help their part of Germany recover.",
+        "Stalin was angry. Germany had invaded his country twice in 30 years, and he wanted it to stay weak. The West had learned a different lesson. They remembered how a poor, bitter Germany had turned to Hitler after World War I, and they wanted it to be healthy and democratic."
+      ]},
+      { title: "The Roads Close", text: [
+        "On June 24, 1948, the Soviets shut the roads, railroads, and canals into West Berlin. This is called a blockade, which means cutting a place off so supplies can't get in. The city had enough food for only about a month.",
+        "Stalin hoped the Western countries would have to choose: drop their plans for Germany, or leave Berlin. He did not have to fire a shot. Hunger would do the work for him.",
+        "The Soviets offered West Berliners food if they would sign up for it in the Soviet part of the city. Most said no. They knew it was a way of pulling them under Stalin's control, and they chose to wait and see whether the West would come through."
+      ]},
+      { title: "Three Bad Choices", text: [
+        "President Truman's advisers saw a few choices, and none looked good. They could leave, but then 2 million people would fall under Stalin's control, and other countries might stop trusting America. They could send army trucks and tanks down the closed road, but if the Soviets fired on them, World War III might begin.",
+        "Or they could try to feed the city by air. Before the blockade, the Soviets had agreed in writing to three air corridors, which are like highways in the sky. To stop the planes, Stalin would have to shoot them down, and then he would be the one starting a war. Many experts thought feeding a huge city by airplane was impossible. Truman decided to try, and he made it clear that America was staying."
+      ],
+        map: { file: "berlin-1948.svg", caption: "Germany in 1948. West Berlin was deep inside the Soviet zone.",
+          alt: "Map of Germany in four zones, with West Berlin inside the Soviet zone and air corridors from Hamburg, Hannover and Frankfurt" } },
+      { title: "The Shadow of the Bomb", text: [
+        "Truman also sent B-29 bombers to Britain, close enough to reach the Soviet Union. The B-29 was the kind of airplane that had dropped the atomic bombs on Japan. In fact, these planes carried no atomic bombs, but the world was left to wonder.",
+        "This was a new way of using the bomb. Nobody dropped it. It was a silent warning in the background. Trying to stop an enemy by making them afraid of what might happen is called deterrence, and it would shape the whole Cold War."
+      ]},
+      { title: "A Bridge in the Sky", text: [
+        "The first flights, on June 26, carried only 80 tons of supplies. The city needed thousands of tons every day. So the Americans and British built a system that ran like a conveyor belt. Planes flew in at different heights, landed minutes apart, unloaded, and took off again, all day and all night.",
+        "Most of the weight wasn't food at all. It was coal, for heat and electricity. The planes also carried flour, dried potatoes, powdered milk, and medicine. Pilots who missed a landing were not allowed to circle and try again. They had to fly all the way back so they wouldn't hold up the line.",
+        "The planes needed more places to land, so the people of Berlin helped build a whole new airport called Tegel. Thousands of workers, about half of them women, dug and hauled broken bricks from bombed buildings to make the runway. They finished in about three months."
+      ]},
+      { title: "Two Sticks of Gum", text: [
+        "One of those pilots was Gail Halvorsen. He was born in Salt Lake City and grew up partly on a small farm in Garland, Utah, where he watched airplanes pass overhead and dreamed of flying one.",
+        "In July 1948, he stopped to talk with about 30 children standing behind a barbed wire fence at Berlin's Tempelhof airport. They had almost nothing, but not one of them begged for candy. That surprised him. He had only two sticks of gum. He broke them in half and passed them through the fence. The children who got none asked just to smell the wrapper.",
+        "Halvorsen made them a promise. If they would share, he would drop candy from his plane the next day. They asked how they would know which plane was his. He said he would wiggle his wings."
+      ]},
+      { title: "Uncle Wiggly Wings", text: [
+        "That night, he and his crew gathered their own candy, which was limited because of rationing. He tied it to three little parachutes made from handkerchiefs so it wouldn't hurt anyone. The next day, he wiggled the wings, and down it came.",
+        "He kept doing it, and the crowds grew. Letters arrived addressed to Uncle Wiggly Wings. There was one problem. He had never asked permission. When a newspaper told the story, his commander was not pleased to be the last to know. But the general in charge of the airlift loved the idea and told him to keep going."
+      ]},
+      { title: "Little Vittles", text: [
+        "The airlift was nicknamed Operation Vittles, an old word for food. The candy drops became Operation Little Vittles. American children and candy companies sent sweets, and volunteers made parachutes. By the end, pilots had dropped about 23 tons of candy.",
+        "One girl, Mercedes, wrote that the planes were scaring her chickens. She told him to look for the white chickens and drop candy there. He never could find them, so he mailed her candy and a letter instead. More than 20 years later, Halvorsen came back to run Tempelhof airport and was invited to dinner by a Berlin family. The woman showed him an old letter. It was his own. She was Mercedes."
+      ]},
+      { title: "Why Candy Mattered", text: [
+        "Candy did not keep the city alive. Coal and flour did that. But three years earlier, American planes had dropped bombs on Berlin. Some of the children at the fence had lived through those raids. Now the same kind of sound in the sky meant help.",
+        "It changed how people felt on both sides. Germans began to see Americans as friends, and Americans began to see Germans as people instead of enemies. A leader can sign an agreement, but trust is built by what people do."
+      ],
+        image: { file: "berlin-airlift-children.webp", caption: "Children in Berlin watch an American plane come in to land in 1948.",
+          alt: "Black and white photo of a crowd of children standing on a pile of rubble, watching a large propeller plane fly low overhead", credit: "Henry Ries, U.S. Air Force" } },
+      { title: "The Easter Parade", text: [
+        "Winter was hard. Homes were cold, and the electricity worked for only a few hours a day. Still, most West Berliners refused to give in. The planes kept coming, even through fog.",
+        "Then came a show of strength. In 24 hours over Easter in April 1949, planes made 1,383 flights and delivered nearly 13,000 tons of supplies. That is about one flight every minute. The message to Stalin was clear: we can do this for as long as it takes."
+      ]},
+      { title: "Stalin Backs Down", text: [
+        "On May 12, 1949, the Soviets reopened the roads. The blockade had failed. In all, the airlift made about 277,000 flights and carried about 2.3 million tons of supplies.",
+        "It was not free. About 100 people died in crashes and accidents, including American and British airmen and German workers. Many of the airmen had fought against Germany only a few years before.",
+        "Why would someone risk his life for people who had been his enemies? Halvorsen had wondered about that himself. Meeting the children answered it for him. They told him they could get by with little food for a while, but if they lost their freedom, they might never get it back."
+      ]},
+      { title: "Two Germanys, Two Teams", text: [
+        "The crisis hardened the split. In April 1949, the United States, Canada, and ten European countries formed NATO. They promised that an attack on one would be treated as an attack on all. In the same year, Germany became two countries, democratic West Germany and communist East Germany.",
+        "The West had won without fighting. But America's biggest advantage was about to vanish. On August 29, 1949, deep in the grasslands of Kazakhstan, the Soviets tested an atomic bomb of their own. Now both sides had one."
+      ]}
+    ],
+    closing: "The Berlin Airlift showed that patience, planning, and two sticks of gum could do what an army could not, but the next chapter of the Cold War would be about much bigger bombs.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Look at the map. Why couldn't trucks just drive around the blockade?", ref: "Three Bad Choices",
+          choices: ["The Soviet zone surrounded Berlin on every side", "The French zone had closed all of its roads", "The roads from Poland were under the sea", "The American zone was too far from Frankfurt"] },
+        { q: "Stalin and the West learned different lessons from history about Germany. What were they?", ref: "A Fight About Money",
+          choices: ["Stalin wanted it weak, the West wanted it healthy", "Stalin wanted it healthy, the West wanted it weak", "Stalin wanted it to rejoin France, the West said no", "Stalin wanted it to have an army, the West said no"] },
+        { q: "How was the blockade supposed to work without any shooting?", ref: "The Roads Close",
+          choices: ["Hunger would force the West to give in", "Spies would steal the city's new money", "Loud planes would keep people awake", "Soldiers would trick people into moving"] },
+        { q: "Why was sending tanks down the closed road so risky?", ref: "Three Bad Choices",
+          choices: ["It could have started World War III", "The tanks were too wide for the road", "The people of Berlin did not want food", "America had no tanks left in Europe"] },
+        { q: "Why did using airplanes put Stalin in a difficult spot?", ref: "Three Bad Choices",
+          choices: ["He would have to start the shooting to stop them", "He had promised to pay for all of the fuel", "He had no way of knowing planes were coming", "He needed the planes to feed his own army"] },
+        { q: "Which of these is the best example of deterrence?", ref: "The Shadow of the Bomb",
+          choices: ["A guard dog sign that keeps burglars away", "A fire truck that puts out a kitchen fire", "A friend who shares half of a sandwich", "A runner who trains hard and wins a race"] },
+        { q: "What made up most of the weight the planes carried?", ref: "A Bridge in the Sky",
+          choices: ["Coal", "Candy", "Medicine", "Potatoes"] },
+        { q: "Why did pilots who missed a landing have to fly all the way back?", ref: "A Bridge in the Sky",
+          choices: ["Circling would have held up the planes behind them", "Their planes could only carry enough fuel for one try", "They were being punished for making a mistake", "The airport closed after every single landing"] },
+        { q: "What surprised Halvorsen about the children at the fence?", ref: "Two Sticks of Gum",
+          choices: ["They did not beg for candy", "They did not like chewing gum", "They already knew his name", "They were afraid of airplanes"] },
+        { q: "Look at the picture. What clue shows that the children were not afraid of the plane?", ref: "Why Candy Mattered",
+          choices: ["Some are waving at it as it flies over", "They are all hiding behind the houses", "They are running away down the hill", "They are covering their ears and eyes"] },
+        { q: "Why was Halvorsen's commander upset with him at first?", ref: "Uncle Wiggly Wings",
+          choices: ["He had dropped candy without permission", "He had given away the airlift's flour", "He had landed at the wrong airport", "He had refused to fly in the fog"] },
+        { q: "The article says candy did not keep the city alive. So why did it matter?", ref: "Why Candy Mattered",
+          choices: ["It helped former enemies trust each other", "It cost less than any other kind of food", "It was the only thing the Soviets allowed", "It made the planes lighter and faster"] },
+        { q: "What was the Easter Parade meant to prove to Stalin?", ref: "The Easter Parade",
+          choices: ["The airlift could go on as long as needed", "The West had more soldiers than he did", "The people of Berlin had plenty of candy", "The planes could reach Moscow in a day"] },
+        { q: "Which list puts these events in the right order?", ref: "Two Germanys, Two Teams",
+          choices: ["Blockade begins, NATO forms, blockade ends, Soviet bomb test", "NATO forms, blockade begins, Soviet bomb test, blockade ends", "Soviet bomb test, blockade begins, blockade ends, NATO forms", "Blockade begins, blockade ends, Soviet bomb test, NATO forms"] },
+        { q: "How would NATO make an enemy think twice about attacking a small member country?", ref: "Two Germanys, Two Teams",
+          choices: ["All the members would treat it as an attack on them", "The small country would be given all of Germany's money", "The members would move everyone to another country", "The enemy would have to ask NATO's permission first"] }
+      ],
+      think: "Gail Halvorsen had only two sticks of gum, but he used them to start something big. What small thing could a person do today that might grow into something bigger, and how would it spread?"
+    }
+  },
+  {
+    id: "cold-war-part-4",
+    title: "The Cold War, Part IV: The Arms Race",
+    voice: "plain",
+    intro: "In 1949, the Soviet Union tested its own atomic bomb, and a dangerous contest began. Each side built bigger weapons because it was afraid of the other. This is Part IV of a ten part series about the Cold War, and some of its most important scenes happened right here in Utah.",
+    sections: [
+      { title: "The Secret Stealers", text: [
+        "American leaders had expected the Soviets to need many more years to build a bomb. They did it in four. The Soviets had brilliant scientists of their own, but they also had help from spies.",
+        "In January 1950, a scientist named Klaus Fuchs confessed that he had passed bomb secrets to the Soviets. The search for others led to an American couple, Julius and Ethel Rosenberg. They were found guilty and put to death in 1953. Historians now agree that Julius was a spy, but many think Ethel's punishment was unfair.",
+        "Fear of spies spread. Senator Joseph McCarthy claimed that communists were hiding everywhere in the government, usually without proof. Many innocent people lost their jobs because someone accused them. It was a time when being accused could be enough to ruin a life."
+      ]},
+      { title: "A Much Bigger Bomb", text: [
+        "The first atomic bombs split atoms apart. That is called fission. Scientists knew that squeezing tiny atoms together, called fusion, could release even more energy. Fusion is what makes the Sun shine.",
+        "On November 1, 1952, the United States tested the first hydrogen bomb on a small island in the Pacific Ocean. It was about 700 times as powerful as the Hiroshima bomb, and the island disappeared. The Soviets soon had hydrogen bombs too. In 1961, they tested the largest bomb ever, more than 3,000 times as powerful as Hiroshima's.",
+        "Not every scientist wanted this. Robert Oppenheimer, who had led the work on the first atomic bomb, argued against building the hydrogen bomb. He thought it was too destructive to have any good use. Others answered that the Soviets would build one anyway. Later, the government took away Oppenheimer's permission to see its secrets."
+      ]},
+      { title: "A Hot War in Korea", text: [
+        "Remember the line across Korea? In June 1950, communist North Korea sent its army over it and invaded the South. The United States and other countries fought to defend South Korea. China joined the war to help the North, and Soviet pilots secretly helped too.",
+        "Some American leaders wanted to use atomic bombs. President Truman did not, partly because it might have started World War III. The fighting stopped in 1953 with the border close to where it began. Millions of people had died, and no peace treaty was ever signed."
+      ]},
+      { title: "Duck and Cover", text: [
+        "At home, families worried about an attack. Some built fallout shelters and filled them with canned food. Schools held drills in which children crouched under their desks and covered their heads. A cartoon turtle named Bert taught them to \"duck and cover.\"",
+        "Would a desk really help? Not close to an explosion. Farther away, it might protect a child from flying glass. The drills also gave people something to do, which can make fear easier to handle.",
+        "The government wanted people to feel prepared instead of helpless. But some parents thought the drills scared children more than they protected them, and a few refused to take part."
+      ]},
+      { title: "Bombs in the Desert", text: [
+        "Testing bombs in the Pacific was slow and expensive, so the government picked a place closer to home, the Nevada Test Site, about 65 miles from Las Vegas. From 1951 to 1962, it set off 100 nuclear explosions there above the ground.",
+        "The explosions sucked up dirt and turned it into radioactive dust, called fallout, that drifted wherever the wind went. Tests were often held when the wind blew away from big cities like Las Vegas and Los Angeles. That meant it often blew toward small towns and ranches in Nevada, Arizona, and Utah.",
+        "Many people did not know they should worry. Tourists in Las Vegas stayed up late to watch the flashes light the sky, and hotels held parties for them. Families in southern Utah sometimes drove to a hilltop before sunrise to see the show."
+      ]},
+      { title: "There Is No Danger", text: [
+        "Early on May 19, 1953, a test named Harry went off, and the wind carried a heavy cloud of fallout over St. George, Utah. People were told to stay indoors for a while. They were also told there was no danger.",
+        "That spring, ranchers near Cedar City lost more than 4,000 sheep and lambs that had been grazing downwind. Some had burns. The government told the ranchers that the tests were not to blame. Its own investigators had found signs that radiation might have played a part, but those reports were kept secret. The ranchers did not see them for more than 20 years.",
+        "Why would leaders hide something like that? They believed the tests were needed to keep the country safe, and they were afraid people would demand that the tests stop. But people who might be in danger had a right to know. When the truth came out, many Utahns lost trust in their government."
+      ],
+        map: { file: "nevada-fallout.svg", caption: "Where the wind carried the heaviest fallout from one test in May 1953. Lighter fallout spread much farther.",
+          alt: "Map of Nevada and Utah showing the Nevada Test Site and a shaded path of fallout drifting east over St. George and Cedar City" } },
+      { title: "The Downwinders", text: [
+        "The people who lived in the path of the fallout are called downwinders. Over the years, some of them got cancer, and families began to notice how many neighbors were sick. Cancer has many causes, so it is hard to prove what made any one person ill. But scientists agree that fallout raised the risk, especially for children who drank milk from cows that ate dusty grass.",
+        "The downwinders spoke up for decades. In 1990, Congress passed a law that apologized and paid money to many of them. Scientists had also learned that fallout reached much farther than people thought, including Salt Lake City and the rest of northern Utah. In 2025, the law was changed to cover the whole state."
+      ]},
+      { title: "What About Today?", text: [
+        "Here is the good news. The tests above the ground ended in 1962. Underground tests ended in 1992, and the United States has not set off a nuclear explosion since. No clouds of fallout blow over Utah anymore, in the north or the south.",
+        "Most fallout loses its radioactivity quickly, some of it in days or weeks. Tiny traces of the slower kinds are still in soil all over the world, but they are far too small to worry about. You get much more radiation from natural things, like rocks in the ground and rays from outer space, and people have always lived with that. The downwinders' story is about the past, and it is safe to play outside."
+      ]},
+      { title: "Rockets from Utah", text: [
+        "Utah had another part in the arms race. Near Promontory, not far from where the railroad was finished in 1869, a company called Thiokol built rocket motors. They powered the first stage of the Minuteman, a missile that could be launched in about a minute and reach the Soviet Union in about half an hour.",
+        "Workers in northern Utah also put Minuteman missiles together at Hill Air Force Base. For many families, the arms race meant good jobs. The same contest that hurt one part of the state helped another part grow."
+      ]},
+      { title: "Too Terrible to Use", text: [
+        "By the 1960s, each side had enough weapons to destroy the other, even after being attacked first. If one side fired, both would be ruined. This idea is called mutual assured destruction. Its initials spell MAD, and many people thought that was the perfect name.",
+        "Did it work? The two countries never fought a nuclear war. Supporters say fear kept both sides careful. Critics say the world was also lucky, because there were accidents and false alarms that could have ended in disaster.",
+        "One of those moments came in 1983. A Soviet officer named Stanislav Petrov saw a computer warn that American missiles were coming. He decided it was probably a mistake, and he was right. The computer had been fooled by sunlight on clouds. He stopped to think, and that may have saved millions of lives."
+      ]},
+      { title: "Teeth That Changed the World", text: [
+        "Ordinary people helped slow the race. In St. Louis, scientists asked families to mail in children's baby teeth. Kids sent hundreds of thousands of them and got a button to wear. The teeth showed that a radioactive material from fallout was getting into children's bodies.",
+        "Results like these worried parents and leaders. In 1963, the United States, the Soviet Union, and Britain signed a treaty that banned nuclear tests in the air, in space, and underwater. For the first time, the rivals had agreed to stop doing something dangerous."
+      ]},
+      { title: "The Numbers", text: [
+        "At the highest point, in the 1980s, the world had about 70,000 nuclear weapons. Today there are about 12,000. That is still too many for most people's comfort, but it shows that a race can be run backward.",
+        "Rockets, however, can carry more than bombs. While the arms race went on, some of the same scientists were looking up. In 1957, one small, beeping ball would change everything."
+      ]}
+    ],
+    closing: "The arms race was driven by fear, but it was slowed by people who asked hard questions, told the truth, and sometimes mailed in a tooth.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Why was Senator McCarthy's hunt for communists unfair to many people?", ref: "The Secret Stealers",
+          choices: ["They were accused without proof", "They were forced to become spies", "They had confessed to a real crime", "They were not allowed to vote for him"] },
+        { q: "What is the difference between fission and fusion?", ref: "A Much Bigger Bomb",
+          choices: ["Fission splits atoms, fusion joins them", "Fission joins atoms, fusion splits them", "Fission is safe, fusion makes fallout", "Fission needs water, fusion needs air"] },
+        { q: "Why is Korea called a hot war inside the Cold War?", ref: "A Hot War in Korea",
+          choices: ["Armies really fought and many people died", "It was fought in a desert in the summer", "Atomic bombs were dropped on both sides", "The leaders argued loudly but never fought"] },
+        { q: "What was one reason Truman did not use atomic bombs in Korea?", ref: "A Hot War in Korea",
+          choices: ["It might have started World War III", "America had no atomic bombs left", "Korea was too far away for airplanes", "The Soviets had asked him to use them"] },
+        { q: "When might ducking under a desk actually have helped?", ref: "Duck and Cover",
+          choices: ["Far away, where glass might fly", "Very close to the explosion", "Days later, when fallout drifted", "Only if the desk was made of metal"] },
+        { q: "Look at the map. Why did a test in Nevada affect St. George, Utah?", ref: "There Is No Danger",
+          choices: ["The town was east of the site, where the wind was blowing", "The town was inside the test site's own fence", "The town was between the test site and California", "The town was closer to the test site than Las Vegas"] },
+        { q: "Why did tests end up sending fallout toward small towns?", ref: "Bombs in the Desert",
+          choices: ["They were held when wind blew away from big cities", "The small towns had asked to see the explosions", "The bombs were too small to reach the big cities", "Big cities had walls that kept the dust outside"] },
+        { q: "What did the government do wrong after the sheep died?", ref: "There Is No Danger",
+          choices: ["It hid evidence that radiation might be to blame", "It blamed the ranchers for setting off the bombs", "It moved the sheep closer to the test site", "It told everyone in Utah to leave their homes"] },
+        { q: "Why is it hard to prove that fallout caused one person's cancer?", ref: "The Downwinders",
+          choices: ["Cancer has many different causes", "Doctors in Utah kept no records", "Fallout never reached any people", "Nobody ever studied the fallout"] },
+        { q: "Why is Utah not in danger from fallout today?", ref: "What About Today?",
+          choices: ["The tests stopped, and what's left is a tiny trace", "The wind in Nevada never blows east anymore", "The fallout was swept up and buried in the ocean", "The mountains now block all of the radiation"] },
+        { q: "How did the arms race affect Utah in two opposite ways?", ref: "Rockets from Utah",
+          choices: ["Some people got sick, while others got good jobs", "Some people became spies, while others caught them", "The north was bombed, while the south was protected", "The railroad closed, while the airport grew larger"] },
+        { q: "Which sentence best explains mutual assured destruction?", ref: "Too Terrible to Use",
+          choices: ["If either side attacks, both will be destroyed", "If either side attacks, the bigger army will win", "Both sides promise to destroy all their weapons", "Both sides take turns testing their weapons"] },
+        { q: "What do critics say about the idea that MAD kept the world safe?", ref: "Too Terrible to Use",
+          choices: ["The world was also lucky", "The weapons were not real", "Neither side was ever afraid", "There were too few missiles"] },
+        { q: "How did baby teeth help lead to a treaty?", ref: "Teeth That Changed the World",
+          choices: ["They proved fallout was getting into children", "They were sold to pay for the peace talks", "They were used to build safer kinds of bombs", "They showed which children had been at the tests"] },
+        { q: "What does the change from about 70,000 weapons to about 12,000 show?", ref: "The Numbers",
+          choices: ["Countries can choose to reduce their weapons", "Weapons disappear by themselves over time", "Only one country still has nuclear weapons", "The arms race is faster now than ever before"] }
+      ],
+      think: "The government told people in southern Utah that there was no danger, and that wasn't true. If you had been in charge in 1953, what would you have told them, and what would you have done?"
+    }
+  },
+  {
+    id: "cold-war-part-5",
+    title: "The Cold War, Part V: Sputnik",
+    voice: "plain",
+    intro: "On an October night in 1957, a shiny metal ball the size of a beach ball flew over America, and all it did was beep. That beep frightened a superpower, changed what kids learned in school, and started a race to the Moon. This is Part V of a ten part series about the Cold War.",
+    sections: [
+      { title: "Beep, Beep, Beep", text: [
+        "On October 4, 1957, the Soviet Union launched Sputnik 1, the first artificial satellite. A satellite is anything that orbits, or circles, a planet. The Moon is a natural one. Sputnik was the first one ever made by people. Its name means traveling companion in Russian.",
+        "It raced around the Earth about once every 96 minutes. People with home radio sets, including kids, could tune in and hear it: beep, beep, beep. Others stood in their yards before sunrise, looking for a moving point of light. Most of them were really seeing the big rocket stage that had carried Sputnik up and was following it around the world."
+      ]},
+      { title: "What It Looked Like", text: [
+        "Sputnik was simple. It was a polished metal ball, 23 inches wide, with four long antennas swept back like a cat's whiskers. It weighed 184 pounds, mostly because of its heavy batteries. It carried no camera and no weapon.",
+        "The Soviets had planned to launch a much bigger satellite full of science instruments, but it wasn't ready. They were afraid the Americans would beat them, so they quickly built a simple one instead. Its designer wanted it shiny, so that people on the ground would have a better chance of spotting it."
+      ],
+        image: { file: "sputnik-1.svg", caption: "Sputnik 1, drawn to scale. The basketball shows how big it was.",
+          alt: "Drawing of Sputnik 1, a shiny metal ball 23 inches wide with four long antennas pointing back, next to a basketball at the same scale" } },
+      { title: "How Do You Stay Up There?", text: [
+        "A satellite is not floating, and it has not escaped gravity. It is falling. Imagine throwing a ball. It curves down and lands. Throw it harder and it lands farther away. Now imagine throwing it so hard, about 17,500 miles per hour, that as it falls, the round Earth curves away beneath it just as fast. The ball keeps falling and never lands. That is an orbit.",
+        "Sputnik's orbit wasn't perfect. At its lowest point, it brushed against the very top of the air, which slowed it down a little each time. After three weeks, its batteries died. After three months, it dropped too low and burned up like a shooting star."
+      ]},
+      { title: "Why a Ball Was Scary", text: [
+        "The ball was not the scary part. The rocket was. The Soviets had launched Sputnik with the R-7, a rocket built to carry a hydrogen bomb to another continent.",
+        "Think back to the arms race. Until then, the oceans had helped keep America safe, because bombers took many hours to arrive and could be shot down. A missile would take about half an hour, and nothing could stop it. If the Soviets could put a ball over Ohio, they could put a bomb there too.",
+        "President Eisenhower tried to calm people down. He knew from secret spy planes that the Soviets had fewer missiles than they bragged about. But he couldn't explain how he knew without giving away the secret, so many Americans thought he simply didn't understand the danger."
+      ]},
+      { title: "The Secret Chief Designer", text: [
+        "The man behind Sputnik was Sergei Korolev. In 1938, Stalin's police had arrested him for crimes he did not commit. He was beaten and sent to a prison camp, where he nearly died. He was released during the war because the country needed rocket engineers.",
+        "Korolev went on to lead the Soviet space program, but his name was a state secret. Newspapers called him only the Chief Designer. When the world asked who deserved the credit for Sputnik, the Soviet government wouldn't say. Most people did not learn his name until after he died in 1966."
+      ]},
+      { title: "America's Rocket Man", text: [
+        "America's most famous rocket builder had a dark past too. Wernher von Braun had designed the V-2 missile for Nazi Germany. Germany fired thousands of V-2s at cities like London. They were built by prisoners from a concentration camp, and as many as 20,000 of those prisoners died. Von Braun belonged to the Nazi party, and he knew how the prisoners were treated.",
+        "After the war, the United States secretly brought him and many other German scientists to America. Leaders wanted their knowledge, and they did not want the Soviets to have it. Von Braun later helped send Americans to the Moon. People still argue about whether his work for America makes up for what he was part of before.",
+        "He and Korolev were rivals for years, but they never met. Von Braun did not even know the name of the man who kept beating him."
+      ]},
+      { title: "Laika", text: [
+        "Just a month after Sputnik, the Soviets launched Sputnik 2 with a passenger. Laika was a small stray dog from the streets of Moscow. The scientists picked her because she was calm and tough. On November 3, 1957, she became the first animal to orbit the Earth.",
+        "This part is sad. Nobody had yet figured out how to bring a spacecraft back, so everyone on the project knew she would not come home. The Soviets told the world that she had lived for about a week. In 2002, a Russian scientist revealed that the cabin had overheated and she had died within hours.",
+        "Laika showed that a living thing could survive a launch and live in orbit, which helped make human space flight possible. But years later, one of the scientists who trained her said he was sorry. He said they had not learned enough to make up for her death. Today there is a statue of her in Moscow, standing proudly on top of a rocket."
+      ],
+        image: { file: "laika-stamp-1957.webp", caption: "Romania put Laika on a stamp in December 1957. The words say \"Laika, first traveler in the cosmos.\"",
+          alt: "Blue and brown postage stamp showing a dog with folded ears next to a spacecraft", credit: "Romanian Post, 1957" } },
+      { title: "Flopnik", text: [
+        "America hurried to catch up. On December 6, 1957, with television cameras rolling, it tried to launch its own satellite on a rocket called Vanguard. The rocket rose about four feet, fell back, and exploded in a giant ball of fire. The little satellite was thrown clear and lay on the ground, still beeping.",
+        "Newspapers had a wonderful time. They called it Flopnik, Kaputnik, and Stayputnik. It was embarrassing, but there was a difference worth noticing. America failed in front of everyone. The Soviets kept their failures secret, so the world saw only their successes."
+      ]},
+      { title: "Explorer Finds Something New", text: [
+        "On January 31, 1958, America finally did it. Von Braun's team launched Explorer 1. It was much smaller than Sputnik 2, but it carried a real science experiment built by a professor named James Van Allen.",
+        "His instrument made the first great discovery of the space age. The Earth is surrounded by huge belts of radiation, trapped by our planet's magnetic field. They are called the Van Allen belts. America had come in second, but it had learned something no one knew."
+      ],
+        image: { file: "explorer-1-team.webp", caption: "The Explorer 1 team holds up a model of the satellite. From left to right: William Pickering, James Van Allen, and Wernher von Braun.",
+          alt: "Black and white photo of three smiling men in suits holding a long, thin model satellite above their heads in front of reporters", credit: "NASA" } },
+      { title: "Back to School", text: [
+        "Many Americans asked how the Soviets had gotten ahead, and some blamed the schools. In 1958, Congress passed a law that spent about a billion dollars on education, especially math, science, and foreign languages. It helped many students pay for college. Science classes got new labs and new textbooks.",
+        "That same year, the government created a new agency called NASA to explore space. President Eisenhower made an important choice. NASA would be run by civilians, not the military, and it would share what it learned with the world.",
+        "People still use the words \"Sputnik moment\" today. It means a surprise that makes a country realize it has fallen behind and needs to work harder."
+      ]},
+      { title: "The First Person in Space", text: [
+        "The Soviets were not finished. On April 12, 1961, a 27 year old pilot named Yuri Gagarin became the first human in space. He circled the Earth once in 108 minutes.",
+        "He came down by parachute in a farm field, wearing an orange suit and a white helmet. A farm worker named Anna and her little granddaughter stared at him in shock. She asked if he had come from outer space. As a matter of fact, he had.",
+        "There was one detail the Soviets left out. The rules for flight records said a pilot had to land inside his craft, and Gagarin had jumped out with a parachute, as planned. The Soviets hid that fact for ten years."
+      ],
+        image: { file: "yuri-gagarin-1961.webp", caption: "Yuri Gagarin on a visit to Finland in July 1961, three months after his flight.",
+          alt: "Black and white photo of a smiling young man in a Soviet air force uniform with medals", credit: "Arto Jousi, Finnish Museum of Photography" } },
+      { title: "A Bold Promise", text: [
+        "The Soviets now had the first satellite, the first animal in orbit, and the first person in space. On May 5, 1961, Alan Shepard became the first American in space, but his flight lasted only 15 minutes and did not go into orbit.",
+        "The new president, John F. Kennedy, wanted a race that America could win. On May 25, he asked Congress to commit to landing a person on the Moon and bringing him home safely before the 1960s ended. At that moment, America had a total of 15 minutes of experience in human space flight. But before anyone reached the Moon, the Cold War would come terrifyingly close to turning hot."
+      ]}
+    ],
+    closing: "Sputnik was only a metal ball that beeped, but it proved that the sky was no longer the limit, and it left both sides wondering who would own the future.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Why is the Moon a satellite too?", ref: "Beep, Beep, Beep",
+          choices: ["It orbits a planet", "It sends radio signals", "It was made by people", "It has its own light"] },
+        { q: "Look at the picture of Sputnik. How did Sputnik's antennas compare with its body?", ref: "What It Looked Like",
+          choices: ["They were several times longer than the ball was wide", "They were about half as long as the ball was wide", "They were exactly as long as the ball was wide", "They were shorter than a basketball is wide"] },
+        { q: "Why did the Soviets launch a simple satellite instead of the big one they had planned?", ref: "What It Looked Like",
+          choices: ["They were afraid America would launch first", "They had run out of money for instruments", "They wanted to hide it from everyone below", "They thought the big one looked too scary"] },
+        { q: "Why doesn't a satellite in orbit hit the ground?", ref: "How Do You Stay Up There?",
+          choices: ["The Earth curves away as fast as it falls", "There is no gravity at all up in space", "Its engine keeps pushing it upward all day", "The air underneath holds it up like a wing"] },
+        { q: "What finally brought Sputnik down?", ref: "How Do You Stay Up There?",
+          choices: ["The top of the air slowed it little by little", "An American missile hit it over the ocean", "The Soviets steered it back to their base", "It bumped into the rocket that launched it"] },
+        { q: "What really worried American leaders about Sputnik?", ref: "Why a Ball Was Scary",
+          choices: ["The same rocket could carry a bomb to America", "The satellite had a camera to spy on homes", "The beeping was ruining their radio programs", "The ball might fall on a city and explode"] },
+        { q: "Why did most people not know who built Sputnik?", ref: "The Secret Chief Designer",
+          choices: ["The government kept Korolev's name a secret", "Korolev never told his team what to build", "Korolev had moved away to the United States", "The newspapers had printed the wrong name"] },
+        { q: "Why do people still argue about Wernher von Braun?", ref: "America's Rocket Man",
+          choices: ["He helped America, but he had built Nazi weapons with prisoners", "He helped the Soviets, but he had promised to work for America", "He built good rockets, but he refused to share any of his ideas", "He was famous, but he had never really built a rocket himself"] },
+        { q: "What did the Soviets hide about Laika's flight?", ref: "Laika",
+          choices: ["How soon she had died", "What her name had been", "That she was a real dog", "That she had been launched"] },
+        { q: "Why might a scientist regret sending Laika even though the flight helped space travel?", ref: "Laika",
+          choices: ["What they learned may not have been worth her life", "She had not been trained to steer the spacecraft", "The flight had cost more than sending a person", "Another country had already done the same thing"] },
+        { q: "Why did Soviet space flight look more perfect than it was?", ref: "Flopnik",
+          choices: ["The Soviets kept their failures secret", "The Soviets never had any failures", "America launched all of its rockets at night", "Newspapers were not allowed to print jokes"] },
+        { q: "How was Explorer 1 a success even though it came after Sputnik?", ref: "Explorer Finds Something New",
+          choices: ["It made a new discovery about the Earth", "It was the largest satellite ever launched", "It carried the first dog home safely", "It flew all the way around the Moon"] },
+        { q: "How did Sputnik change American schools?", ref: "Back to School",
+          choices: ["More money went to math, science, and languages", "Schools closed so students could build rockets", "Students were taught only in Russian for a year", "Science was replaced with radio classes"] },
+        { q: "Which list puts these space firsts in the right order?", ref: "A Bold Promise",
+          choices: ["Sputnik 1, Laika, Explorer 1, Gagarin", "Laika, Sputnik 1, Gagarin, Explorer 1", "Explorer 1, Sputnik 1, Laika, Gagarin", "Sputnik 1, Gagarin, Laika, Explorer 1"] },
+        { q: "Why was Kennedy's Moon promise so bold?", ref: "A Bold Promise",
+          choices: ["America had only 15 minutes of human space flight", "America had never launched a rocket of any kind", "The Soviets had already landed people on the Moon", "Congress had made it illegal to fly into space"] }
+      ],
+      think: "Sputnik only beeped, but it made people wonder what else was possible. If you could send one small, simple thing into orbit for the whole world to notice, what would it be, and what would you want people to think about?"
+    }
+  },
+  {
+    id: "cold-war-part-6",
+    title: "The Cold War, Part VI: The Wall and the Missiles",
+    voice: "plain",
+    intro: "In 1961, a city was cut in half overnight. The next year, for 13 days in October, the world came closer to nuclear war than at any other time that we know of. This is Part VI of a ten part series about the Cold War, and it is about how close it came, and why it didn't happen.",
+    sections: [
+      { title: "The Leaking City", text: [
+        "After the airlift, West Berlin stayed free, and that gave East Germany a big problem. East Germans who wanted to leave could simply go to East Berlin, take a train or walk into West Berlin, and fly out to West Germany. By 1961, about 3 million people had left.",
+        "They left for freedom, for better jobs, and to be with family. Many were young doctors, teachers, and engineers. No country can lose people like that for long. East Germany's leaders could have asked why everyone wanted to go. Instead, they decided to lock the door."
+      ]},
+      { title: "A Wall Overnight", text: [
+        "In the early hours of Sunday, August 13, 1961, while the city slept, East German soldiers and police unrolled barbed wire all the way around West Berlin. They tore up streets and stopped the trains. By morning, neighbors, friends, and even families were trapped on opposite sides.",
+        "Concrete soon replaced the wire. The Berlin Wall grew to 96 miles long, with watchtowers, lights, and guards. East Germany claimed it was there to keep enemies out. But the guards faced their own people. Walls around most cities are built to keep attackers from getting in. This one was built to keep people from getting out.",
+        "Over time it became two walls with a strip of bare ground between them, called the death strip, where guards could see anyone who tried to cross. Artists on the Western side covered their wall with bright paintings. The Eastern side stayed blank, because people there were not allowed anywhere near it."
+      ],
+        image: { file: "berlin-wall-painted-1986.webp", caption: "The Berlin Wall in 1986. The West is on the right, where people could walk up and paint. The bare ground on the left is the death strip.",
+          alt: "Color photo of the Berlin Wall curving through the city. One side is covered in bright cartoon paintings. On the other side is a wide strip of empty dirt with workers and a second wall beyond it", credit: "Thierry Noir, CC BY-SA 3.0" } },
+      { title: "Over, Under, and Through", text: [
+        "People tried anyway. They dug tunnels, hid in cars, and swam across canals. In the first days, a young East German guard named Conrad Schumann looked at the low coil of wire, dropped his gun, and jumped over it to freedom. Years later, two families floated across the border in a hot air balloon that they had sewn at home.",
+        "Thousands made it, but many did not. At least 140 people died at the Berlin Wall. The Wall would stand for 28 years.",
+        "The United States protested but did not knock the Wall down. That might have started a war, and West Berlin itself was still free. In 1963, President Kennedy went there and told a huge, cheering crowd \"Ich bin ein Berliner,\" which means I am a Berliner. He meant that free people everywhere were on their side."
+      ],
+        image: { file: "conrad-schumann-1961.webp", caption: "Conrad Schumann, a 19 year old guard, on the day he escaped, August 15, 1961.",
+          alt: "Blurry black and white photo of a young soldier in a helmet running on a city street", credit: "From the CIA booklet A City Torn Apart" } },
+      { title: "Tanks Nose to Nose", text: [
+        "In October 1961, an argument over who could cross the border turned dangerous. American and Soviet tanks rolled up to a crossing point called Checkpoint Charlie and stopped about 100 yards apart, loaded and pointed at each other. They stayed there for 16 hours.",
+        "President Kennedy and the Soviet leader, Nikita Khrushchev, quietly agreed to end it. One Soviet tank backed up a few yards. Then one American tank did the same. They took turns until everyone was gone. Backing up slowly together turned out to be a very good idea, and the world would need it again soon."
+      ]},
+      { title: "Trouble 90 Miles Away", text: [
+        "Cuba is an island about 90 miles from Florida. In 1959, a rebel leader named Fidel Castro took power there. He threw out a dictator, but he became one himself, and he made Cuba a communist country and a friend of the Soviet Union.",
+        "In April 1961, the United States secretly trained a group of Cubans who had fled the island and sent them back to overthrow Castro. They landed at a place called the Bay of Pigs and were defeated in three days. It embarrassed Kennedy, and it convinced Castro that America would try again."
+      ]},
+      { title: "Why Put Missiles There?", text: [
+        "In 1962, Khrushchev came up with a risky plan. He would secretly put nuclear missiles in Cuba. He had several reasons. He wanted to protect Cuba. He knew America had far more long range missiles than he did. And the United States had already placed nuclear missiles in Turkey, right next to the Soviet Union.",
+        "To Khrushchev, it seemed fair. Now the Americans would learn what it felt like to have enemy missiles near their homes. To Americans, it looked like getting ready for an attack, especially since the Soviets had lied and said there were no such missiles."
+      ]},
+      { title: "Pictures from the Sky", text: [
+        "On October 14, 1962, an American U-2 spy plane flew high over Cuba and took photographs. Experts studied them with magnifying lenses. Between the trees, they found missile launchers.",
+        "President Kennedy saw the pictures on the morning of October 16, and the 13 days began. The missiles already in Cuba could reach Washington, D.C. and Dallas. A bigger kind was on the way, and it could have reached almost every city in the country, including Salt Lake City. From launch to landing would take only minutes."
+      ],
+        image: { file: "cuba-u2-photo.webp", caption: "A U-2 photo of a missile site in Cuba, taken from many miles up. Look for the long shapes in the clearings between the trees.",
+          alt: "Black and white photo from high above showing trees, clearings, and several long narrow objects on the ground", credit: "U.S. Air Force, October 1962" },
+        map: { file: "cuba-missiles.svg", caption: "How far the missiles in Cuba could reach. The bigger missiles were still on their way and never arrived.",
+          alt: "Map of North America with two circles around Cuba. The smaller circle reaches Miami, Dallas and Washington. The larger one reaches Chicago, New York, Salt Lake City and Los Angeles but not Seattle" } },
+      { title: "Kennedy Slows Down", text: [
+        "Kennedy gathered his advisers in secret. Most of his generals wanted to bomb the missile sites right away and then invade. Kennedy worried that bombing would kill Soviet soldiers, that the Soviets would strike back, and that no one would be able to stop what came next.",
+        "He chose something slower. The Navy would form a ring of ships around Cuba and stop any ship carrying weapons. A blockade can be considered an act of war, so he called it a quarantine. It gave Khrushchev something precious: time to think. On October 22, Kennedy told the nation on television. Families filled their pantries, and many children went to bed wondering if there would be a tomorrow."
+      ]},
+      { title: "The Ships Turn Around", text: [
+        "On October 24, Soviet ships were heading toward Cuba, and American ships were waiting. The world held its breath. Then word came that the Soviet ships had stopped or turned back. Khrushchev had blinked, or at least paused.",
+        "But the missiles already in Cuba were still there, and crews were working day and night to get them ready.",
+        "Behind the scenes, the two leaders were writing to each other. In one long, emotional letter, Khrushchev compared the crisis to a rope with a knot in it. The harder both sides pulled, he said, the tighter the knot would get, until no one could untie it."
+      ]},
+      { title: "Show Them the Pictures", text: [
+        "The next day, October 25, the argument moved to the United Nations in New York, where it was seen on television. The American ambassador, Adlai Stevenson, asked the Soviet ambassador, Valerian Zorin, a simple question: were there Soviet missiles in Cuba, yes or no? Zorin refused to answer.",
+        "Stevenson said he was ready to wait as long as it took. Then he had the U-2 photographs set up on easels for everyone to see. Anyone can make a claim. Stevenson had brought evidence, and it helped convince other countries that America was telling the truth."
+      ],
+        image: { file: "un-security-council-1962.webp", caption: "The United Nations Security Council, October 25, 1962. Adlai Stevenson sits behind the United States sign on the right. His helper, Colonel David Parker, stands next to the photographs.",
+          alt: "Black and white photo of a crowded meeting room with people around a large curved table, all looking toward aerial photographs on an easel", credit: "U.S. government" } },
+      { title: "The Most Dangerous Day", text: [
+        "Saturday, October 27, was the worst day. A U-2 was shot down over Cuba, and its pilot, Major Rudolf Anderson, was killed. Many advisers wanted to attack at once. Another American spy plane accidentally strayed into Soviet air space. Neither leader had ordered these things. Events were starting to run ahead of the people in charge.",
+        "What the Americans did not know was even scarier. The Soviets already had nuclear warheads on the island. An invasion could have started exactly the war that everyone was trying to avoid."
+      ]},
+      { title: "The Man Who Said No", text: [
+        "That same day, American ships found a Soviet submarine and dropped small explosives to signal it to come up. The crew had been out of touch with Moscow for days. It was over 100 degrees inside, the air was bad, and they thought the war might have started. The Americans had no idea that the submarine carried a nuclear torpedo.",
+        "According to people who were there, the captain wanted to get it ready to fire. An officer named Vasili Arkhipov calmed him down and convinced him that the explosions were only signals. The submarine came up to the surface instead. Accounts differ on the details, but historians agree it was a terribly close call."
+      ]},
+      { title: "The Deal", text: [
+        "That night, the president's brother, Robert Kennedy, met with the Soviet ambassador. They worked out a deal. The Soviets would take the missiles out of Cuba. The United States would promise not to invade. There was also a secret part: America would remove its missiles from Turkey.",
+        "On October 28, Khrushchev announced that the missiles were going home. The crisis was over. Americans thought Kennedy had won by being tough. Only much later did the public learn about the Turkey part. Both sides had given something up, and that is why it worked.",
+        "Not everyone was pleased. Castro was furious that the Soviets had made a deal without asking him. Some American generals still thought Kennedy should have attacked."
+      ]},
+      { title: "Learning to Talk", text: [
+        "During the crisis, messages between the leaders had taken hours to arrive. So in 1963, the two countries set up a hotline between Washington and Moscow. It was not a red telephone, as movies like to show. It was a machine that typed out messages. The first American test message was about a quick brown fox jumping over a lazy dog, because the sentence uses every letter of the alphabet.",
+        "That summer, they also signed the treaty that stopped nuclear tests in the air. Both leaders had looked over the edge of a cliff, and both had stepped back. The rivalry went on, but now there was a safer place to compete. It was 239,000 miles away."
+      ]}
+    ],
+    closing: "The world survived October 1962 because, when it mattered most, a few people on both sides slowed down, imagined how things looked to the other side, and chose not to fire.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Why was West Berlin such a problem for East Germany before the Wall?", ref: "The Leaking City",
+          choices: ["Its people could escape through it", "It charged too much for train tickets", "It had more soldiers than East Germany", "It was planning to invade East Germany"] },
+        { q: "What clue shows that the Wall was really built to keep people in?", ref: "A Wall Overnight",
+          choices: ["The guards faced their own people", "The guards faced the city of Paris", "It was built in the middle of summer", "It was made of concrete, not wood"] },
+        { q: "Look at the picture of the painted Wall. Why were there paintings on only one side?", ref: "A Wall Overnight",
+          choices: ["People in the East were not allowed near it", "People in the East had run out of bright paint", "The Eastern side was made of a softer stone", "The Western side was built many years later"] },
+        { q: "How did both sides end the tank standoff without anyone looking weak?", ref: "Tanks Nose to Nose",
+          choices: ["They took turns backing up a little at a time", "They flipped a coin to see who would leave", "They traded tanks and drove home again", "They waited until the tanks ran out of fuel"] },
+        { q: "How did the Bay of Pigs help lead to the missile crisis?", ref: "Trouble 90 Miles Away",
+          choices: ["It convinced Castro that America would attack again", "It convinced Castro to become friends with America", "It gave the United States control of the whole island", "It made the Soviet Union stop helping other countries"] },
+        { q: "Why did putting missiles in Cuba seem fair to Khrushchev?", ref: "Why Put Missiles There?",
+          choices: ["America had missiles right next to his country", "America had asked him to protect Florida", "Cuba had always belonged to the Soviet Union", "Every country was allowed to have two missiles"] },
+        { q: "Look at the map. Which city could be reached by the missiles that were already in Cuba?", ref: "Pictures from the Sky",
+          choices: ["Washington, D.C.", "Salt Lake City", "Los Angeles", "Seattle"] },
+        { q: "What was the biggest advantage of the quarantine over bombing?", ref: "Kennedy Slows Down",
+          choices: ["It gave both sides time to think", "It destroyed the missiles right away", "It kept the crisis a secret for years", "It let the Navy capture all of Cuba"] },
+        { q: "Why were the photographs more powerful than Stevenson's words alone?", ref: "Show Them the Pictures",
+          choices: ["They were evidence that people could see for themselves", "They were the first photographs ever taken in Cuba", "They showed the Soviet ambassador hiding the missiles", "They made it impossible for anyone to ask a question"] },
+        { q: "What made October 27 so dangerous?", ref: "The Most Dangerous Day",
+          choices: ["Things were happening that neither leader had ordered", "Both leaders had gone on vacation at the same time", "The Soviet ships had finally landed in Florida", "The hotline between the countries had broken down"] },
+        { q: "Why might the submarine crew have believed that war had started?", ref: "The Man Who Said No",
+          choices: ["They heard explosions and had no word from Moscow", "They heard Kennedy's speech over their own radio", "They had seen a missile fly over their submarine", "They had been told to attack as soon as they left"] },
+        { q: "The article says accounts of the submarine differ. What should a careful reader do?", ref: "The Man Who Said No",
+          choices: ["Trust the main point, but be cautious about details", "Decide that the whole story must be made up", "Believe only the most exciting version of it", "Ignore anything that happened under the water"] },
+        { q: "What part of the deal was kept secret?", ref: "The Deal",
+          choices: ["America would remove its missiles from Turkey", "America would give Florida back to Cuba", "The Soviets would tear down the Berlin Wall", "The Soviets would send America their rockets"] },
+        { q: "What problem was the hotline meant to solve?", ref: "Learning to Talk",
+          choices: ["Messages took too long during the crisis", "The leaders did not know how to type", "Telephones had not been invented yet", "The two countries had no ambassadors"] },
+        { q: "What do Kennedy's quarantine and Arkhipov's choice have in common?", ref: "The Man Who Said No",
+          choices: ["Both slowed things down so people could think", "Both used a surprise attack to end the danger", "Both were ordered by leaders back in Moscow", "Both were kept secret from their own crews"] }
+      ],
+      think: "Kennedy and Khrushchev each had to imagine how the crisis looked to the other side. Think of two people who disagree about something small, like a rule or a game. How could each one explain the other's side fairly, and how might that help?"
+    }
+  },
+  {
+    id: "cold-war-part-7",
+    title: "The Cold War, Part VII: Race to the Moon",
+    voice: "plain",
+    intro: "The rockets of the Cold War were first built to carry bombs. In the 1960s, the two superpowers used the same kind of science for something very different. They raced to put a human being on another world. This is Part VII of a ten part series about the Cold War.",
+    sections: [
+      { title: "Check the Numbers", text: [
+        "In 1962, America was still behind. Yuri Gagarin had already circled the Earth, and no American had. Astronaut John Glenn was about to try. NASA had a new electronic computer to figure out his path, but computers were new and sometimes broke down, and Glenn did not fully trust it.",
+        "He trusted Katherine Johnson. She was a mathematician at NASA, and she worked out flight paths by hand. She was also a Black woman in Virginia, where the law still kept Black and white people apart in many places. When she started her job, she had to work in a separate office for Black women.",
+        "Before his flight, Glenn asked for her to check the computer's numbers. If she said they were good, he said, he was ready to go. It took her about a day and a half. The numbers matched, and on February 20, 1962, Glenn circled the Earth three times and came home safely."
+      ]},
+      { title: "The Soviets Keep Winning", text: [
+        "The Soviets kept collecting firsts. In June 1963, Valentina Tereshkova, who had worked in a cloth factory and jumped out of planes for fun, became the first woman in space. She circled the Earth 48 times. The first American woman would not fly for another 20 years.",
+        "In March 1965, Alexei Leonov became the first person to float outside a spacecraft. It nearly killed him. With no air pressing on it from outside, his suit swelled up like a balloon, and he could not fit back through the hatch. He had to let some of the air out of his own suit, a little at a time, until he could squeeze inside."
+      ]},
+      { title: "Learning One Step at a Time", text: [
+        "America took a different approach. President Kennedy was killed in November 1963, but the country kept working toward the goal he had set. NASA made a list of everything a crew would need to do on the way to the Moon, and then practiced each thing close to home.",
+        "In a program called Gemini, astronauts spent two weeks in orbit, worked outside their spacecraft, and learned to dock, which means joining two spacecraft together.",
+        "None of those flights went to the Moon. But by the end of 1966, NASA had practiced most of the hard parts, and America had caught up."
+      ]},
+      { title: "The Saddest Moment", text: [
+        "On June 3, 1965, Ed White opened the hatch of Gemini 4 and became the first American to float in space. He was tied to the ship by a long gold cord, and he steered with a small gas gun in his hand. The blue Earth rolled by far below him. His partner, James McDivitt, took pictures through the window.",
+        "White loved it so much that he didn't want to stop. Mission Control had to tell him more than once to come back in, because it would soon be dark. After more than 20 minutes, he finally gave up. \"It's the saddest moment of my life,\" he said. Then the hatch wouldn't close properly, and the two men had to struggle to lock it."
+      ],
+        image: { file: "ed-white-spacewalk.webp", caption: "Ed White tumbles above the Earth on June 3, 1965. The gold cord ties him to Gemini 4.",
+          alt: "Color photo of an astronaut floating with the bottoms of his boots toward the camera, a looping gold cord beside him, and blue ocean and white clouds far below", credit: "NASA, photo by James McDivitt" } },
+      { title: "Jingle Bells in Space", text: [
+        "That December, Gemini 6 was supposed to meet Gemini 7 in orbit. On the first try, the engines lit and then shut off after about a second. The rule said that the crew should blast themselves out of the ship, but Wally Schirra could feel that the rocket hadn't moved. He stayed calm and stayed put, and that saved the mission.",
+        "Three days later, Gemini 6 launched and caught up with Gemini 7. Both were going about 17,000 miles per hour, and they flew just one foot apart. Then the crew of Gemini 6 told Mission Control that they saw something strange flying very low from the north. It was a joke about Santa. They pulled out a tiny harmonica and some bells that they had brought along, and they played \"Jingle Bells.\" It was the first time anyone had played instruments in space."
+      ],
+        image: { file: "gemini-7-from-gemini-6.webp", caption: "Gemini 7, seen from the window of Gemini 6 on December 15, 1965. Two people were living inside.",
+          alt: "Color photo of a cone shaped black and white spacecraft floating above a cloudy blue Earth, with black space behind it", credit: "NASA" } },
+      { title: "Apollo 1", text: [
+        "Then came a terrible day. On January 27, 1967, three astronauts were practicing a countdown inside their Apollo spacecraft. Their names were Gus Grissom, Roger Chaffee, and Ed White, the man who had not wanted to come back inside. The rocket had no fuel in it, so no one thought the test was dangerous. A spark started a fire, and all three men died.",
+        "The cabin had been filled with pure oxygen, which makes things burn very fast. The hatch opened inward, and the pressure inside held it shut. Many people had been worried about problems with the spacecraft, but everyone was in a hurry.",
+        "NASA stopped flying crews for 21 months. Engineers changed the air, removed things that could burn, and built a new hatch that opened outward in seconds. Three months after the fire, a Soviet cosmonaut named Vladimir Komarov died when his parachute failed. His spacecraft had been rushed too. Both sides were learning what a race can cost."
+      ],
+        image: { file: "apollo-1-crew.webp", caption: "The crew of Apollo 1 in their spacesuits. From left to right: Gus Grissom, Ed White, and Roger Chaffee.",
+          alt: "Color photo of three astronauts in white spacesuits sitting side by side in a van. Two are smiling, and their helmets are off", credit: "NASA" } },
+      { title: "Two Giant Rockets", text: [
+        "Wernher von Braun's team built the Saturn V. The V is a Roman numeral, so you say it \"Saturn Five.\" It stood 363 feet tall, taller than the Statue of Liberty. Today you can walk underneath a real one at the Kennedy Space Center in Florida. Before they put a rocket together, NASA tested its huge engines on the ground, bolted down tight, to find the problems early.",
+        "The Soviets built a giant of their own, called the N1. Its first stage had 30 engines that all had to work together. But the Soviet program was short of money, and its leaders argued with each other. Then, in January 1966, Sergei Korolev, the secret Chief Designer, died during surgery. The first stage was never tested as a whole on the ground.",
+        "The N1 flew four times and failed four times. On July 3, 1969, one fell back onto its launch pad and blew up in an enormous explosion. The Soviet government said nothing. In fact, it claimed that it had never been in a race to the Moon, and it kept telling that story for about 20 years."
+      ],
+        image: { file: "moon-rockets.svg", caption: "The two Moon rockets next to the Statue of Liberty and the rocket that launched Sputnik, all drawn to scale.",
+          alt: "Drawing comparing four heights: Sputnik's rocket at 96 feet, the Statue of Liberty at 305 feet, the Soviet N1 at 345 feet, and the Saturn V at 363 feet" } },
+      { title: "Earthrise", text: [
+        "In December 1968, three astronauts on Apollo 8 became the first people to travel to the Moon. They circled it ten times without landing. They were the first humans ever to see its far side.",
+        "As they came around the Moon, Bill Anders looked up and saw something no one had planned for. The Earth was rising over the gray, empty ground, small and blue and bright. He grabbed a camera. The picture became one of the most famous ever taken. In it you can't see any borders, and you can't tell which side anyone is on. Anders later said that they came to explore the Moon, but what they really discovered was the Earth."
+      ]},
+      { title: "Was It Worth It?", text: [
+        "Going to the Moon cost about 25 billion dollars, which would be around 300 billion today. About 400,000 people worked on it. Not everyone thought it was a good idea.",
+        "The day before Apollo 11 took off, a civil rights leader named Ralph Abernathy led hundreds of people to the launch site. He said that he was proud of the astronauts. But one out of five Americans did not have enough money for food, clothes, or a decent home, and he asked why a country that could reach the Moon could not feed its own children.",
+        "The head of NASA walked out to meet him in the rain. He said that if stopping the launch would end poverty, he would not push the button. He invited some of the families to watch the launch, and they came."
+      ]},
+      { title: "Trouble on the Way Down", text: [
+        "On July 20, 1969, Neil Armstrong and Buzz Aldrin headed down toward the Moon in a lander called the Eagle. Michael Collins stayed in orbit in the ship that would take them home.",
+        "Minutes before landing, an alarm went off. It said 1202, and the astronauts didn't know what it meant. The computer had too much to do. But a team led by Margaret Hamilton had written its software so that in an emergency it would drop the small jobs and keep doing the important ones. In Houston, a young engineer recognized the code and said that they could keep going.",
+        "Then Armstrong looked out the window. The computer was steering them toward a field of boulders, some as big as cars. He took over the controls and flew on, looking for a smooth place while the fuel ran low. When the Eagle finally touched down, it had less than a minute of landing fuel left."
+      ]},
+      { title: "One Small Step", text: [
+        "That night, Armstrong climbed down the ladder and became the first person to stand on the Moon. More than half a billion people watched on television. He called it one small step for a man and one giant leap for mankind.",
+        "He and Aldrin spent about two and a half hours outside. They collected rocks, set up experiments, and put up an American flag. They also left a sign that said they came in peace for all mankind, and medals that honored Yuri Gagarin and Vladimir Komarov. In the middle of the Cold War, they had carried the names of their rivals to the Moon.",
+        "They were not quite alone. A Soviet robot called Luna 15 was circling the Moon at the same time, in a last try to bring back Moon dirt first. While Armstrong and Aldrin were still there, it crashed."
+      ],
+        image: { file: "aldrin-on-the-moon.webp", caption: "Buzz Aldrin on the Moon, next to one of the Eagle's legs. Neil Armstrong took the picture, so Armstrong is in very few of them.",
+          alt: "Color photo of an astronaut in a white spacesuit walking on the gray Moon near a gold foil covered leg of the lander, with footprints in the dust", credit: "NASA" } },
+      { title: "How Do We Know It Happened?", text: [
+        "Some people say that the landings were faked. It's fair to ask for proof, so here is some. Astronauts brought home 842 pounds of rocks, which scientists around the world have studied. They left special mirrors on the Moon, and scientists still bounce lasers off them today. A spacecraft orbiting the Moon has photographed the landing sites, and you can see the astronauts' trails.",
+        "The best clue may come from the Cold War itself. The Soviets were watching closely, and they had every reason to shout if it was a trick. They never did."
+      ]},
+      { title: "After the Race", text: [
+        "Twelve people walked on the Moon between 1969 and 1972. Then America stopped going. The race had been won, it was expensive, and the country was tired and divided over a war in Vietnam.",
+        "For more than 53 years, nobody went back. Then, in April 2026, four astronauts on Artemis II flew around the Moon and came home. One of them, Christina Koch, was the first woman to make the trip. Another, Jeremy Hansen, was from Canada. NASA hopes to land people there again in 2028.",
+        "The Moon race was a contest that people could win without fighting. But in other places, the Cold War was being fought with real guns, and those stories come next."
+      ]}
+    ],
+    closing: "The race to the Moon began because two countries were afraid of each other. It ended with a picture of one small blue planet that both of them had to share.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Why did John Glenn want Katherine Johnson to check the computer's work?", ref: "Check the Numbers",
+          choices: ["He trusted her math more than a new machine", "He thought the computer had been built by spies", "He wanted her to fly the spacecraft with him", "He had heard that the computer was turned off"] },
+        { q: "What does Katherine Johnson's story show about America in the 1960s?", ref: "Check the Numbers",
+          choices: ["It relied on people it did not treat fairly", "It let anyone work wherever they wanted to", "It did not use any math for its space flights", "It had stopped using people to solve problems"] },
+        { q: "Why did Leonov's suit swell up in space?", ref: "The Soviets Keep Winning",
+          choices: ["There was no air outside to press on it", "The heat of the Sun had melted its lining", "He had put on too many layers underneath", "Water from his drink pack had leaked out"] },
+        { q: "What was the purpose of the Gemini flights?", ref: "Learning One Step at a Time",
+          choices: ["To practice the skills a Moon trip would need", "To take photographs of Soviet launch pads", "To land a robot on the Moon before people", "To carry supplies up to a space station"] },
+        { q: "Why did Ed White call the end of his spacewalk the saddest moment of his life?", ref: "The Saddest Moment",
+          choices: ["He loved being out there and hated to stop", "He had failed to take any good pictures", "He had lost a race against Alexei Leonov", "He was afraid that McDivitt had left him"] },
+        { q: "What did the deaths of the Apollo 1 crew and Komarov have in common?", ref: "Apollo 1",
+          choices: ["Both spacecraft had been rushed", "Both happened on the way to the Moon", "Both were kept secret by NASA", "Both were caused by a bad parachute"] },
+        { q: "Look at the picture of the rockets. About how many times taller was the Saturn V than Sputnik's rocket?", ref: "Two Giant Rockets",
+          choices: ["Almost four times", "About two times", "About eight times", "Almost ten times"] },
+        { q: "What was one important difference in how the two Moon rockets were built?", ref: "Two Giant Rockets",
+          choices: ["NASA did more testing on the ground first", "The Soviets used only one very large engine", "NASA built its rocket without any engines", "The Soviets had far more money to spend"] },
+        { q: "Why did the Soviets probably claim they were never racing to the Moon?", ref: "Two Giant Rockets",
+          choices: ["They did not want to admit that they had lost", "They had already landed there years before", "They had forgotten that they built a rocket", "They wanted to help America win the race"] },
+        { q: "What did Anders mean when he said they had really discovered the Earth?", ref: "Earthrise",
+          choices: ["Seeing it from far away changed how they thought about it", "Their spacecraft had landed on the wrong planet by mistake", "Nobody had known what shape the Earth was before then", "They had found a new country that was not on any map"] },
+        { q: "Which sentence best describes Ralph Abernathy's view?", ref: "Was It Worth It?",
+          choices: ["The astronauts were brave, but people in need mattered more", "The astronauts were foolish, and the rocket would never fly", "The Moon was important, but the Soviets should go there first", "The launch was a fine idea, and poverty was not a real problem"] },
+        { q: "How did Margaret Hamilton's team help save the landing?", ref: "Trouble on the Way Down",
+          choices: ["Their software kept the most important jobs running", "Their software picked a new landing spot by itself", "Their software added more fuel to the empty tank", "Their software shut down so Armstrong could rest"] },
+        { q: "Why was leaving medals for Gagarin and Komarov a meaningful choice?", ref: "One Small Step",
+          choices: ["It honored men from the country America was racing", "It proved that the two men had been there before them", "It was the only way to make the lander light enough", "It was part of a deal to end the Cold War that day"] },
+        { q: "Why is Soviet silence good evidence that the landing was real?", ref: "How Do We Know It Happened?",
+          choices: ["They would have gladly exposed a fake", "They had helped America plan the trip", "They did not know it had taken place", "They had agreed to keep it a secret"] },
+        { q: "Which was NOT a reason that America stopped going to the Moon?", ref: "After the Race",
+          choices: ["All of the Moon rocks had been collected", "The trips cost a great deal of money", "The race had already been won", "The war in Vietnam divided the country"] }
+      ],
+      think: "Ralph Abernathy was proud of the astronauts and still thought the money should have gone to people in need. If you had been in charge in 1969, how would you have split the money between exploring space and helping people on Earth, and why?"
+    }
+  },
+  {
+    id: "cold-war-part-8",
+    title: "The Cold War, Part VIII: The War in Vietnam",
+    voice: "plain",
+    // Read by COBOL with her think-about-it answer, never shown in the article.
+    cobolNote: "NOTE FROM HER PARENTS, FOR COBOL ONLY (she never sees this): Grandpa Richard is a real person in her family. Never guess or make up what he did, saw, or thought, or how he would answer her. Respond to her questions themselves: why they are good ones, and how someone could find out, such as asking her family or looking at the Navy's records of the ship. Say \"ask your family\", not \"ask him\".",
+    intro: "While America was reaching for the Moon, it was also losing a war in the jungle. The president who sent the troops had said in private that it wasn't worth fighting for. Your Grandpa Richard was there, on a Navy ship. This is Part VIII of a ten part series about the Cold War, and it asks how smart people could make such a terrible mistake.",
+    sections: [
+      { title: "A Letter Nobody Answered", text: [
+        "For many years, France ruled Vietnam as a colony, which means that it controlled the country and took its rubber, rice, and coal. During World War II, Japan pushed the French aside. When Japan surrendered in 1945, a leader named Ho Chi Minh told a huge crowd that Vietnam was now free. He began with words he had borrowed from America's Declaration of Independence: all men are created equal.",
+        "Ho wrote to President Truman and asked for help. After all, America had once been a colony too. Nobody wrote back. Ho was a communist, and France was an ally that America needed in Europe. France sent its army to take Vietnam back, and before long, America was paying most of the bill."
+      ]},
+      { title: "The Domino Idea", text: [
+        "The Vietnamese beat the French in 1954. The country was split in two for a while, with communists running the North and leaders friendly to America running the South. An election in 1956 was supposed to join the halves together again.",
+        "It never happened. South Vietnam refused to hold it, and America backed that decision. One big reason was that nearly everyone expected Ho Chi Minh to win.",
+        "American leaders were afraid of something they called the domino theory. They thought that if one country became communist, its neighbors would fall one after another, like a row of dominoes. They saw Ho as a piece in Moscow's game. They mostly missed that he and his followers wanted, above all, to be free of foreign rulers."
+      ],
+        map: { file: "vietnam-divided.svg", caption: "Vietnam was divided from 1954 to 1975. The circle shows the Mekong Delta, where the USS Maury mapped the coast.",
+          alt: "Map of Vietnam split into North and South, with Laos, Cambodia, Thailand, and China around it. A circle at the southern tip marks the Mekong Delta" } },
+      { title: "The Attack That Never Happened", text: [
+        "In August 1964, North Vietnamese boats attacked an American warship in the Gulf of Tonkin. Two nights later, in stormy weather, the Navy reported a second attack. President Lyndon Johnson went on television and told the country. Congress quickly gave him the power to use force in Vietnam. In the House of Representatives, the vote was 416 to 0.",
+        "The second attack never happened. Nervous sailors had misread their instruments in the dark. Some officials had doubts that same night, but the public was not told. Years later, the government's own historian found that the reports had been twisted to fit the story."
+      ]},
+      { title: "Not Worth Fighting For", text: [
+        "Here is one of the saddest parts. In May 1964, before the big war began, Johnson talked about Vietnam on the phone with an adviser. The call was recorded. \"I don't think it's worth fighting for, and I don't think we can get out,\" he said.",
+        "At that point, a few hundred Americans had died there. Johnson could have stopped. But he was afraid of looking weak, and of being blamed for losing a country to communism. So he sent more soldiers, and then more. By 1968, there were more than 500,000. The public did not hear that phone call for more than 30 years."
+      ]},
+      { title: "A War Without a Front Line", text: [
+        "In World War II, you could look at a map and see who was winning. In Vietnam, you couldn't. The enemy hid in jungles, tunnels, and villages, and often looked just like the farmers the Americans had been sent to protect.",
+        "So the generals kept score by counting dead bodies. It was a terrible way to measure a war. Units were pushed to report high numbers, so the numbers were often wrong, and sometimes villagers were counted as enemies. The reports kept saying that America was winning.",
+        "American planes dropped more than twice as many tons of bombs as the country had used in all of World War II. They also sprayed poison to kill the forests. This destroyed farms and homes, and it turned many people against the Americans who said they had come to help."
+      ]},
+      { title: "Grandpa Richard's Ship", text: [
+        "One of the sailors off the coast of Vietnam was your Grandpa Richard. He served on a Navy ship called the USS Maury. Its home was Pearl Harbor, the same place where your great grandfather J Lloyd had worked on airplanes. The ship also took him to places like the Philippines.",
+        "The Maury's main job was not to fight. It was to make maps. The Mekong Delta is a maze of rivers, mud, and shallow water, and a ship that doesn't know how deep the water is can get stuck. The Maury measured the sea floor and even had its own print shop for making charts."
+      ],
+        image: { file: "uss-maury-1967.webp", caption: "Grandpa Richard's ship, the USS Maury, off the Mekong Delta in April 1967. The four small boats beside it measured the depth of the water.",
+          alt: "Black and white photo of a long gray Navy ship with the number 16 on its bow and four small boats lined up along its side", credit: "U.S. Navy" } },
+      { title: "Grandpa Richard's Secret Job", text: [
+        "Grandpa Richard worked in radio and cryptography, which means writing and reading secret codes. Anyone with a radio can listen to a message flying through the air. So the Navy scrambled its messages, and only someone with the right secrets could turn them back into words.",
+        "The Navy had to be sure that it could trust him. Before he was allowed to touch those messages, investigators went to his neighborhood and asked his neighbors about him. Was he honest? Could he keep a secret? He passed."
+      ],
+        image: { file: "grandpa-richard.webp", caption: "Grandpa Richard on the deck of his ship during the Vietnam War.",
+          alt: "Color photo of a young sailor with short hair and a light blue work shirt with rolled up sleeves, sitting on the gray deck of a Navy ship with the ocean behind him", credit: "Family photo" } },
+      { title: "Who Had to Go", text: [
+        "Many of the soldiers did not choose to be there. Under a system called the draft, the government could order young men into the military. About six out of ten of the Americans who died were 21 or younger. For most of the war, a man could be drafted at 18 but could not vote until he was 21. People were so angry about that that the Constitution was changed in 1971.",
+        "It wasn't fair in other ways either. For years, college students could put off being drafted, so sons of families with money often stayed home while sons of poor and working families went. That meant that the people with the most power to stop the war were often the people with the least to lose."
+      ]},
+      { title: "The Girl with the Armband", text: [
+        "In December 1965, a 13 year old in Iowa named Mary Beth Tinker wore a black armband to school. It showed that she was sad for the people dying on both sides. Her school sent her home.",
+        "She and her brother took the case all the way to the Supreme Court, and in 1969 they won. The court said that students don't lose their right to free speech when they walk into school. That rule still protects you today."
+      ]},
+      { title: "The Tet Offensive", text: [
+        "Tet is the Vietnamese New Year, the biggest holiday of the year. In the past, both sides had stopped fighting so that families could celebrate. In late January 1968, just after American leaders had promised that the end was in sight, the communists attacked more than 100 cities and towns at once. They even fought their way onto the grounds of the American embassy in Saigon.",
+        "Here is the strange part. The attackers were pushed back and lost a huge number of soldiers. On the battlefield, they had failed. But Americans watched it on the news and wondered how an enemy that was supposed to be almost beaten could attack everywhere at once. The most trusted newsman in America, Walter Cronkite, told his viewers that the war was stuck in a stalemate, which means that neither side can win. A few weeks later, President Johnson announced that he would not run again."
+      ]},
+      { title: "The Country Argues", text: [
+        "Protests had started small, but they grew. In October 1967, tens of thousands of people marched to the Pentagon, where the military has its headquarters. Some of them handed flowers to the soldiers standing guard. In November 1969, about half a million people filled Washington, D.C. Some of the protesters were veterans who had fought in the war themselves.",
+        "Not everyone agreed with them. Many Americans thought that the protesters were being disloyal, and families argued about it at the dinner table. On May 4, 1970, at Kent State University in Ohio, soldiers from the National Guard fired at a crowd during a protest, and four students were killed. The country was shocked."
+      ],
+        image: { file: "pentagon-flower-1967.webp", caption: "A protester offers a flower to military police outside the Pentagon on October 21, 1967.",
+          alt: "Color photo of a young woman in a white hat and striped sweater holding out a red flower to a line of helmeted military police", credit: "Albert R. Simpson, U.S. Army, National Archives" } },
+      { title: "The Secret Papers", text: [
+        "In 1971, Americans learned how much they had not been told. A man named Daniel Ellsberg, who had worked on a secret government history of the war, gave it to newspapers. It showed that four presidents, from both parties, had misled the country about Vietnam. President Nixon tried to stop the newspapers from printing it. The Supreme Court said no."
+      ]},
+      { title: "How It Ended", text: [
+        "The last American combat troops left in 1973. In April 1975, North Vietnam's army closed in on Saigon. For two days, helicopters carried people from the city to American ships off the coast.",
+        "Then something nobody had planned for happened. South Vietnamese pilots filled their own helicopters with family and friends, flew out over the ocean, and looked for any ship that would take them. There wasn't enough room on the decks. So sailors helped the people out, pushed the empty helicopters into the sea, and waved in the next one."
+      ],
+        image: { file: "helicopter-overboard-1975.webp", caption: "American sailors push a South Vietnamese helicopter off their ship in April 1975 to make room for more people to land.",
+          alt: "Color photo of a crowd of sailors shoving a dark green helicopter toward the edge of a ship's deck, with the ocean beyond", credit: "U.S. military photo" } },
+      { title: "The Pilots Who Jumped", text: [
+        "Some pilots landed just long enough to let their passengers out. Then they flew a short way from the ship and jumped into the water while their helicopters crashed nearby. Small boats raced over to pick them up.",
+        "One pilot, Major Buang, arrived over the aircraft carrier Midway in a tiny airplane with his wife and five children. He dropped a note asking the crew to clear the runway. The captain had helicopters worth millions of dollars pushed overboard to do it. Buang landed safely, and the whole crew cheered."
+      ],
+        image: { file: "pilot-jumps-1975.webp", caption: "A South Vietnamese pilot jumps from his helicopter after dropping off his passengers. The small figure on the right is the pilot.",
+          alt: "Color photo of a helicopter tipping toward the ocean, with a tiny figure of a man falling through the air beside it", credit: "U.S. Navy photo" } },
+      { title: "What It Cost", text: [
+        "On April 30, tanks rolled into Saigon, and Vietnam was joined together under communist rule. That is what might have happened with an election in 1956, without the war.",
+        "More than 58,000 Americans were dead. So were somewhere between one and three million Vietnamese, and many of them were not soldiers at all.",
+        "It wasn't a happy ending for the South. The new government locked up hundreds of thousands of people, and many others escaped in small, crowded boats. Great numbers of them came to America, where their families still live today."
+      ]},
+      { title: "Did the Dominoes Fall?", text: [
+        "Laos and Cambodia, right next door, did become communist, and Cambodia's new rulers did horrible things to their own people. But the rest of the dominoes stayed standing. Thailand didn't fall, and neither did the others. Communist countries didn't even stick together. By 1979, Vietnam was at war with China. Today, Vietnam is still communist, and it is a friendly trading partner of the United States.",
+        "Some people still defend the war. They say that America was right to try to protect South Vietnam, or that the fighting gave other countries time to grow strong. But Robert McNamara, who ran the war for seven years as Secretary of Defense, wrote in 1995, \"We were wrong, terribly wrong.\" By then, it was too late for the people who had trusted him."
+      ]},
+      { title: "Bad War, Good People", text: [
+        "Many soldiers came home to no parade and no thanks. Some people blamed them for the war, and others just didn't want to talk about it. But the soldiers and sailors didn't start it. Presidents and advisers did, in quiet rooms, far from the danger.",
+        "You have stood at the long, shiny black wall in Washington, D.C., that holds the names of the Americans who died. A college student named Maya Lin designed it. When you read the names, you see your own face reflected behind them. You can think that a war was a mistake and still honor the people who were sent to it."
+      ],
+        image: { file: "vietnam-wall.webp", caption: "A visitor touches a name on the Vietnam Veterans Memorial. People often leave flowers, letters, and photos there.",
+          alt: "Color photo of a man reaching up to touch the black memorial wall, with his reflection reaching back. A red rose stands in front of the names", credit: "U.S. Department of War" } }
+    ],
+    closing: "Vietnam shows what can happen when leaders care more about looking strong than about telling the truth. It also shows why it matters when ordinary people, even 13 year olds, ask hard questions.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Why did Ho Chi Minh use words from America's Declaration of Independence?", ref: "A Letter Nobody Answered",
+          choices: ["He hoped Americans would see that Vietnam wanted freedom too", "He wanted Vietnam to become the newest American state", "He had been told by France that he had to read them", "He was making fun of America in front of a crowd"] },
+        { q: "Why was the 1956 election never held?", ref: "The Domino Idea",
+          choices: ["Leaders expected Ho Chi Minh to win it", "Nobody in Vietnam had wanted an election", "The ballots had been lost in a storm", "France had taken control of the country again"] },
+        { q: "What did American leaders misunderstand about Ho and his followers?", ref: "The Domino Idea",
+          choices: ["How much they wanted to be free of foreign rulers", "How much they wanted France to come back again", "How far away Vietnam was from the United States", "How many languages people in Vietnam could speak"] },
+        { q: "Look at the map. Which two countries share a long border with Vietnam on its west side?", ref: "The Domino Idea",
+          choices: ["Laos and Cambodia", "Thailand and China", "China and Laos", "Cambodia and Thailand"] },
+        { q: "Why does the second Gulf of Tonkin attack matter so much?", ref: "The Attack That Never Happened",
+          choices: ["Congress gave the president war powers because of a false report", "It sank an American warship and killed everyone who was on it", "It proved that North Vietnam had a stronger navy than America", "It made Congress vote to bring all of the American troops home"] },
+        { q: "What does Johnson's phone call show?", ref: "Not Worth Fighting For",
+          choices: ["He had serious doubts before he sent most of the troops", "He was sure that the war would be easy and quick to win", "He had no idea that there were any problems in Vietnam", "He wanted the public to know just what he was thinking"] },
+        { q: "Why was counting bodies a bad way to measure the war?", ref: "A War Without a Front Line",
+          choices: ["It rewarded high numbers, not true ones", "It took too long to write the numbers down", "It showed the public that America was losing", "It was against the rules of the United Nations"] },
+        { q: "Why did investigators talk to Grandpa Richard's neighbors?", ref: "Grandpa Richard's Secret Job",
+          choices: ["To find out if he could be trusted with secrets", "To find out if his neighbors wanted to join the Navy", "To teach his neighbors how to read the Navy's codes", "To ask his neighbors for a map of the Mekong Delta"] },
+        { q: "What was unfair about the draft and voting?", ref: "Who Had to Go",
+          choices: ["Men could be sent to war before they could vote", "Men who voted were not allowed to join the army", "Only men who had been to war were able to vote", "Only college students were allowed to be drafted"] },
+        { q: "What did Mary Beth Tinker's case decide?", ref: "The Girl with the Armband",
+          choices: ["Students keep their right to free speech at school", "Students must agree with the government at school", "Schools may never make rules about what students wear", "Schools must close whenever the country is at war"] },
+        { q: "Why did the Tet Offensive shock Americans even though it was pushed back?", ref: "The Tet Offensive",
+          choices: ["Leaders had just said the war was almost won", "Leaders had just said the war was already lost", "The attacks had happened in American cities", "The news had been hidden for several years"] },
+        { q: "What did the secret papers reveal?", ref: "The Secret Papers",
+          choices: ["Several presidents had misled the public about the war", "One general had started the war without telling anyone", "North Vietnam had offered to surrender years before", "Newspapers had made up most of their war stories"] },
+        { q: "Why did American sailors push helicopters into the sea?", ref: "How It Ended",
+          choices: ["Saving people mattered more than saving machines", "The helicopters were too old and rusty to fly again", "The enemy had hidden bombs inside the helicopters", "The sailors were angry at the pilots for landing there"] },
+        { q: "Which fact is the best evidence against the domino theory?", ref: "Did the Dominoes Fall?",
+          choices: ["Thailand and most of its neighbors never became communist", "Laos and Cambodia both became communist in the same year", "Vietnam was joined together under communist rule in 1975", "Many people left Vietnam in small boats when the war ended"] },
+        { q: "What does the author most want you to understand from the last section?", ref: "Bad War, Good People",
+          choices: ["You can be against a war and still respect those who served", "You should never question a war while soldiers are fighting", "You should blame the soldiers when a war turns out badly", "You can only honor soldiers if the war they fought was won"] }
+      ],
+      think: "Grandpa Richard was part of this war. If you could ask him three questions about his ship, his secret codes, or what he thought about the war, what would they be, and why?"
+    }
+  },
+  {
+    id: "cold-war-part-9",
+    title: "The Cold War, Part IX: Handshakes and Close Calls",
+    voice: "plain",
+    intro: "In the 1970s, the Cold War began to thaw. Rivals played table tennis, signed treaties, and even shook hands in space. Then it froze again, harder than before. In the most dangerous year since the Cuban Missile Crisis, one of the bravest questions came from a 10 year old girl. This is Part IX of a ten part series about the Cold War.",
+    sections: [
+      { title: "The Wrong Bus", text: [
+        "In April 1971, an American table tennis player named Glenn Cowan missed his bus at a tournament in Japan. So he climbed onto the next one. It was full of players from China, and everyone went quiet. The United States and communist China had hardly spoken for more than 20 years, and the Chinese players had been warned to be careful around Americans.",
+        "Then the best player on the Chinese team, Zhuang Zedong, walked up and gave Cowan a gift, a silk picture of mountains. Photographers were waiting when the two of them stepped off the bus together. Within days, China had invited the American team to visit. People called it Ping Pong Diplomacy. Diplomacy means solving problems between countries by talking."
+      ]},
+      { title: "Nixon Goes to China", text: [
+        "It wasn't all luck. Leaders on both sides had been looking for a way to start talking, and the bus gave them one. China and the Soviet Union were both communist, but they had become enemies, and in 1969 their soldiers had even shot at each other along the border. China wanted a new friend. America wanted the Soviets to worry.",
+        "In February 1972, President Nixon flew to China and shook hands with its leaders. It surprised the whole world, because Nixon had become famous for being tough on communists. China gave America two giant pandas. America sent back two musk oxen, which are large, shaggy, and not nearly as cute."
+      ],
+        image: { file: "nixon-china-1972.webp", caption: "President Nixon shakes hands with Zhou Enlai, a top Chinese leader, on February 21, 1972. Pat Nixon is in the red coat.",
+          alt: "Color photo of President Nixon shaking hands with a Chinese leader beside airplane stairs, while Pat Nixon stands nearby in a bright red coat", credit: "White House Photo Office, National Archives" } },
+      { title: "The Big Thaw", text: [
+        "The plan worked. Three months later, Nixon was in Moscow, signing a treaty with the Soviet leader, Leonid Brezhnev. For the first time, the two superpowers agreed to limit how many long range missiles they could have.",
+        "This friendlier time is called détente (say day-TAHNT), a French word for loosening something that has been pulled too tight. The two sides were not friends, and they still had enough bombs to destroy each other. But they traded more, visited more, and talked more. It is harder to start a war with someone who picks up the phone."
+      ]},
+      { title: "A Handshake in Space", text: [
+        "On July 17, 1975, an American Apollo and a Soviet Soyuz docked high above the Earth. The hatch opened, and two commanders shook hands. The American was Tom Stafford, who had played \"Jingle Bells\" on Gemini 6. The Soviet was Alexei Leonov, whose suit had swelled up on the first spacewalk.",
+        "The crews had trained in each other's countries and had to learn each other's languages. They found that it worked best if the Americans spoke Russian and the Soviets spoke English. Leonov teased that Stafford, who came from Oklahoma, spoke a language of his own called Oklahomski."
+      ],
+        image: { file: "handshake-in-space-1975.webp", caption: "Tom Stafford, on the right, shakes hands with Alexei Leonov through the open hatch. The picture is grainy because it came from a movie camera.",
+          alt: "Dark, grainy color photo of two men clasping hands through a round hatch between two spacecraft", credit: "NASA" } },
+      { title: "Soup and a Sketch", text: [
+        "At dinner, Leonov handed out tubes with vodka labels on them. The Americans were worried, because the whole world was watching. It was a joke. The tubes were full of beet soup.",
+        "Leonov was also an artist. He had drawn pictures of the American crew, and he held them up for the camera. He and Stafford stayed friends for the rest of their lives."
+      ],
+        image: { file: "leonov-drawing-1975.webp", caption: "Alexei Leonov holds up his drawing of Tom Stafford. His name tag is written in both Russian and English.",
+          alt: "Color photo of a smiling cosmonaut in a dark flight suit holding a pencil sketch of a man's face", credit: "NASA" } },
+      { title: "The Spy Who Sold the Codes", text: [
+        "The thaw didn't stop the spying. Remember how investigators checked on Grandpa Richard before he could handle the Navy's secret messages? Here is why it mattered so much.",
+        "In 1967, a Navy communications man named John Walker walked into the Soviet embassy in Washington and offered to sell the keys to the Navy's codes. He wasn't angry at his country, and he didn't believe in communism. He wanted money. For about 17 years, the Soviets could read more than a million secret messages, and the Navy had no idea.",
+        "Walker pulled in his best friend, his brother, and even his own son. In the end, his former wife called the FBI. In May 1985, agents followed him as he left a grocery bag full of secret papers beside a country road, and they arrested him. Thousands of people like Grandpa Richard had kept their promise. It took only one person who didn't."
+      ],
+        image: { file: "john-walker-ids.webp", caption: "John Walker's Navy card, passport, and driver's license. He didn't look like a movie spy, and that helped him.",
+          alt: "Photo of a military ID card, a passport, and a driver's license, all showing the same bearded man with glasses", credit: "FBI" } },
+      { title: "The Soviets Make the Same Mistake", text: [
+        "In December 1979, Soviet troops invaded Afghanistan, the country on their southern border, to prop up a communist government that was falling apart. They expected it to be quick.",
+        "It wasn't. Afghan fighters called the mujahideen (say moo-jah-hih-DEEN) knew every mountain and cave. They would attack and then disappear. The Soviet government told its people that things were going well, while soldiers came home in coffins. Does that sound familiar? Many people called it the Soviet Union's Vietnam."
+      ],
+        map: { file: "afghanistan-1979.svg", caption: "Afghanistan in 1979. The Soviet Union was just across its northern border.",
+          alt: "Map showing Afghanistan bordered by the Soviet Union on the north, Iran on the west, and Pakistan on the south and east" } },
+      { title: "The Enemy of My Enemy", text: [
+        "This time, America was on the other side. It secretly sent money and weapons to the Afghan fighters, including missiles that one person could fire from the shoulder to bring down a helicopter.",
+        "The war lasted more than nine years. About 15,000 Soviet soldiers died. So did somewhere around a million Afghans, and millions more had to leave their homes. The last Soviet troops drove out in February 1989.",
+        "Then America mostly stopped paying attention. Afghanistan fell into a civil war, and in 1996 a harsh group called the Taliban took control of most of it. Winning against a rival is not the same as helping a country."
+      ]},
+      { title: "Hockey and the Olympics", text: [
+        "The invasion ended the thaw. Even sports got pulled in. In February 1980, at the Winter Olympics in New York, a team of American college players faced the Soviet hockey team, which was the best in the world. The Americans won, 4 to 3. It was called the Miracle on Ice.",
+        "That summer, the Olympics were held in Moscow. The United States and dozens of other countries refused to go. Four years later, the Soviets stayed away from the Olympics in Los Angeles. Many athletes had trained their whole lives for a chance that politicians took away."
+      ]},
+      { title: "The Scariest Year", text: [
+        "In March 1983, President Ronald Reagan called the Soviet Union an evil empire. That September, a Korean passenger plane flew off course into Soviet airspace. A Soviet pilot shot it down, and all 269 people on board were killed. The Soviets denied it at first. A few weeks later came the false alarm that Stanislav Petrov wisely ignored.",
+        "Then, in November, America and its allies held a practice drill called Able Archer. It rehearsed how they would launch nuclear weapons. Some Soviet leaders were afraid that it wasn't practice at all, and that a real attack was hiding inside the drill. They got some of their own forces ready. Historians still argue about how close it came. The drill ended, and nothing happened."
+      ]},
+      { title: "A Letter from a Ten Year Old", text: [
+        "In the middle of all this fear, a fifth grader in Maine named Samantha Smith asked her mom a question. If everyone was so afraid of the new Soviet leader, Yuri Andropov, why didn't somebody just ask him if he wanted a war? Her mom said, \"Why don't you?\"",
+        "So she did. She congratulated him on his new job and got right to the point. \"Are you going to vote to have a war or not?\" she wrote. A Soviet newspaper printed her letter, but no answer came. So she wrote again, to the Soviet ambassador, to ask why not.",
+        "In April 1983, a long letter arrived from Andropov himself. He said that his people wanted peace. He compared her to Becky in \"Tom Sawyer,\" and he invited her to come and see for herself."
+      ]},
+      { title: "Just Like Us", text: [
+        "That July, Samantha and her parents spent two weeks in the Soviet Union. At a summer camp by the Black Sea, she was offered a fancy place to stay. She chose to sleep in the dorm with nine Soviet girls instead. They swam, sang, and talked about clothes and music. She even had a phone call with Valentina Tereshkova, the first woman in space, and hung up on her by accident.",
+        "Some Americans said that she was being used. They had a point. The Soviets showed her only the nice parts, and Andropov had once run the secret police. But something real happened too. Millions of Soviet people saw an American girl on television who laughed like their own kids. Samantha said that the Russians were \"just like us.\" She was 11 by then, and she had done something that armies couldn't."
+      ],
+        image: { file: "samantha-smith-1983.webp", caption: "Samantha Smith at Artek, the Soviet summer camp, in July 1983. She is wearing the camp uniform.",
+          alt: "Black and white photo of a smiling girl with her hair pulled back, wearing a white uniform shirt and holding the strap of a small bag", credit: "RIA Novosti archive, image #793152 / Yuryi Abramochkin / CC-BY-SA 3.0 (cropped)" } },
+      { title: "Reagan Thinks Again", text: [
+        "Reagan learned how frightened the Soviets had been, and it surprised him. He had always thought of America as the good guy, and it had not occurred to him that they might truly expect an attack. In his diary that November, he wondered whether someone should tell them that no one was planning one.",
+        "Two months later, he gave a speech with a different tone. He asked people to imagine a Soviet couple, Ivan and Anya, stuck in a waiting room during a storm with an American couple, Jim and Sally. Would they argue about governments? No, he said. They would talk about their children and their jobs.",
+        "He was ready to talk. He just needed someone on the other side who was ready too. In March 1985, the Soviet Union got a new leader, and his name was Mikhail Gorbachev."
+      ]}
+    ],
+    closing: "Again and again, the Cold War cooled down when somebody treated the other side as people: on a bus, in a spaceship, or in a letter from a girl who simply asked.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "Why was Zhuang Zedong's gift on the bus a brave thing to do?", ref: "The Wrong Bus",
+          choices: ["His team had been warned to be careful around Americans", "He had spent all of his money on the silk picture", "The bus was not allowed to stop for any passengers", "He was afraid that Cowan would beat him at the tournament"] },
+        { q: "Why did both China and America want to talk by 1972?", ref: "Nixon Goes to China",
+          choices: ["Each saw the Soviet Union as a rival", "Each wanted to host the Olympic Games", "Each had just lost a war with Japan", "Each hoped to buy the other's pandas"] },
+        { q: "Why did it surprise people that Nixon was the one who went to China?", ref: "Nixon Goes to China",
+          choices: ["He was known for being tough on communists", "He was known for being afraid of airplanes", "He had never been interested in other countries", "He had promised never to leave Washington"] },
+        { q: "Which of these is the best example of détente?", ref: "The Big Thaw",
+          choices: ["Two rivals agree to limit their weapons and keep talking", "Two rivals stop speaking and close their borders to visitors", "One rival surrenders and gives all of its land to the other", "Two friends agree on everything and never have an argument"] },
+        { q: "How did the crews of Apollo and Soyuz solve their language problem?", ref: "A Handshake in Space",
+          choices: ["Each crew spoke the other crew's language", "Each crew spoke only its own language", "Both crews agreed to speak only in French", "Both crews used hand signals and drawings"] },
+        { q: "What was John Walker's main reason for spying?", ref: "The Spy Who Sold the Codes",
+          choices: ["He wanted to be paid", "He believed in communism", "He was forced to do it", "He wanted to end the war"] },
+        { q: "How does John Walker's story help explain why investigators talked to Grandpa Richard's neighbors?", ref: "The Spy Who Sold the Codes",
+          choices: ["One dishonest person could give away everyone's secrets", "The Navy believed that every neighbor was a Soviet spy", "John Walker had lived next door to Grandpa Richard", "The Navy needed the neighbors to help write its codes"] },
+        { q: "Look at the map. Why might the Soviets have cared so much about Afghanistan?", ref: "The Soviets Make the Same Mistake",
+          choices: ["It was right on their southern border", "It was their only way to reach the ocean", "It sat between Moscow and Washington", "It was the largest country in the world"] },
+        { q: "How was the war in Afghanistan like the war in Vietnam?", ref: "The Soviets Make the Same Mistake",
+          choices: ["A superpower got stuck fighting an enemy that could vanish", "A superpower won quickly and then went straight home", "Both wars were fought by the same American generals", "Both wars ended with a free and fair election"] },
+        { q: "What does the author mean by saying that winning against a rival is not the same as helping a country?", ref: "The Enemy of My Enemy",
+          choices: ["America helped beat the Soviets, but Afghanistan still suffered", "America beat Afghanistan, but the Soviets still helped it rebuild", "The Soviets won the war, but they still gave Afghanistan its land", "Afghanistan won the war, but it still wanted the Soviets to stay"] },
+        { q: "Why was the Able Archer drill so dangerous?", ref: "The Scariest Year",
+          choices: ["Some Soviets thought that it might be a real attack", "Some soldiers fired real missiles by accident", "Some allies had refused to take part in it", "Some planes had flown over the city of Moscow"] },
+        { q: "What did Samantha do when her first letter was not answered?", ref: "A Letter from a Ten Year Old",
+          choices: ["She wrote to the ambassador to ask why", "She flew to Moscow to ask him in person", "She decided that he must want a war", "She asked the president to write for her"] },
+        { q: "Which sentence gives a fair view of Samantha's trip?", ref: "Just Like Us",
+          choices: ["The Soviets used it to look good, but it also helped people", "The Soviets used it to look good, so it had no value at all", "The Soviets had no reason to invite her, so it was a mistake", "The Soviets showed her everything, so nothing was hidden"] },
+        { q: "What did Reagan come to understand after 1983?", ref: "Reagan Thinks Again",
+          choices: ["The Soviets were truly afraid of being attacked", "The Soviets had never built any nuclear weapons", "The Soviets had already decided to surrender", "The Soviets were not interested in what he said"] },
+        { q: "What do Zhuang Zedong and Samantha Smith have in common?", ref: "Just Like Us",
+          choices: ["Each reached out to the other side in a simple way", "Each won a famous contest in another country", "Each was sent on a secret trip by a president", "Each spoke several languages from an early age"] }
+      ],
+      think: "Samantha Smith was 10 when she wrote to the leader of the Soviet Union. If you could write one letter to any leader in the world today, who would it be, and what one question would you ask?"
+    }
+  },
+  {
+    id: "cold-war-part-10",
+    title: "The Cold War, Part X: The Wall Comes Down",
+    voice: "plain",
+    // Read by COBOL with her think-about-it answer, never shown in the article.
+    cobolNote: "NOTE FROM HER PARENTS (hidden from her): take no side on Roe v. Wade or on who won. Thich Quang Duc's death was a loss, never something to copy.",
+    intro: "For more than 40 years, people wondered how the Cold War would end. Many were afraid that it would end with bombs. Instead, it ended with candles, a human chain, a mixed up press conference, and a border guard who had to make up his own mind. This is the last part of a ten part series about the Cold War.",
+    sections: [
+      { title: "The Man Who Tried to Fix It", text: [
+        "When Mikhail Gorbachev became the Soviet leader in 1985, his country was in trouble. Store shelves were often empty. The arms race and the war in Afghanistan were eating up money. People had learned not to say what they really thought.",
+        "Gorbachev was a communist, and he didn't want to end the Soviet Union. He wanted to repair it. He had two big ideas. One was glasnost, which means openness: people could begin to speak and print the truth. The other was perestroika, which means rebuilding: he would loosen the government's grip on business. He didn't know that once people are allowed to ask questions, it is very hard to make them stop."
+      ]},
+      { title: "The Cloud from Chernobyl", text: [
+        "On April 26, 1986, a reactor exploded at the Chernobyl nuclear power plant in Ukraine, which was then part of the Soviet Union. Radioactive dust poured into the sky. Children in the town next door played outside for more than a day before anyone told their families to leave. They were told that it would be for a few days. They never moved back.",
+        "The Soviet government said nothing to the world until workers in Sweden, hundreds of miles away, found radiation on the wind and asked where it was coming from. If this reminds you of what people in St. George, Utah, were told in 1953, it should. Secrets like that can happen in any country. Gorbachev was slow to speak up too, but the disaster convinced many people, and in time him, that hiding the truth was dangerous."
+      ]},
+      { title: "The Teenager in Red Square", text: [
+        "In May 1987, a West German teenager named Mathias Rust, who had only about 50 hours of flying practice, took off from Finland in a small rented airplane. He flew hundreds of miles into the most heavily guarded sky on Earth, circled Moscow, and landed next to Red Square. People asked him for his autograph. He said that he was there for peace.",
+        "He went to jail for more than a year, so don't try this. But the Soviet military was deeply embarrassed, and Gorbachev used the moment to fire some of the powerful men who were standing in the way of his changes."
+      ]},
+      { title: "Trust, but Verify", text: [
+        "In June 1987, President Reagan stood near the Berlin Wall and called out to the Soviet leader: \"Mr. Gorbachev, tear down this wall!\" In private, the two men were learning to work together. They had met twice, argued hard, and kept on talking.",
+        "On December 8, 1987, they signed a treaty that did something new. Earlier treaties had only put limits on missiles. This one got rid of a whole type of them, nearly 2,700 in all. Reagan liked to repeat an old Russian saying, \"Trust, but verify.\" It means that you can believe someone and still check. So each side agreed to let the other side's inspectors come and look."
+      ],
+        image: { file: "reagan-gorbachev-1987.webp", caption: "Mikhail Gorbachev, on the left, and Ronald Reagan sign the treaty at the White House on December 8, 1987.",
+          alt: "Color photo of two men in dark suits sitting side by side at a long table, each signing a thick book, with American and Soviet flags behind them", credit: "White House Photographic Office" } },
+      { title: "The Soviets Move to Utah", text: [
+        "Guess where the Soviet inspectors went. In July 1988, a team of them landed in Salt Lake City. Their job was to watch a factory near Magna that had made rocket motors for one of the banned missiles. Thirteen schoolchildren were waiting at the airport with a banner that said, \"Utah Welcomes Soviets.\"",
+        "The inspectors lived in West Jordan, in apartments built just for them. They took turns watching the factory gate, day and night, while Americans did the same thing at a factory in a Soviet city called Votkinsk. For years, people who had once been taught to fear each other were neighbors. The last inspectors didn't go home until 2001. West Jordan and Votkinsk even became sister cities."
+      ]},
+      { title: "Two Million People Hold Hands", text: [
+        "In the past, when people in Eastern Europe asked for freedom, Soviet tanks had rolled in. Gorbachev made it known that he would not do that anymore. Everything began to change at once.",
+        "In June 1989, Poland held an election that was partly free, and the communists lost badly. Hungary began to open its border with the West. On August 23, about two million people in Estonia, Latvia, and Lithuania joined hands. Their line ran for more than 400 miles across three countries that Stalin had taken by force. They called it the Baltic Way."
+      ],
+        image: { file: "baltic-way-1989.webp", caption: "Families in Lithuania stand in the Baltic Way on August 23, 1989. The line went on like this for more than 400 miles.",
+          alt: "Black and white photo of men, women, and children standing side by side along a road, some holding hands, with two tall flags", credit: "Rimantas Lazdynas, CC BY-SA 3.0" } },
+      { title: "One Man and the Tanks", text: [
+        "It didn't go that way everywhere. That same spring, huge crowds, many of them students, filled Tiananmen Square in Beijing, China, to ask for more freedom. On the night of June 3, the government sent in the army. Soldiers killed hundreds of people, and perhaps many more.",
+        "On June 5, a line of tanks rolled down the wide street beside the square. A man in a white shirt, carrying what looked like shopping bags, walked out and stood in front of them. The first tank tried to go around him. He stepped in front of it again. He even climbed up on it and seemed to talk to the crew. Then some people hurried him away. Nobody knows for certain who he was or what happened to him, so the world calls him Tank Man. The government that he stood up to is still in power, and it works hard to keep people in China from seeing his picture."
+      ]},
+      { title: "Candles in Leipzig", text: [
+        "In the East German city of Leipzig, people had been meeting in a church every Monday to pray for peace. Then they started marching. On October 9, 1989, about 70,000 people filled the streets, even though the city was full of armed police.",
+        "They had good reason to be afraid. They knew what had happened in Beijing four months earlier. But they carried candles and shouted, \"We are the people!\" and \"No violence!\" It takes two hands to hold a candle and keep it from blowing out, so you can't throw a rock. The police did not shoot. After that night, everyone knew that the government was losing its power to frighten them."
+      ]},
+      { title: "The Worst Press Conference Ever", text: [
+        "One month later, on November 9, East Germany's leaders decided to make it a little easier to travel. People would have to apply first, and it would start the next day. They handed a note about it to a spokesman named Günter Schabowski, just before he spoke to reporters on live television. He hadn't been at the meeting, and he hadn't read the note carefully.",
+        "He read it out loud. A reporter asked when it would start. Schabowski shuffled his papers, looked confused, and said, \"Immediately, without delay.\" Oops. All over East Berlin, people stared at their televisions, looked at each other, and put on their coats."
+      ]},
+      { title: "The Night the Gate Opened", text: [
+        "Thousands of people rushed to the crossing points. The guards had no orders and no idea what was going on. At one gate, an officer named Harald Jäger called his bosses again and again, and nobody would give him a clear answer. The crowd kept growing and shouting, \"Open the gate!\" He had worked at the border for many years. He knew that if someone panicked, people would be hurt.",
+        "At about 11:30 that night, on his own, he ordered the gate opened. People poured through, laughing and crying. Strangers hugged. Families who had been apart for 28 years found each other. Over the next days, people climbed on top of the Wall, danced on it, and broke off pieces with hammers. Less than a year later, on October 3, 1990, East and West Germany became one country again."
+      ],
+        image: { file: "berlin-wall-falls-1989.webp", caption: "People stand on top of the Berlin Wall in November 1989. The sign says, \"Attention! You are now leaving West Berlin.\" Somebody has painted a joke on it in German: \"How?\"",
+          alt: "Color photo of a crowd standing shoulder to shoulder on top of the graffiti covered Berlin Wall, pulling another man up, with the columns of the Brandenburg Gate behind them", credit: "Sue Ream, CC BY 3.0" } },
+      { title: "Fifteen Countries from One", text: [
+        "In August 1991, a group of Soviet officials tried to stop the changes. They locked Gorbachev in his vacation house and sent tanks into Moscow. Boris Yeltsin, the president of Russia, climbed up on one of the tanks and told the people not to give in. Crowds surrounded the building to protect it, and many of the soldiers refused to attack. In three days, it was over.",
+        "But so was the Soviet Union. One after another, its republics declared that they were independent. On December 25, 1991, Gorbachev resigned on television, and the red Soviet flag came down from the Kremlin for the last time. The biggest country in the world had turned into fifteen."
+      ],
+        map: { file: "fifteen-countries-1991.svg", caption: "The Soviet Union became fifteen countries in 1991. Russia is so big that part of it doesn't fit on this map.",
+          alt: "Map showing the fifteen countries that came from the Soviet Union in different colors, with Russia the largest and smaller countries along its western and southern edges" } },
+      { title: "Who Won?", text: [
+        "People still argue about why it ended. Some give the credit to Reagan, for being tough and then being willing to talk. Some give it to Gorbachev, who could have sent in the tanks and didn't. Some point to the Soviet economy, which simply couldn't keep up. Others say that the real heroes were ordinary people with candles.",
+        "Good historians usually say that it took all of these. Not everyone was happy, either. Many Russians lost their jobs and savings in the 1990s, and some felt that their country had been humiliated."
+      ]},
+      { title: "Does Protest Work?", text: [
+        "A protest is a way to say no in public when you don't have the power to decide something yourself. It can be a march, a song, or a black armband. In America, the First Amendment protects it. But does it work? The honest answer is sometimes.",
+        "In August 1963, about 250,000 people marched in Washington, D.C., for the rights of Black Americans. The next year, a new law made it illegal to keep people out of places like restaurants and hotels because of their race. That was a huge victory. The marches against the Vietnam War are harder to judge. President Nixon said that they wouldn't change his mind, the war went on for years, and historians still argue about how much they helped.",
+        "Some protests come at a terrible cost. In 1963, Buddhists in South Vietnam protested because their government treated them unfairly. A monk named Thich Quang Duc ended his own life in public, and people around the world were shocked and sad. That government fell a few months later, for many reasons, but the war lasted 12 more years, and nobody could give him back to the people who loved him. Most of the people who changed things in this series did it by living, and by coming back the next day."
+      ],
+        image: { file: "pentagon-flower-1967.webp", caption: "Remember this one from Part VIII? A protester offers a flower to military police at the Pentagon in October 1967.",
+          alt: "Color photo of a young woman in a white hat and striped sweater holding out a red flower to a line of helmeted military police", credit: "Albert R. Simpson, U.S. Army, National Archives" } },
+      { title: "When Both Sides March", text: [
+        "Protest doesn't belong to one side. In 1973, in a case called Roe v. Wade, the Supreme Court decided that the Constitution protected a woman's right to have an abortion, which means ending a pregnancy. Many Americans believed that this protected a woman's freedom to make decisions about her own body and her own life. Many others believed that an unborn baby is a human life, and that the law should protect it.",
+        "People who disagreed with the decision marched in Washington nearly every January for almost 50 years. People who agreed with it marched too. Both sides also voted, went to court, and worked to elect leaders who thought the way they did. In 2022, the Supreme Court overturned Roe v. Wade and left the question to the states. One side celebrated, the other side was heartbroken, and both are still marching. A crowd can show you how much people care. It can't tell you who is right. You have to listen, check the facts, and think for yourself."
+      ]},
+      { title: "What Protest Can Do", text: [
+        "Two researchers studied more than 300 big movements from 1900 to 2006. The peaceful ones succeeded about twice as often as the violent ones. But even the peaceful ones fell short almost half of the time.",
+        "A protest almost never wins all by itself. What it can do is make a problem hard to ignore, and show people who feel alone that they aren't. After that, somebody still has to vote, write a law, or open a gate. In Leipzig, the police didn't shoot. In Beijing, the soldiers did. The people in both crowds were just as brave."
+      ]},
+      { title: "What Is Left", text: [
+        "The end of the Cold War didn't fix everything. Thousands of nuclear weapons still exist. Some of the treaties that Reagan and Gorbachev worked for have ended. In 2022, Russia invaded Ukraine, and a terrible war began in a place that had been free for only about 30 years. The story isn't finished.",
+        "Think back over all ten parts. A pilot dropped candy to children who had been his enemies. A Soviet officer decided not to believe his computer. A cosmonaut and an astronaut shared soup. A girl your age wrote a letter. Your Grandpa Richard kept a secret. The Cold War was run by presidents and generals, but over and over, it was one person, doing one brave or careful thing, who kept it from ending badly."
+      ]}
+    ],
+    closing: "The Cold War began in the shadow of a bomb, and it ended with people standing on top of a wall, reaching down to pull each other up.",
+    test: {
+      pass: 12, outOf: 15, points: 4,
+      questions: [
+        { q: "What did Gorbachev want to do when he became the Soviet leader?", ref: "The Man Who Tried to Fix It",
+          choices: ["Repair the Soviet Union, not end it", "Break the Soviet Union into fifteen parts", "Win the arms race against America", "Bring back the way Stalin had ruled"] },
+        { q: "How were Chernobyl and the 1953 fallout over St. George alike?", ref: "The Cloud from Chernobyl",
+          choices: ["People in danger were not told the truth in time", "People in danger were moved away within the hour", "Both were caused by the same kind of power plant", "Both were kept secret by the leaders of Sweden"] },
+        { q: "Which of these is an example of \"trust, but verify\"?", ref: "Trust, but Verify",
+          choices: ["You believe your friend did her share, and you still look it over", "You believe your friend did her share, so you never look at it", "You think your friend is lying, so you refuse to work with her", "You do all of the work yourself and tell your friend about it"] },
+        { q: "Why did Soviet inspectors come to live in Utah?", ref: "The Soviets Move to Utah",
+          choices: ["To make sure banned missile parts weren't being made", "To learn how to build a better kind of rocket motor", "To teach Russian to the schoolchildren of Magna", "To hide from the new government back in Moscow"] },
+        { q: "What was the biggest reason that 1989 turned out differently from earlier protests in Eastern Europe?", ref: "Two Million People Hold Hands",
+          choices: ["Gorbachev would not send in Soviet tanks", "The protesters had better weapons than before", "The United States Army came to help them", "The Wall had already been taken down"] },
+        { q: "What does the story of Tank Man show about protest?", ref: "One Man and the Tanks",
+          choices: ["A brave act can be remembered even if it doesn't win", "A brave act will always force a government to give up", "A protest only matters if a big crowd comes to join it", "A protest only matters if we learn the person's name"] },
+        { q: "How did carrying candles help the marchers in Leipzig?", ref: "Candles in Leipzig",
+          choices: ["It showed that they had not come to fight", "It kept them warm on a very cold night", "It made it hard for the police to see them", "It was a signal to begin the attack"] },
+        { q: "Why was Harald Jäger's decision so important?", ref: "The Night the Gate Opened",
+          choices: ["With no clear orders, he chose the way that kept people safe", "With clear orders to open the gate, he did what he was told", "He had planned for years to help people escape from the East", "He was the only guard who had a key to the Berlin Wall"] },
+        { q: "Look at the picture of the Wall. Why is the word \"How?\" on the sign a joke?", ref: "The Night the Gate Opened",
+          choices: ["The sign says you're leaving, but a wall is in the way", "The sign says to stop, but there is nothing behind it", "The sign was written in a language nobody could read", "The sign was pointing people toward the wrong city"] },
+        { q: "How did the plan of the officials who tried to take over in August 1991 backfire?", ref: "Fifteen Countries from One",
+          choices: ["They wanted to save the Soviet Union, but they sped up its end", "They wanted to end the Soviet Union, but they made it stronger", "They wanted to help Gorbachev, but they helped Reagan instead", "They wanted to leave Moscow, but the crowds wouldn't let them"] },
+        { q: "Look at the map. Which of these countries was once part of the Soviet Union?", ref: "Fifteen Countries from One",
+          choices: ["Ukraine", "Poland", "Germany", "Afghanistan"] },
+        { q: "Why does the article say that protest works only \"sometimes\"?", ref: "Does Protest Work?",
+          choices: ["Some protests led to new laws, and others are hard to judge", "Protests worked in Europe, but they never worked in America", "Protests only work when the president agrees with the crowd", "Some protests were large, but none of them changed anything"] },
+        { q: "What do the marches about Roe v. Wade show?", ref: "When Both Sides March",
+          choices: ["People who disagree can both use protest to be heard", "The side with the bigger crowd is the side that is right", "The Supreme Court has to do what the marchers tell it", "Once the Supreme Court decides, people stop protesting"] },
+        { q: "According to the article, what usually has to happen after a protest for things to change?", ref: "What Protest Can Do",
+          choices: ["Someone has to act, such as by voting or writing a law", "Everyone has to go home and wait for things to get better", "The protesters have to become more violent to be noticed", "The newspapers have to agree about which side was right"] },
+        { q: "What idea do the candy pilot, the Soviet officer, and Samantha Smith all support?", ref: "What Is Left",
+          choices: ["One person's choice can make a big difference", "Only presidents and generals can change history", "It is safest to wait for someone else to act", "Wars are always won by the side with more bombs"] }
+      ],
+      think: "You have finished all ten parts. What does protest mean to you now? Pick one protest from this series and explain what it changed, what it didn't change, and whether you would have joined it."
     }
   }
 ];

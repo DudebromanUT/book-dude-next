@@ -1,5 +1,5 @@
-/* Working offline: the service worker, saving book covers for offline, the "new version" banner, and the quiet dot at
- * the top of every tab that says when the internet (or the family account) can't be reached. */
+/* Working offline: the service worker, saving book covers and the Library's pictures for offline, the "new version" banner,
+ * and the quiet dot at the top of every tab that says when the internet (or the family account) can't be reached. */
 
 import { $, $$, esc, fmtNum, plural } from './util.js';
 import { CATALOG_BOOKS } from './books.js';
@@ -82,8 +82,8 @@ const COVER_TOTAL = new Set(CATALOG_BOOKS.filter(b => b.cover).map(b => b.cover)
 export function coversItem(item) {
   const c = state.covers;
   if (!COVER_TOTAL || !c) return '';
-  if (c.saved >= c.total) return item('ok', 'Book covers saved', plural(c.total, 'cover') + ' work without internet.');
-  return item('', 'Saving book covers… ' + fmtNum(c.saved) + ' of ' + fmtNum(c.total), c.done ? 'The rest will save next time the app opens on Wi-Fi. Until then, the Dude’s homemade covers fill in.' : 'Keep the app open on Wi-Fi for a minute.');
+  if (c.saved >= c.total) return item('ok', 'Book covers and Library pictures saved', 'All ' + fmtNum(c.total) + ' work without internet.');
+  return item('', 'Saving book covers and Library pictures… ' + fmtNum(c.saved) + ' of ' + fmtNum(c.total), c.done ? 'The rest will save next time the app opens on Wi-Fi. Until then, the Dude’s homemade covers fill in.' : 'Keep the app open on Wi-Fi for a minute.');
 }
 
 function askForCovers() {

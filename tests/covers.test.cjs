@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), { createHash } = require('node:crypto');
 const DOCS = path.join(__dirname, '..', 'docs');
 
 function catalog() {
@@ -7,8 +7,8 @@ function catalog() {
   return window.READING_CATALOG;
 }
 
-function worker({ online = true } = {}) {
-  const scope = 'https://example.github.io/book-dude-next/', handlers = {}, stores = new Map(), messages = [], fetched = [];
+function worker({ online = true, source = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8'), stores = new Map() } = {}) {
+  const scope = 'https://example.github.io/book-dude-next/', handlers = {}, messages = [], fetched = [];
   const key = r => (typeof r === 'string' ? r : r.url);
   const caches = {
     open: async name => {
@@ -37,9 +37,9 @@ function worker({ online = true } = {}) {
     skipWaiting: () => {},
     addEventListener: (n, f) => { handlers[n] = f; }
   };
-  const source = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8');
   vm.runInNewContext(source, { self, caches, URL, Request, fetch, Set });
   const covers = JSON.parse(source.match(/const COVERS = (\[.*\]);/)[1]);
+  const pictures = JSON.parse(source.match(/const PICTURES = (\[.*\]);/)[1]);
   const lifecycle = async (name, data) => { let pending; handlers[name]({ data, waitUntil: p => { pending = p; } }); await pending; };
   const request = async (p, mode = 'no-cors') => {
     let promise;
@@ -47,7 +47,7 @@ function worker({ online = true } = {}) {
     return promise;
   };
   const coverStore = () => stores.get('reading-room-covers:' + scope) || new Map();
-  return { scope, stores, messages, fetched, covers, lifecycle, request, coverStore };
+  return { scope, source, stores, messages, fetched, covers, pictures, all: covers.length + pictures.length, lifecycle, request, coverStore };
 }
 
 test('every cover in the catalog is a small file that ships with the site and is in the offline list', () => {
@@ -69,15 +69,23 @@ test('every cover in the catalog is a small file that ships with the site and is
   }
 });
 
-test('covers are saved in the background, a few at a time, and progress is reported', async () => {
+test('every Library picture is in the offline list with its hash, and none of them download with the app', () => {
+  const { pictures, source } = worker();
+  const dir = path.join(DOCS, 'pictures');
+  assert.deepEqual(pictures, fs.readdirSync(dir).sort().map(f => 'pictures/' + f + '?v=' + createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 12)));
+  assert.deepEqual(JSON.parse(source.match(/const ASSETS = (\[.*?\]);/)[1]).filter(f => f.startsWith('pictures/') || f.startsWith('covers/')), []);
+});
+
+test('covers and pictures are saved in the background, a few at a time, pictures first, and progress is reported', async () => {
   const s = worker();
   await s.lifecycle('install');
   await s.lifecycle('activate');
-  assert.equal(s.fetched.filter(u => u.includes('/covers/')).length, 0, 'install does not wait for covers');
+  assert.equal(s.fetched.filter(u => /\/(covers|pictures)\//.test(u)).length, 0, 'install does not wait for covers or pictures');
   await s.lifecycle('message', 'COVERS');
-  assert.equal(s.coverStore().size, s.covers.length);
+  assert.equal(s.coverStore().size, s.all);
+  assert.deepEqual(s.fetched.slice(0, s.pictures.length), s.pictures.map(p => s.scope + p));
   const last = s.messages[s.messages.length - 1];
-  assert.deepEqual({ ...last }, { type: 'covers', saved: s.covers.length, total: s.covers.length, done: true });
+  assert.deepEqual({ ...last }, { type: 'covers', saved: s.all, total: s.all, done: true });
   // Asking again downloads nothing new.
   const before = s.fetched.length;
   await s.lifecycle('message', 'COVERS');
@@ -97,6 +105,22 @@ test('a saved cover loads with no network; an unsaved one is fetched and kept; u
   assert.equal(await s.request('covers/000000000000.webp'), undefined);
 });
 
+test('a saved picture loads with no network by its plain name, and an update downloads only the ones that changed', async () => {
+  const s = worker();
+  await s.lifecycle('message', 'COVERS');
+  const [first, second] = s.pictures, name = first.split('?')[0], count = s.fetched.length;
+  assert.equal((await s.request(name)).network, s.scope + first);
+  assert.equal(s.fetched.length, count, 'it came from the saved copy');
+  // The next version has a new hash for the first picture. The same saved copies are on the device.
+  const next = first.split('?')[0] + '?v=ffffffffffff';
+  const t = worker({ source: s.source.replace(first, next), stores: s.stores });
+  await t.lifecycle('message', 'COVERS');
+  assert.deepEqual(t.fetched, [s.scope + next]);
+  assert.ok(!t.coverStore().has(s.scope + first), 'the old one is cleared out');
+  assert.equal((await t.request(name)).network, s.scope + next);
+  assert.equal((await t.request(second.split('?')[0])).network, s.scope + second);
+});
+
 test('offline, unsaved covers fail quietly so the page can show its own cover', async () => {
   const s = worker({ online: false });
   await s.lifecycle('install').catch(() => {});
@@ -104,6 +128,7 @@ test('offline, unsaved covers fail quietly so the page can show its own cover', 
   assert.equal(s.coverStore().size, 0);
   assert.equal(s.messages[s.messages.length - 1].done, true);
   await assert.rejects(s.request(s.covers[0]));
+  await assert.rejects(s.request(s.pictures[0].split('?')[0]));
 });
 
 test('app updates keep saved covers, and covers no longer used are cleared out', async () => {
@@ -118,5 +143,5 @@ test('app updates keep saved covers, and covers no longer used are cleared out',
   assert.ok(!s.stores.has('reading-room:' + s.scope + ':old'));
   await s.lifecycle('message', 'COVERS');
   assert.ok(!s.coverStore().has(stale));
-  assert.equal(s.coverStore().size, s.covers.length);
+  assert.equal(s.coverStore().size, s.all);
 });

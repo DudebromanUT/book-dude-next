@@ -553,6 +553,13 @@ async function until(what, check, ms) {
     await other.p.fill('#acct-password', 'maple-123');
     await submit(other.p, 'acct-reader');
     assert.equal(await errorText(other.p), 'Too many wrong tries. Try again in 15 minutes, or ask a grown-up to set a new password.');
+    // How far she has read in one of COBOL's articles is kept on the iPad under her name, apart from the iPad's own.
+    const placesOf = who => pad.p.evaluate(k => Object.keys(JSON.parse(localStorage.getItem(k) || '{}')), 'reading-room:ui:/book-dude-next/:reading:' + who);
+    await pad.p.evaluate(() => localStorage.setItem('reading-room:ui:/book-dude-next/:reading:device', '{"cobol-history":{"b":3,"f":0,"page":2,"of":9}}'));
+    await pad.p.evaluate(async () => { (await import('/book-dude-next/app/cobol.js')).actions['cobol-open']({ dataset: { id: 'cold-war-part-1' } }); });
+    await pad.p.waitForSelector('#main .t-body');
+    await pad.p.$eval('#main .t-body', b => { b.scrollTop = b.clientHeight * 2; });
+    await until('her place in the article', async () => (await placesOf(MIA)).join() === 'cold-war-part-1');
     await more(dad.p);
     await dad.p.click('[data-act="acct-kid-password"]');
     await dad.p.fill('#acct-password', 'newfig-100');
@@ -566,6 +573,7 @@ async function until(what, check, ms) {
     assert.deepEqual(await kidDbs(pad.p), [], 'her copy is gone from the iPad');
     assert.equal(await pad.p.evaluate(key => localStorage.getItem(key), scoresKey), null, 'and her game scores with it (they are in the account)');
     assert.equal(await tripOn(pad.p, tripKey), null, 'and her trip (it is in the account too)');
+    assert.deepEqual([await placesOf(MIA), await placesOf('device')], [[], ['cobol-history']], 'and how far she had read, but not the iPad\'s own');
     assert.equal((await rec(pad.p, 'holes--louis-sachar')).note, 'The iPad\'s own book.', 'the iPad\'s own books were never touched');
     assert.notEqual(((await rec(pad.p, 'hatchet--gary-paulsen')) || {}).note, 'Dad fixed a typo.', 'her Hatchet is not here (the iPad\'s own shelves have the built-in history\'s)');
     assert.match(await more(pad.p), /This device isn’t signed in/);

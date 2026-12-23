@@ -13,7 +13,7 @@ import { newDudeLine, refreshBubble } from './dude-talk.js';
 import { flushNote } from './book.js';
 import { render, route, goTab } from './tabs.js';
 import { syncSchool } from './school.js';
-import { refreshCobol } from './cobol.js';
+import { refreshCobol, figureGone } from './cobol.js';
 import { keepPlace } from './place.js';
 import * as page from './page.js';
 import * as tabs from './tabs.js';
@@ -67,9 +67,11 @@ export function listen() {
   const changes = gather('changes');
   const submits = gather('submits');
 
-  // A cover picture that can't load (offline before it was saved) steps aside for the homemade cover.
+  // A cover picture that can't load (offline before it was saved) steps aside for the homemade cover, and a map or picture
+  // in COBOL's Library says what it would have shown.
   document.addEventListener('error', e => {
     const img = e.target;
+    if (img && img.closest && img.closest('.t-figure, .figure-view')) { figureGone(img); return; }
     if (!img || !img.classList || !img.classList.contains('cover-art')) return;
     if (img.parentNode) img.parentNode.classList.remove('has-art', 'shape-short', 'shape-square', 'shape-wide');
     img.remove();

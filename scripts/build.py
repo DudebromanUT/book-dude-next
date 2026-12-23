@@ -3,7 +3,7 @@
 
 Reads docs/books.csv (and the cover choices in scripts/covers.json) and writes:
   docs/catalog.js  the public book catalog the app loads
-  docs/sw.js       the offline service worker, versioned by a hash of every app asset and cover
+  docs/sw.js       the offline service worker, versioned by a hash of every app asset, cover and Library picture
 
 Books without a book_id get a new, unique one written back into books.csv.
 Existing IDs are never changed; personal records are keyed by them.
@@ -50,9 +50,8 @@ ASSETS = [
     # Fig-o-Clock, the clock's own page, which the clock box and the alerts open. Its pictures in timer/img are for the
     # alerts, which load them from the web, so they stay out.
     *sorted('timer/' + p.name for p in (DOCS / 'timer').glob('*') if p.is_file()),
-    # The Library's maps and pictures (docs/app/library.js).
+    # The Library's maps (docs/app/library.js). Its pictures are bigger, so they are saved once, like the covers: see pictures().
     *sorted('maps/' + p.name for p in (DOCS / 'maps').glob('*.svg')),
-    *sorted('pictures/' + p.name for p in (DOCS / 'pictures').glob('*') if p.suffix in ('.jpg', '.png', '.webp')),
     'img/dude.jpg',
     'img/dude-face.jpg',
     'img/dog.jpg',
@@ -230,6 +229,12 @@ def catalog_text(fields, rows, covers):
             'window.READING_CATALOG=[\n' + ',\n'.join(lines) + '\n];\n')
 
 
+def pictures():
+    """The Library's pictures (docs/pictures), each with a hash of its file: a changed one is downloaded again, the rest never are."""
+    files = sorted(p for p in (DOCS / 'pictures').glob('*') if p.suffix in ('.jpg', '.png', '.webp', '.svg'))
+    return [f'pictures/{p.name}?v={hashlib.sha256(p.read_bytes()).hexdigest()[:12]}' for p in files]
+
+
 def sw_text(catalog, covers):
     digest = hashlib.sha256()
     for path in ASSETS:
@@ -238,9 +243,12 @@ def sw_text(catalog, covers):
     # Cover file names are hashes of the pictures, so the names alone version them.
     cover_paths = sorted({'covers/' + c[0] for c in covers.values()})
     digest.update(json.dumps(cover_paths).encode())
+    picture_paths = pictures()
+    digest.update(json.dumps(picture_paths).encode())
     version = digest.hexdigest()[:12]
     template = SW_TEMPLATE.read_text(encoding='utf-8')
     text = template.replace("'__VERSION__'", json.dumps(version)).replace('__ASSETS__', json.dumps(ASSETS))
+    text = text.replace('__PICTURES__', json.dumps(picture_paths))
     return text.replace('__COVERS__', json.dumps(cover_paths, separators=(',', ':'))), version
 
 

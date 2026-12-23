@@ -246,9 +246,11 @@ async function wipeProfiles() {
 /** This device stops being signed in: the readers' copies kept here are removed, and it starts again on its own books. */
 export async function leaveAccount(notice) {
   await wipeProfiles();
-  // The game scores of whoever was signed in go too (they are in the account); the device's own stay.
+  // The game scores of whoever was signed in go too (they are in the account), and how far the readers had read in COBOL's
+  // Library; the device's own stay.
   try {
-    Object.keys(localStorage).filter(k => k.indexOf('book-dude:arcade:' + BASE + 'kid:') === 0 || k.indexOf('book-dude:arcade:' + BASE + 'grownup:') === 0).forEach(k => localStorage.removeItem(k));
+    const theirs = ['book-dude:arcade:' + BASE + 'kid:', 'book-dude:arcade:' + BASE + 'grownup:', UI_KEY + ':reading:'];
+    Object.keys(localStorage).filter(k => theirs.some(t => k.indexOf(t) === 0) && k !== UI_KEY + ':reading:device').forEach(k => localStorage.removeItem(k));
   } catch (e) { /* ignore */ }
   forget();
   if (notice) leaveNotice(notice);

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" width="1200" height="1040" font-family="Avenir Next, Helvetica, Arial, sans-serif">
+<title>Sputnik 1, drawn to scale</title>
+<defs><radialGradient id="ball" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d9dfe6"/><stop offset=".7" stop-color="#8d98a6"/><stop offset="1" stop-color="#3d4653"/></radialGradient></defs>
+<rect width="600" height="520" fill="#14203a"/>
+<circle cx="144" cy="58" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="288" cy="51" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="242" cy="473" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="136" cy="279" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="465" cy="427" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="131" cy="478" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="481" cy="413" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="102" cy="153" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="572" cy="438" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="56" cy="314" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="234" cy="132" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="284" cy="51" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="501" cy="9" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="343" cy="455" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="120" cy="221" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="259" cy="87" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="158" cy="412" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="32" cy="324" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="311" cy="335" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="207" cy="514" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="44" cy="471" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="378" cy="146" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="262" cy="305" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="335" cy="466" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="500" cy="366" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="456" cy="319" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="77" cy="482" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="276" cy="27" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="54" cy="497" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="439" cy="495" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="195" cy="169" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="462" cy="214" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="406" cy="45" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="118" cy="232" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="153" cy="310" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="200" cy="10" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="273" cy="191" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="593" cy="296" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="584" cy="221" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="72" cy="37" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="105" cy="350" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="363" cy="284" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="152" cy="514" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="498" cy="154" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="389" cy="107" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="148" cy="214" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="134" cy="231" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="530" cy="429" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="116" cy="24" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="148" cy="111" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="251" cy="138" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="35" cy="478" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="74" cy="296" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="391" cy="408" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="29" cy="203" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="129" cy="451" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="204" cy="340" r="1.3" fill="#fff" fill-opacity=".55"/>
+<circle cx="191" cy="219" r="0.7" fill="#fff" fill-opacity=".55"/>
+<circle cx="391" cy="355" r="0.9" fill="#fff" fill-opacity=".55"/>
+<circle cx="205" cy="205" r="0.9" fill="#fff" fill-opacity=".55"/>
+<line x1="161.5" y1="241.7" x2="433.9" y2="170.3" stroke="#98a4b3" stroke-width="3" stroke-linecap="round"/>
+<line x1="161.5" y1="241.7" x2="177.8" y2="237.5" stroke="#98a4b3" stroke-width="6.5" stroke-linecap="round"/>
+<line x1="161.5" y1="258.3" x2="433.9" y2="329.7" stroke="#98a4b3" stroke-width="3" stroke-linecap="round"/>
+<line x1="161.5" y1="258.3" x2="177.8" y2="262.5" stroke="#98a4b3" stroke-width="6.5" stroke-linecap="round"/>
+<circle cx="130" cy="250" r="40" fill="url(#ball)"/>
+<path d="M132,211 A9,39 0 0 0 132,289" fill="none" stroke="#4d5765" stroke-width="4"/>
+<path d="M132,211 A9,39 0 0 0 132,289" fill="none" stroke="#c4ccd6" stroke-width="1.2"/>
+<line x1="161.5" y1="229.6" x2="490.4" y2="16.0" stroke="#e3e8ee" stroke-width="3" stroke-linecap="round"/>
+<line x1="161.5" y1="229.6" x2="177.8" y2="218.9" stroke="#e3e8ee" stroke-width="6.5" stroke-linecap="round"/>
+<line x1="161.5" y1="270.4" x2="490.4" y2="484.0" stroke="#e3e8ee" stroke-width="3" stroke-linecap="round"/>
+<line x1="161.5" y1="270.4" x2="177.8" y2="281.1" stroke="#e3e8ee" stroke-width="6.5" stroke-linecap="round"/>
+<text x="24" y="38" font-size="20" font-weight="700" fill="#f2f5fa" text-anchor="start">SPUTNIK 1</text>
+<text x="24" y="60" font-size="15" font-weight="400" fill="#f2f5fa" text-anchor="start">184 pounds</text>
+<path d="M90,184V196M170,184V196M90,190H170" stroke="#ffd766" stroke-width="2" fill="none"/>
+<text x="130" y="178" font-size="15" font-weight="600" fill="#ffd766" text-anchor="middle">23 inches wide</text>
+<text x="405" y="246" font-size="15" font-weight="600" fill="#ffd766" text-anchor="start">Four antennas,</text>
+<text x="405" y="265" font-size="15" font-weight="600" fill="#ffd766" text-anchor="start">up to 9 1/2 feet long</text>
+<text x="24" y="325" font-size="15" font-weight="600" fill="#f2f5fa" text-anchor="start">Polished metal ball</text>
+<text x="24" y="344" font-size="14" font-weight="400" fill="#f2f5fa" text-anchor="start">with a radio and</text>
+<text x="24" y="361" font-size="14" font-weight="400" fill="#f2f5fa" text-anchor="start">batteries inside</text>
+<g stroke="#5a2a10" stroke-width="1.6" fill="none"><circle cx="46" cy="470" r="16.6" fill="#e0843c"/><path d="M29.4,470H62.6M46,453.4V486.6M34.5,458.5Q43,470 34.5,481.5M57.5,458.5Q49,470 57.5,481.5"/></g>
+<text x="74" y="475" font-size="15" font-weight="400" fill="#f2f5fa" text-anchor="start">A basketball at the same scale</text>
+</svg>
