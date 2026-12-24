@@ -26,6 +26,7 @@ export const LIBYA_NOTES = {
 export const LIBYA_DEBRIEF = [
   { title: 'What Photos Leave Out', text: [
     'Some bombs missed. They fell on a neighborhood in Tripoli, and ordinary people were killed there. Reports of how many Libyans died in the whole strike range from about 40 to 60. Two American airmen also died when their jet was lost.',
+    'Khaddafi said that his adopted baby daughter was killed too. That is disputed. In 2011, reporters found signs that she was still alive.',
     'A photo from 15 miles up shows buildings and planes. It does not show people. Good leaders have to remember that when they look at one.'
   ] },
   { title: 'A Customer, Not an Ally', text: [
