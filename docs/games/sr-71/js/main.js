@@ -41,6 +41,9 @@ const fill = new THREE.HemisphereLight(0x9fc0ea, 0x5a5a48, 0.9); scene.add(fill)
 
 const flight = createFlight(surfaceAt), state = flight.state, controls = createControls(), hud = createHud(), sound = createSound();
 
+// Messages can say {climb} (which way the stick slides to climb) and {goal} (what points to the target in this view).
+const say = hud.message; hud.message = (text, seconds) => say(text.replace('{climb}', () => controls.opts.invert ? 'up' : 'down').replace('{goal}', () => game.view === 'cockpit' ? 'orange compass arrow' : 'yellow diamond'), seconds);
+
 // ---------- cameras ----------
 const views = {}, tmp = new THREE.Vector3(), cam = { yaw: 0, pitch: 0, dist: 46, shake: 0, fly: null };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +71,7 @@ views.belly = (c, s) => { c.position.set(0, s.y - 3, 0); c.rotation.set(-Math.PI
 const order = ['chase', 'cockpit', 'flyby', 'belly'], names = { chase: 'Behind', cockpit: 'Cockpit', flyby: 'Fly-by', belly: 'Look down' };
 
 const game = {
-  THREE, renderer, scene, camera, world, jet, cockpitScene, cockpitCamera, state, flight, controls, input: controls.input, hud, views, view: 'chase',
+  THREE, renderer, scene, camera, world, jet, cockpitScene, cockpitCamera, state, flight, controls, input: controls.input, hud, sound, views, view: 'chase',
   terrain: { heightAt, surfaceAt, flatten }, timeScale: 1, paused: true, guided: false, begin: w => begin(w), resume: () => resume(), normalTime: () => normalTime(), on: flight.on, emit: flight.emit,
   registerView(name, fn, label = name) { views[name] = fn; names[name] = label; if (!order.includes(name)) order.push(name); },
   setView(name) { if (!views[name]) return; game.view = name; snap = true; jet.root.visible = name !== 'cockpit' && name !== 'belly'; viewBtn.setLabel(names[name]); flight.emit('view', { name }); },
@@ -91,15 +94,24 @@ for (const k of ['p', 'escape']) controls.onKey(k, () => (game.paused ? state.ti
 
 // ---------- menu ----------
 let started = false;
-function openMenu(text) { game.paused = true; $('menu').hidden = false; $('go-resume').hidden = !started || state.crashed; $('menu-text').textContent = text || 'Paused.'; }
+function openMenu(text) { game.paused = true; askLeave(null); const again = started && !state.crashed; document.body.classList.toggle('paused', again); if (again) $('go-resume').parentElement.prepend($('go-resume')); $('menu').hidden = false; $('go-resume').hidden = !started || state.crashed; $('menu-text').textContent = text || 'Paused.'; }
 function resume() { game.paused = false; $('menu').hidden = true; $('fps').hidden = false; sound.start(); }
 // A start choice added by an add-on. onPress takes over: it calls flight.reset and sets game.paused = false when ready.
 game.menu = { open: openMenu, addChoice({ label, onPress, first = true }) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (first) { b.className = 'main'; $('go-runway').className = ''; }
   b.onclick = () => { started = true; coach = 99; hud.clear(); normalTime(); $('menu').hidden = true; $('fps').hidden = false; sound.start(); onPress(); }; $('go-resume').after(b); return b; } };
 function begin(where) { started = true; coach = 0; hud.clear(); flight.reset(where); controls.setThrottle(state.throttle); normalTime(); game.setView('chase'); resume(); }
+// Leaving a mission loses its photos, so every way out of one asks first.
+let leaving = null, sure = false;
+function askLeave(then) { leaving = then; $('leave').hidden = !then; $('go-resume').parentElement.hidden = !!then; if (then) $('leave-no').focus({ preventScroll: true }); }
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('#menu .row:not(.small) button, .bd-back'); if (!b || sure || !started || state.crashed || !guided() || /^(go-resume|leave-)/.test(b.id) || document.querySelector('.mx-panel:not([hidden])')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if ($('menu').hidden) openMenu(); askLeave(() => b.click());
+}, true);
+$('leave-no').onclick = () => { askLeave(null); resume(); };
+$('leave-yes').onclick = () => { const go = leaving; askLeave(null); sure = true; try { go?.(); } finally { sure = false; } };
 $('go-runway').onclick = () => begin('runway'); $('go-cruise').onclick = () => begin('cruise'); $('go-resume').onclick = resume;
 $('opt-tilt').onclick = async () => { const r = await controls.setTilt(!controls.opts.tilt); $('opt-tilt').textContent = 'Tilt to steer: ' + (r.on ? 'on' : 'off'); $('menu-note').textContent = r.why || ''; };
-$('opt-invert').onclick = () => { const v = controls.opts.invert = !controls.opts.invert; $('opt-invert').textContent = v ? 'Slide up to climb' : 'Slide down to climb'; };
+$('opt-invert').onclick = () => { const v = controls.opts.invert = !controls.opts.invert; $('opt-invert').textContent = v ? 'Slide up to climb' : 'Slide down to climb'; $('climb-help').textContent = v ? 'Slide up to climb, down to dive.' : 'Slide down to climb, up to dive.'; };
 $('opt-sound').onclick = () => { $('opt-sound').textContent = 'Sound: ' + (sound.toggle() ? 'on' : 'off'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !game.paused) openMenu(); });
 
@@ -107,7 +119,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !ga
 let coach = 0;
 const tips = [
   [s => s.onGround && s.speed < 5, 'Slide the power up to full to start rolling', 0],
-  [s => s.onGround && s.keas > 165, 'Now slide the stick down to lift off', 0],
+  [s => s.onGround && s.keas > 165, 'Now slide the stick {climb} to lift off', 0],
   [s => !s.onGround && s.aglFt > 120, 'You are flying! Tap Gear to fold the wheels away', 5],
   [s => s.altFt > 4000, 'Keep full power and climb. Tap Time to speed up the trip', 5],
   [s => s.mach > 1.02, 'Faster than sound', 3],
@@ -154,7 +166,7 @@ function draw(dt, real) {
   const menuOpen = !$('menu').hidden; if (shown.c !== !game.paused) controls.setVisible(shown.c = !game.paused); if (shown.h !== !menuOpen) hud.setVisible(shown.h = !menuOpen);
   if (!game.paused) {
     hud.update(state);
-    gearBtn.setLabel(state.gearDown ? 'Gear up' : 'Gear down'); const panel = game.view === 'cockpit' && !!game.cockpit; if (panel !== panelOn) { panelOn = panel; hud.setDialsVisible(!panel); document.body.classList.toggle('panel', panel); controls.setThrottle(controls.input.throttle); }
+    gearBtn.setLabel(state.gearDown ? 'Gear: down' : 'Gear: up'); gearBtn.setActive(state.gearDown); const panel = game.view === 'cockpit' && !!game.cockpit; if (panel !== panelOn) { panelOn = panel; hud.setDialsVisible(!panel); document.body.classList.toggle('panel', panel); controls.setThrottle(controls.input.throttle); }
     timeBtn.setLabel(`Time ${game.timeScale}×`); timeBtn.setActive(game.timeScale > 1);
     gearBtn.setVisible(!panel && !state.onGround); chuteBtn.setVisible(!panel && (state.onGround && state.speed > 15 || state.chuteOut)); chuteBtn.setActive(state.chuteOut); brakeBtn.setVisible(state.onGround);
     while (!guided() && coach < tips.length && coachStep()) coach++;

@@ -30,13 +30,13 @@ const PLACES = {
   landing: { x: 0, y: 1500, z: 26000, headingDeg: 0, speed: 140, fuelLb: 14000, throttle: 0.3 }
 };
 const SAY = {
-  takeoff: 'Full throttle, then pull up gently to take off.',
+  takeoff: 'Slide the power to full. When you are rolling fast, slide the stick {climb} to take off.',
   refuel: 'The tanker is ahead at 25,000 feet. Catch up to it slowly.',
-  climb: 'Tanks full! Full throttle. Climb toward 80,000 feet and Mach 3.',
+  climb: 'Tanks full! Full power. Climb toward 80,000 feet and Mach 3.',
   cruise: 'The border is just ahead. Turn your camera on.',
-  recon: 'You are over the border. Follow the arrow to the first target.',
+  recon: 'You are over the border. Follow the {goal} to the first target.',
   exit: 'Pictures are done. Time to go home!',
-  landing: 'The runway is straight ahead. Gear down, and come down gently.'
+  landing: 'The runway is straight ahead. Tap Gear to put the wheels down, then come down gently.'
 };
 
 /** Stars 0..3 and a score up to 1000. Photos are most of it, because the photos are why you flew. */
@@ -136,7 +136,7 @@ export function createMission({ difficulty = 'cadet' } = {}) {
     if (['cruise', 'recon', 'exit'].includes(state.phase)) {
       for (const e of defences.step(dt, jet, ecm)) {
         queue.push(e);
-        if (e.type === 'launch') { queue.push({ type: 'normalTime' }); say('Missile launch! Jammer on, full throttle, and turn gently.', 7); }
+        if (e.type === 'launch') { queue.push({ type: 'normalTime' }); state.message = 'Missile launch! Jammer on, full power, and turn gently.'; } // the add-on's banner says it for as long as the missile flies
         if (e.type === 'evaded') say(e.closestM < 2000 ? 'It missed! That was close.' : 'It missed! Well flown.', 5);
         if (e.type === 'hit') { state.hits++; fail('A missile got too close. The crew is safe. Try again from the last checkpoint.'); break; }
       }

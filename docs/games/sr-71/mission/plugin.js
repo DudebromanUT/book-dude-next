@@ -24,7 +24,7 @@ function briefing(game, i = 0) {
   const go = level => { difficulty = level; begin(game); };
   show(el('h2', '', p.title), ...p.text.map(para),
     last ? row(button('Fly: easier', () => go('cadet')), button('Fly: harder', () => go('pilot'), true), button('Back', () => briefing(game, i - 1), true))
-      : row(button('Next', () => briefing(game, i + 1)), i ? button('Back', () => briefing(game, i - 1), true) : button('Skip to the flight', () => briefing(game, pages.length - 1), true)));
+      : row(button('Next', () => briefing(game, i + 1)), i ? button('Back', () => briefing(game, i - 1), true) : button('Skip to the flight', () => briefing(game, pages.length - 1), true), ...(i ? [] : [button('Back to the menu', hide, true)])));
 }
 function start(game) { m = createMission({ difficulty }); game.mission = m; prints = {}; wanted = false; }
 function begin(game) { start(game); hide(); moving = true; press('go-runway'); moving = false; flying = true; m.action({ type: 'start' }); }
@@ -103,9 +103,9 @@ export default {
     const root = el('div', 'mx'), panel = el('div', 'mx-panel'), card = el('section', 'mx-card'); panel.append(card);
     const marks = {}; for (const k of ['goal', 'missile']) { const d = el('div', 'mx-mark'); d.append(el('i'), el('span')); d.hidden = true; root.append(d); marks[k] = d; }
     const find = el('div', 'mx-finder'), glass = el('div', 'mx-glass'), dot = el('div', 'mx-dot'), finderText = el('b'), film = el('div'); glass.append(dot); find.append(glass, finderText, film); find.hidden = true;
-    const skip = button('', () => m.action({ type: 'skip' })); skip.className = 'mx-skip'; skip.hidden = true; root.append(find, skip); game.hud.root.append(root); const over = el('div', 'mx mx-over'); over.append(panel); document.body.append(over);
+    const skip = button('', () => m.action({ type: 'skip' })); skip.className = 'mx-skip'; skip.hidden = true; const alert = el('div', 'mx-alert-box'), alertTime = el('b'), alertDo = el('span'); alertDo.setAttribute('role', 'alert'); alert.append(alertTime, alertDo); alert.hidden = true; root.append(find, skip, alert); game.hud.root.append(root); const over = el('div', 'mx mx-over'); over.append(panel); document.body.append(over);
     const first = document.querySelector('#menu .row'); if (first) { const b = el('button', 'main', 'Fly the mission'); b.type = 'button'; b.addEventListener('click', () => briefing(game)); first.prepend(b); document.getElementById('go-runway')?.classList.remove('main'); }
-    ui = { root, panel, card, marks, finder: find, dot, finderText, film, skip };
+    ui = { root, panel, card, marks, finder: find, dot, finderText, film, skip, alert, alertTime, alertDo };
 
     const act = a => () => m.action(a());
     buttons = {
@@ -130,13 +130,19 @@ export default {
     buttons.camera.setVisible(own && busy); buttons.shutter.setVisible(own && busy); buttons.jammer.setVisible(own && busy);
     buttons.camera.setActive(s.camera.mode === 'on'); buttons.shutter.setActive(s.camera.inFrame && s.camera.mode === 'on'); buttons.jammer.setActive(s.threat.ecmOn);
     buttons.jammer.setLabel(s.threat.ecmOn || s.threat.ecmCharge > 0.99 ? 'Jammer' : `Jammer ${Math.round(s.threat.ecmCharge * 100)}%`);
+    const danger = flying && s.threat.level === 'launch' && ui.panel.hidden, left = s.threat.timeToImpactS, low = !s.threat.ecmOn && s.threat.ecmCharge < 0.35;
+    ui.alert.hidden = !danger; document.body.classList.toggle('mx-danger-on', danger); buttons.jammer.el.classList.toggle('mx-use', danger && !s.threat.ecmOn && !low); game.sound?.alarm?.(danger && !game.paused, left);
+    if (danger) {
+      const time = left == null ? 'Missile!' : `Missile! ${Math.max(0, Math.round(left))} seconds`, todo = s.threat.ecmOn ? 'Jammer is on. Full power, and turn gently.' : low ? 'Jammer is charging. Full power, and turn gently.' : 'Tap Jammer! Full power, and turn gently.';
+      if (ui.alertTime.textContent !== time) ui.alertTime.textContent = time; if (ui.alertDo.textContent !== todo) ui.alertDo.textContent = todo;
+    }
     ui.skip.hidden = !s.canSkip || !ui.panel.hidden; if (s.canSkip) ui.skip.textContent = s.skipLabel;
 
     const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? { at: t, name: 'Tanker', nm: s.tanker ? s.tanker.distanceNm : 0 }
       : busy && s.phase !== 'exit' ? { at: SITES.find(x => x.name === s.camera.targetName), name: s.camera.targetName, nm: s.camera.targetDistanceNm }
       : flying && (s.phase === 'landing' || s.phase === 'exit') ? { at: { x: 0, y: 0, z: 0 }, name: 'Runway', nm: Math.hypot(state.x, state.z) / 1852 } : null;
-    mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) && !(t && goal.nm < 0.05) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : ''); ui.marks.goal.lastChild.hidden = !!near;
-    mark(game, 'missile', near, near ? `Missile, ${Math.max(0, Math.round(s.threat.timeToImpactS || 0))} seconds` : '', true);
+    mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) && !(t && goal.nm < 0.05) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
+    mark(game, 'missile', near, '', true); // the banner has the countdown
     state.nav = goal ? { tankerContact: !!(t && t.connected), distanceNm: goal.nm, label: goal.name, bearingDeg: (Math.atan2(goal.at.x - state.x, -(goal.at.z - state.z)) * 180 / Math.PI + 360) % 360 } : null;
     finder(game, state);
   }

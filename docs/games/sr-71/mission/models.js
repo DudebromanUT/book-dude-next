@@ -9,6 +9,23 @@ function plate(T, g, m, pts, y, thick) {
   const w = new T.Mesh(new T.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }), m); w.rotation.x = -Math.PI / 2; w.position.y = y; g.add(w); return w;
 }
 
+/** Joins all pieces that share a material into one mesh each, so a site costs a few draw calls instead of hundreds. */
+function merge(T, g) {
+  g.updateMatrixWorld(true); const groups = new Map();
+  g.traverse(o => { if (o.isMesh) { if (!groups.has(o.material)) groups.set(o.material, []); groups.get(o.material).push(o); } });
+  const out = new T.Group(); out.userData = g.userData;
+  for (const [material, meshes] of groups) {
+    const pos = [], nor = [], v = new T.Vector3(), nm = new T.Matrix3();
+    for (const o of meshes) {
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = geo.attributes.position, n = geo.attributes.normal; nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); }
+      o.geometry.dispose(); if (geo !== o.geometry) geo.dispose();
+    }
+    const joined = new T.BufferGeometry(); joined.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); joined.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.add(new T.Mesh(joined, material));
+  }
+  return out;
+}
+
 export function buildTanker(T) {
   const g = new T.Group(), body = mat(T, 0xb9bec4, { metalness: 0.35, roughness: 0.45 }), dark = mat(T, 0x3a3f45), glass = mat(T, 0x10151a, { roughness: 0.15 });
   tube(T, g, body, 1.85, 1.85, 28, 0, 0, 0, 20); tube(T, g, body, 0.5, 1.85, 5, 0, -0.2, -16.5, 20); tube(T, g, body, 1.85, 0.5, 9, 0, 0.7, 18.3, 20);
@@ -23,7 +40,7 @@ export function buildTanker(T) {
   // Lights on the belly that the pilot lines up with: they turn green when connected.
   const lamp = new T.MeshBasicMaterial({ color: 0xffb020 }); for (const x of [-0.7, 0.7]) box(T, g, lamp, 0.25, 0.1, 5, x, -1.88, -5);
   g.userData.setConnected = on => lamp.color.setHex(on ? 0x30ff70 : 0xffb020);
-  return g;
+  return merge(T, g);
 }
 
 function bomber(T, g, m, dark, x, z, ry) {
@@ -82,13 +99,13 @@ function silos(T) {
   pad(T, g, dirt, 360, 300, 0, 0, 1.9); for (let i = 0; i < 6; i++) { const x = -90 + (i % 2) * 150, z = -80 + Math.floor(i / 2) * 75; box(T, g, roof, 80, 14, 26, x, 8, z); shadow(T, g, dark, 80, 26, 14, x, z, 2.3); }
   return g;
 }
-export const buildSite = (T, id) => ({ harbor, airfield, silos })[id](T);
+export const buildSite = (T, id) => merge(T, { harbor, airfield, silos }[id](T));
 
 export function buildRadar(T) {
   const g = new T.Group(), dirt = mat(T, 0x94866a), green = mat(T, 0x4c5a3a), white = mat(T, 0xe6e6e0);
   pad(T, g, dirt, 500, 500, 0, 0, 1);
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.sin(a) * 170, z = Math.cos(a) * 170; pad(T, g, green, 34, 34, x, z, 3); const r = tube(T, g, white, 0.9, 1.1, 24, x, 9, z, 8); r.rotation.set(-0.8, a, 0, 'YXZ'); }
-  box(T, g, green, 14, 9, 18, 0, 5, 0); const dish = box(T, g, white, 26, 9, 1.5, 0, 15, 0); g.userData.dish = dish; return g;
+  box(T, g, green, 14, 9, 18, 0, 5, 0); box(T, g, white, 26, 9, 1.5, 0, 15, 0); return merge(T, g);
 }
 
 /** One missile body plus a smoke trail that is reused. The trail is dots kept near the missile, never far-away vertices. */

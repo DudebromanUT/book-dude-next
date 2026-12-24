@@ -33,7 +33,7 @@ export const GAMES = [
   // `after`: a surprise. It isn't on Play until she passes the test on this article (its id in library.js), whose result tells
   // her about it (`news`). To tie it to another article, change the id. `big`: saved for offline on its own (offline.js).
   { id: 'sr-71', title: 'SR-71 Blackbird', blurb: 'Fly the fastest spy plane ever built. Meet the tanker, take the photos, outrun the missiles, and bring the pictures home.', href: 'games/sr-71/',
-    big: true, after: 'cold-war-part-6', news: 'YOU READ WHAT THE U-2’S PHOTOS SHOWED THE WORLD. NOW FLY THE SPY PLANE THAT CAME NEXT.',
+    big: true, after: 'cold-war-part-6', news: 'YOU READ ABOUT THE SPY PLANE THAT NO MISSILE EVER CAUGHT. NOW IT IS YOUR TURN TO FLY IT.',
     levels: [['first-recon', 'First recon flight']] }
 ];
 
@@ -147,7 +147,7 @@ export const actions = {
 };
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
-const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+const same = C.same;
 
 // Who is playing on this device, the same way docs/games/arcade.js works it out.
 function player() {

@@ -18,7 +18,7 @@ export const BRIEFING = [
     'This mission is made up, and so are the places. Real Blackbirds did not make flights like this into the Soviet Union. They flew along its coast and looked in from the side.'
   ] },
   { title: 'If a Missile Comes', text: [
-    'You will see a warning. Stay high, go to full throttle, turn gently, and switch on the jammer, which confuses the missile\'s radar.',
+    'You will see a warning. Stay high, go to full power, turn gently, and switch on the jammer, which confuses the missile\'s radar.',
     'The missile has to guess where you will be when it arrives. Every mile you race ahead makes its guess worse.'
   ] }
 ];

@@ -236,12 +236,10 @@ export const dials = {
       const go = s.navDistanceNm === null ? '' : `, ${whole(s.navDistanceNm)} miles to go`;
       return `Flying ${names[Math.round(s.headingDeg / 45) % 8]} (${Math.round(s.headingDeg) % 360}°)${go}`;
     },
-    face(c) {
-      text(c, 'MILES', -76, -73, 11);
-    },
+    face() {},
     live(c, s) {
       if (s.headingDeg === null) return offFlag(c);
-      if (s.navDistanceNm !== null) text(c, whole(s.navDistanceNm), -76, -88, 19);
+      if (s.navDistanceNm !== null) { text(c, whole(s.navDistanceNm), -76, -88, 19); text(c, 'MILES', -76, -73, 11); }
       c.save(); c.rotate(-s.headingDeg * RAD);
       for (let i = 0; i < 72; i++) tick(c, i * 5, i % 2 ? 82 : 78, 88, i % 2 ? 1.6 : 2.6);
       const names = { 0: 'N', 9: 'E', 18: 'S', 27: 'W' };
@@ -366,6 +364,7 @@ export const dials = {
       c.strokeStyle = 'rgba(134,220,146,.32)'; c.lineWidth = 1.5;
       for (const r of [32, 62]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); }
       for (let i = 0; i < 12; i++) tick(c, i * 30, 86, 94, 2, 'rgba(134,220,146,.6)');
+      text(c, 'MISSILE', 0, -56, 14, { color: '#a9c9ae' }); text(c, 'WARNING', 0, -40, 14, { color: '#a9c9ae' });
     },
     live(c, s, now) {
       const t = s.threat;

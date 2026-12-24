@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" width="1200" height="1040" font-family="Avenir Next, Helvetica, Arial, sans-serif">
+<title>One minute of flight: an airliner, a U-2 and an SR-71 Blackbird</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#080d1c"/><stop offset=".34" stop-color="#14203a"/><stop offset=".72" stop-color="#28507f"/><stop offset="1" stop-color="#4377a6"/></linearGradient></defs>
+<rect width="600" height="520" fill="url(#sky)"/>
+<circle cx="339" cy="136" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="16" cy="73" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="212" cy="73" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="212" cy="137" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="206" cy="135" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="547" cy="99" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="141" cy="95" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="178" cy="15" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="39" cy="105" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="202" cy="44" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="455" cy="120" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="29" cy="69" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="159" cy="45" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="532" cy="96" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="25" cy="70" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="221" cy="106" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="78" cy="30" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="108" cy="81" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="433" cy="128" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="587" cy="158" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="310" cy="30" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="318" cy="165" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="172" cy="153" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="495" cy="145" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="274" cy="30" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="272" cy="185" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="33" cy="14" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="234" cy="126" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="524" cy="215" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="322" cy="68" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="153" cy="19" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="558" cy="125" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="139" cy="159" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="224" cy="166" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="293" cy="125" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="272" cy="85" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="555" cy="190" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="505" cy="146" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="14" cy="110" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="472" cy="83" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="589" cy="134" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="305" cy="181" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="59" cy="114" r="0.9" fill="#fff" fill-opacity=".45"/>
+<circle cx="73" cy="88" r="0.7" fill="#fff" fill-opacity=".45"/>
+<circle cx="357" cy="159" r="1.3" fill="#fff" fill-opacity=".45"/>
+<circle cx="163" cy="120" r="1.3" fill="#fff" fill-opacity=".45"/>
+<text x="32" y="42" font-size="23" font-weight="700" fill="#ffffff" text-anchor="start">ONE MINUTE OF FLIGHT</text>
+<text x="32" y="66" font-size="17" font-weight="400" fill="#ffffff" text-anchor="start">Each dash is one mile. The heights are drawn to scale.</text>
+<path d="M374,452L416,406L438,390L464,352.8L478,338.8L498,362.8L522,394L548,416L582,452Z" fill="#6d7a88"/>
+<path d="M451,372L464,352.8L478,338.8L498,362.8L508,378L492,370L482,380L468,368Z" fill="#ffffff"/>
+<rect y="452" width="600" height="68" fill="#2b3a4a"/>
+<text x="478" y="479" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">Mount Everest</text>
+<text x="478" y="502" font-size="17" font-weight="600" fill="#ffd54f" text-anchor="middle">29,000 feet</text>
+<text x="32" y="490" font-size="16" font-weight="400" fill="#d3dbe4" text-anchor="start">The planes are drawn extra big.</text>
+<rect x="34.0" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="46.6" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="59.2" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="71.8" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="84.4" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="97.0" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="109.6" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="122.2" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<rect x="134.8" y="313.5" width="8.1" height="4" rx="2" fill="#ffffff"/>
+<path d="M149.4,315.5L150.2,313.2L152.4,311.3L149.4,298.0L154.0,298.0L163.1,310.9L187.4,310.8L182.8,271.4L188.2,271.4L211.7,310.8L239.1,310.9L245.2,312.5L248.2,315.5L248.2,315.5L245.2,318.5L239.1,320.1L211.7,320.2L188.2,359.6L182.8,359.6L187.4,320.2L163.1,320.1L154.0,333.0L149.4,333.0L152.4,319.7L150.2,317.8L149.4,315.5Z" fill="#f4f7fa"/>
+<text x="260" y="310" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">Airliner: 9 miles</text>
+<text x="260" y="334" font-size="17" font-weight="600" fill="#ffd54f" text-anchor="start">35,000 feet up</text>
+<rect x="34.0" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="46.6" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="59.2" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="71.8" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="84.4" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="97.0" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="109.6" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<rect x="122.2" y="177.0" width="8.1" height="4" rx="2" fill="#b9c9dc"/>
+<path d="M136.8,179.0L137.2,177.8L137.6,171.4L140.6,171.4L142.1,177.5L152.0,177.0L153.5,148.6L156.6,148.6L160.4,176.9L170.2,177.2L174.0,178.2L174.8,179.0L174.8,179.0L174.0,179.8L170.2,180.8L160.4,181.1L156.6,209.4L153.5,209.4L152.0,181.0L142.1,180.5L140.6,186.6L137.6,186.6L137.2,180.2L136.8,179.0Z" fill="#9db1c9" stroke="#e8eef5" stroke-width=".8"/>
+<text x="188" y="180" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">U-2: 8 miles</text>
+<text x="188" y="203" font-size="17" font-weight="600" fill="#ffd54f" text-anchor="start">70,000 feet up</text>
+<rect x="34.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="46.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="59.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="71.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="84.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="97.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="109.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="122.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="134.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="147.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="160.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="172.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="185.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="197.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="210.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="223.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="235.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="248.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="260.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="273.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="286.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="298.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="311.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="323.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="336.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="349.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="361.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="374.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="386.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="399.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="412.0" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="424.6" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="437.2" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="449.8" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<rect x="462.4" y="138.0" width="8.1" height="4" rx="2" fill="#ff9f43"/>
+<path d="M477.0,140.0L480.0,138.7L487.6,137.7L486.9,132.4L485.4,124.8L483.8,120.2L485.0,118.9L488.4,119.0L492.2,120.8L500.6,125.9L512.0,132.7L516.5,135.0L524.1,135.7L534.8,135.9L543.9,136.8L551.5,138.2L556.0,139.2L558.6,140.0L558.6,140.0L556.0,140.8L551.5,141.8L543.9,143.2L534.8,144.1L524.1,144.3L516.5,145.0L512.0,147.3L500.6,154.1L492.2,159.2L488.4,161.0L485.0,161.1L483.8,159.8L485.4,155.2L486.9,147.6L487.6,142.3L480.0,141.3L477.0,140.0Z" fill="#07090f" stroke="#e3eaf2" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M480.8,127.4L486.1,126.7L512.0,127.0L512.7,128.3L518.0,129.4L512.7,130.4L512.0,131.7L486.1,132.0L480.8,131.3Z" fill="#07090f" stroke="#e3eaf2" stroke-width=".9" stroke-linejoin="round"/>
+<path d="M483.8,130.4L496.0,129.5" stroke="#8fa1b5" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M480.8,148.7L486.1,148.0L512.0,148.3L512.7,149.6L518.0,150.6L512.7,151.7L512.0,153.0L486.1,153.3L480.8,152.6Z" fill="#07090f" stroke="#e3eaf2" stroke-width=".9" stroke-linejoin="round"/>
+<path d="M483.8,149.6L496.0,150.5" stroke="#8fa1b5" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M536.3,138.9L542.4,139.2L542.4,140.8L536.3,141.1Z" fill="#7f93aa"/>
+<text x="32" y="102" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">SR-71 Blackbird: 35 miles</text>
+<text x="32" y="125" font-size="17" font-weight="600" fill="#ffd54f" text-anchor="start">80,000 feet up, or higher</text>
+</svg>

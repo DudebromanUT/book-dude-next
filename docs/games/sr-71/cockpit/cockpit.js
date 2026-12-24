@@ -144,7 +144,6 @@ export function createCockpit({ parent = document.body, onAction = () => {} } = 
     c.strokeStyle = '#111213'; c.lineWidth = 3;
     for (const x of [434, 1168]) { c.beginPath(); c.moveTo(x, 44); c.lineTo(x, 526); c.stroke(); }
     for (const id of Object.keys(DIALS)) mount(c, id);
-    text(c, 'MISSILE WARNING', 145, 407, 14, { max: 180 });
   }
 
   function key(id, lines, o = {}) {

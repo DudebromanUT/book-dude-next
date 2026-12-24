@@ -44,8 +44,12 @@
       <button id="go-runway" class="main">Take off</button>
       <button id="go-cruise">Start at Mach 3</button>
     </div>
+    <div id="leave" hidden>
+      <p>Stop this mission? You will lose the photos and progress from this flight.</p>
+      <div class="row"><button id="leave-no" class="main">Keep flying</button><button id="leave-yes">Stop the mission</button></div>
+    </div>
     <ul>
-      <li><b>Left thumb</b> steers. Slide down to climb, up to dive.</li>
+      <li><b>Left thumb</b> steers. <span id="climb-help">Slide down to climb, up to dive.</span></li>
       <li><b>Right thumb</b> sets power. The orange part lights the afterburners.</li>
       <li><b>Middle of the screen</b>: drag to look around the jet.</li>
     </ul>

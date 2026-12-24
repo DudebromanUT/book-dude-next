@@ -117,7 +117,7 @@ async function take(rows, last, markFull) {
   const waiting = new Map((await db.outbox()).map(e => [e.key, e.at]));
   const put = { records: [], dropRecords: [], books: [], dropBooks: [], settings: {}, dropOutbox: [], rev: last, fullAt: markFull };
   let books = false, settings = false, any = false, better = null, betterSpell = null, betterGifts = null, betterTrail = null;
-  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const same = C.same;
   for (const row of rows) {
     const v = C.cloudValue(row);
     if (!v) continue;
