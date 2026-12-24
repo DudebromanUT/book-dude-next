@@ -125,7 +125,7 @@ export const actions = {
 };
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
-const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+const same = C.same;
 
 // Who is playing on this device, the same way docs/games/arcade.js works it out.
 function player() {

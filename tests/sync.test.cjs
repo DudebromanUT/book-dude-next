@@ -57,6 +57,36 @@ test('arcade scores: two sets become one with the better result on each level, a
   assert.deepEqual(C.cloudValue(C.cloudRow('setting', 'arcade', best, '2026-11-15T10:00:00Z')).value, best);
 });
 
+// The account's database keeps an object's parts in an order of its own: shorter names first, then by letter.
+const fromAccount = x => (Array.isArray(x) ? x.map(fromAccount) : x && typeof x === 'object'
+  ? Object.fromEntries(Object.keys(x).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map(k => [k, fromAccount(x[k])])) : x);
+
+test('scores, a trip and spelling that come back in the account\'s own order are the same, so they are not saved again', () => {
+  const scores = { 'maple-madness': { poop: { stars: 2, score: 100 }, tug: { stars: 3, score: 9 } } };
+  const trip = { id: 'trip1', party: [{ n: 'Mia', kind: 'kid', hp: 90, alive: true }], prof: 'banker', cash: 40, mode: 'easy', t: 12, miles: 80, li: 1, oxen: 6, food: 500, log: ['Day 1', 'Day 2'], saved: 1000 };
+  const words = C.spelling({ t: 5, earned: { because: { lv: 'one', d: '2026-11-02' }, and: { lv: 'one', d: '2026-11-03' } }, streaks: { 10: '2026-11-03' } });
+  assert.equal(Object.keys(words.earned).length, 2, 'both words count');
+  for (const [mine, both] of [[scores, C.arcadeBest], [trip, C.trailMerge], [words, C.spellMerge]]) {
+    const theirs = fromAccount(mine);
+    assert.notEqual(JSON.stringify(theirs), JSON.stringify(mine), 'the order really is different');
+    assert.equal(C.same(both(mine, theirs), theirs), true);
+    assert.equal(C.same(both(theirs, mine), mine), true);
+  }
+});
+
+test('a real difference is still a difference', () => {
+  assert.equal(C.same({ tug: { stars: 3, score: 9 } }, { tug: { stars: 3, score: 10 } }), false, 'a better score');
+  assert.equal(C.same({ tug: { stars: 3 } }, { tug: { stars: 3 }, poop: { stars: 1 } }), false, 'one more level');
+  assert.equal(C.same(['Day 1', 'Day 2'], ['Day 2', 'Day 1']), false, 'a list is in the order it was written');
+  assert.equal(C.same({ note: '' }, {}), false);
+  assert.equal(C.same(null, {}), false);
+  assert.equal(C.same(undefined, null), false);
+  assert.equal(C.same({ a: { b: 1 } }, { a: '{"b":1}' }), false);
+  // What JSON leaves out was never saved, so it isn't a difference.
+  assert.equal(C.same({ stars: 1, by: undefined }, { stars: 1 }), true);
+  assert.equal(C.same(undefined, undefined), true);
+});
+
 test('recent changes say what changed in plain words, keep private things private, and skip bookkeeping', () => {
   const names = { color: id => ({ teal: 'Teal', plum: 'Plum' })[id], book: id => ({ 'holes--louis-sachar': 'Holes' })[id] };
   const say = (key, a, b) => C.changeLines(key, a, b, names);

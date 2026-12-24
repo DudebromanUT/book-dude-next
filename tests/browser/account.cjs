@@ -505,6 +505,11 @@ async function until(what, check, ms) {
     await saveNow(dad.p);
     assert.equal(item(MIA, 'setting', 'trail').data.v.id, mine.id, 'his trip isn\'t hers');
 
+    /* ---- Left alone, the devices have nothing to save: her scores and trip come back from the account with their parts in
+     * the database's own order, and that isn't a change (it once had every open device saving them again every 2 seconds) ---- */
+    const saves = () => api.calls.filter(c => c === 'POST /rest/v1/items').length;
+    await until('the devices to stop saving when nobody touches them', async () => { const was = saves(); await sleep(4000); return saves() === was; }, 16000);
+
     /* ---- Offline: changes wait on the device, then go up ---- */
     await pad.offline(true);
     await save(pad.p, 'hatchet--gary-paulsen', { note: 'Written on the bus.' });

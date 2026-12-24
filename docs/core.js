@@ -1131,6 +1131,16 @@
   }
 
   /**
+   * Whether two saved things are the same, whatever order their parts come in. The account's database keeps an object's
+   * parts in an order of its own, so a thing that went up and came back unchanged still reads differently as text. The
+   * order of a list does count, and a part JSON leaves out doesn't.
+   */
+  function same(x, y) {
+    const text = v => JSON.stringify(v, (k, part) => (isPlain(part) ? Object.fromEntries(Object.keys(part).sort().map(n => [n, part[n]])) : part));
+    return text(x) === text(y);
+  }
+
+  /**
    * Whether the account's copy replaces this device's. It does, unless this device has a change of its own to the
    * same thing still waiting to be saved that is as new or newer (`pendingAt`): then this device's goes up instead.
    */
@@ -1331,7 +1341,7 @@
   }
 
   return {
-    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, arcadeBest, figChamps, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
+    SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, same, arcadeBest, figChamps, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
     STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
     schoolQuizzes, schoolHealth, findBook, readNextCandidates, changeLines, usageReport
