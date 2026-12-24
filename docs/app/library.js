@@ -2526,7 +2526,7 @@ export const ARTICLES = [
     id: "cold-war-part-6",
     title: "The Cold War, Part VI: The Wall and the Missiles",
     voice: "plain",
-    intro: "In 1961, a city was cut in half overnight. The next year, for 13 days in October, the world came closer to nuclear war than at any other time that we know of. This is Part VI of a ten part series about the Cold War, and it is about how close it came, and why it didn't happen.",
+    intro: "In 1961, a city was cut in half overnight. The next year, for 13 days in October, the world came closer to nuclear war than at any other time that we know of. This is Part VI of a ten part series about the Cold War, and it is about how close it came, and why it didn't happen. You will also meet the Blackbird, a spy plane that no missile ever caught.",
     sections: [
       { title: "The Leaking City", text: [
         "After the airlift, West Berlin stayed free, and that gave East Germany a big problem. East Germans who wanted to leave could simply go to East Berlin, take a train or walk into West Berlin, and fly out to West Germany. By 1961, about 3 million people had left.",
@@ -2594,6 +2594,29 @@ export const ARTICLES = [
         "On October 28, Khrushchev announced that the missiles were going home. The crisis was over. Americans thought Kennedy had won by being tough. Only much later did the public learn about the Turkey part. Both sides had given something up, and that is why it worked.",
         "Not everyone was pleased. Castro was furious that the Soviets had made a deal without asking him. Some American generals still thought Kennedy should have attacked."
       ]},
+      { title: "The Pilot on the Bridge", text: [
+        "Were the missiles really leaving? Castro would not let inspectors into Cuba. So American planes went back and photographed the missiles being loaded onto ships. Cameras had found them, and now cameras showed them going home.",
+        "But spying from the sky was dangerous. A U-2 flew very high, but not very fast. In 1960, a Soviet missile had shot one down deep inside the Soviet Union. The United States claimed it was only a weather plane that had gone off course. Then Khrushchev announced that he had the pilot, Francis Gary Powers, alive. America had been caught in a lie.",
+        "Powers was later traded for a Soviet spy on a bridge at the edge of West Berlin. Major Anderson lost his life. America needed a plane that nothing could catch."
+      ]},
+      { title: "The Blackbird", text: [
+        "One was on the way. During the missile crisis, a secret team called the Skunk Works was testing a new spy plane in the Nevada desert. Its bigger sister, the SR-71 Blackbird, first flew on December 22, 1964.",
+        "The Blackbird flew more than 2,000 miles per hour, over three times the speed of sound. The rushing air heated its skin to more than 600 degrees, hotter than a kitchen oven. So it was built almost entirely of titanium, a metal that stays strong when it is hot. One of the best places to buy titanium was the Soviet Union, so the CIA bought it there through fake companies. The Soviets had sold America the metal for a plane that would spy on them.",
+        "Metal also grows when it gets hot, so the builders left room for the plane to stretch. On the runway, fuel dripped out through the gaps. In the air, the heat closed them."
+      ],
+        image: { file: "sr-71-blackbird.webp", caption: "NASA flew this training Blackbird over the snowy mountains of California in 1994. The teacher sat in the raised back seat.",
+          alt: "Color photo from above of a long black jet with a pointed nose, two huge engines, and two sets of windows, flying over sharp, snowy mountain peaks", credit: "U.S. Air Force photo by Judson Brohmer, from NASA" } },
+      { title: "Too Fast to Hit", text: [
+        "A pilot sat in front, and an officer in back ran the cameras. Both wore suits like an astronaut's. If they flew west after sunset, they could catch up with the sun and see it rise in the west.",
+        "The Blackbird carried no weapons. If a missile came up, the pilot sped up. In 1974, it took over the U-2's job of watching Cuba. It also flew over Vietnam and the Middle East, and along the edges of the Soviet Union. Of the 32 built, 12 were lost in accidents, but no enemy ever shot one down.",
+        "The Air Force retired the Blackbird in 1990. It cost a lot to fly, and satellites could do much of its work."
+      ],
+        image: { file: "one-minute-of-flight.svg", caption: "How far each plane flies in one minute. At that speed, a Blackbird could cross Utah from top to bottom in about 10 minutes.",
+          alt: "Drawing of three planes at their real heights, with a dash for every mile they fly in one minute. An airliner at 35,000 feet goes 9 miles. A U-2 at 70,000 feet goes 8 miles. A Blackbird at 80,000 feet or higher goes 35 miles. Mount Everest, 29,000 feet tall, is lower than all of them" } },
+      { title: "A Blackbird in Utah", text: [
+        "The only SR-71C ever built is at the Hill Aerospace Museum in northern Utah. After a training plane crashed in 1968, workers made a new one from two halves: the front of a model built only for tests on the ground, and the back of a plane damaged in a landing.",
+        "Spy planes caused plenty of trouble, but they also let leaders see what was true instead of guessing. What a camera can't show is what someone is thinking. For that, the two sides needed a better way to talk."
+      ]},
       { title: "Learning to Talk", text: [
         "During the crisis, messages between the leaders had taken hours to arrive. So in 1963, the two countries set up a hotline between Washington and Moscow. It was not a red telephone, as movies like to show. It was a machine that typed out messages. The first American test message was about a quick brown fox jumping over a lazy dog, because the sentence uses every letter of the alphabet.",
         "That summer, they also signed the treaty that stopped nuclear tests in the air. Both leaders had looked over the edge of a cliff, and both had stepped back. The rivalry went on, but now there was a safer place to compete. It was 239,000 miles away."
@@ -2605,8 +2628,6 @@ export const ARTICLES = [
       questions: [
         { q: "Why was West Berlin such a problem for East Germany before the Wall?", ref: "The Leaking City",
           choices: ["Its people could escape through it", "It charged too much for train tickets", "It had more soldiers than East Germany", "It was planning to invade East Germany"] },
-        { q: "What clue shows that the Wall was really built to keep people in?", ref: "A Wall Overnight",
-          choices: ["The guards faced their own people", "The guards faced the city of Paris", "It was built in the middle of summer", "It was made of concrete, not wood"] },
         { q: "Look at the picture of the painted Wall. Why were there paintings on only one side?", ref: "A Wall Overnight",
           choices: ["People in the East were not allowed near it", "People in the East had run out of bright paint", "The Eastern side was made of a softer stone", "The Western side was built many years later"] },
         { q: "How did both sides end the tank standoff without anyone looking weak?", ref: "Tanks Nose to Nose",
@@ -2623,14 +2644,16 @@ export const ARTICLES = [
           choices: ["They were evidence that people could see for themselves", "They were the first photographs ever taken in Cuba", "They showed the Soviet ambassador hiding the missiles", "They made it impossible for anyone to ask a question"] },
         { q: "What made October 27 so dangerous?", ref: "The Most Dangerous Day",
           choices: ["Things were happening that neither leader had ordered", "Both leaders had gone on vacation at the same time", "The Soviet ships had finally landed in Florida", "The hotline between the countries had broken down"] },
-        { q: "Why might the submarine crew have believed that war had started?", ref: "The Man Who Said No",
-          choices: ["They heard explosions and had no word from Moscow", "They heard Kennedy's speech over their own radio", "They had seen a missile fly over their submarine", "They had been told to attack as soon as they left"] },
         { q: "The article says accounts of the submarine differ. What should a careful reader do?", ref: "The Man Who Said No",
           choices: ["Trust the main point, but be cautious about details", "Decide that the whole story must be made up", "Believe only the most exciting version of it", "Ignore anything that happened under the water"] },
         { q: "What part of the deal was kept secret?", ref: "The Deal",
           choices: ["America would remove its missiles from Turkey", "America would give Florida back to Cuba", "The Soviets would tear down the Berlin Wall", "The Soviets would send America their rockets"] },
-        { q: "What problem was the hotline meant to solve?", ref: "Learning to Talk",
-          choices: ["Messages took too long during the crisis", "The leaders did not know how to type", "Telephones had not been invented yet", "The two countries had no ambassadors"] },
+        { q: "Why was the U-2 that was shot down in 1960 so embarrassing for the United States?", ref: "The Pilot on the Bridge",
+          choices: ["America had claimed that it was only a weather plane", "America had forgotten to put enough fuel in the plane", "America had already promised the plane to Khrushchev", "America had sent the plane to the wrong side of Berlin"] },
+        { q: "What was surprising about the titanium in the Blackbird?", ref: "The Blackbird",
+          choices: ["It came from the country the plane would spy on", "It came from an old bridge in West Berlin", "It got softer whenever the plane flew fast", "It was much too heavy for any other plane"] },
+        { q: "Look at the picture. What made a U-2 easier to hit than a Blackbird?", ref: "Too Fast to Hit",
+          choices: ["It flew almost as high, but much more slowly", "It flew lower than an airliner full of people", "It flew faster, but much closer to the ground", "It could not fly any higher than Mount Everest"] },
         { q: "What do Kennedy's quarantine and Arkhipov's choice have in common?", ref: "The Man Who Said No",
           choices: ["Both slowed things down so people could think", "Both used a surprise attack to end the danger", "Both were ordered by leaders back in Moscow", "Both were kept secret from their own crews"] }
       ],

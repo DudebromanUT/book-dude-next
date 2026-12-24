@@ -351,7 +351,7 @@ async function offline(browser) {
       assert.equal(await p.$(V + ' .t-gone'), null, part);
       await t.key(3);
     }
-    assert.equal(seen, 42);
+    assert.equal(seen, 44);
     assert.deepEqual(errors, []);
   } finally {
     await ctx.close();
