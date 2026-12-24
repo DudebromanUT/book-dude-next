@@ -30,7 +30,10 @@ const server = http.createServer((req, res) => {
   const BASE = 'http://127.0.0.1:' + server.address().port + '/book-dude-next/';
   const browser = await chromium.launch();
   try {
-    const ctx = await browser.newContext({ ...devices['iPad (gen 7)'], timezoneId: 'America/Denver' });
+    // Without a graphics card the game's 3D view is drawn by the processor, and at the iPad's full sharpness that alone can keep
+    // the page busy past a wait's 30 seconds. Nothing here looks at the picture, so it is drawn small unless it's for a screenshot.
+    const small = process.env.SHOTS ? {} : { deviceScaleFactor: 0.5 };
+    const ctx = await browser.newContext({ ...devices['iPad (gen 7)'], ...small, timezoneId: 'America/Denver' });
     const p = await ctx.newPage(), errors = [];
     p.on('pageerror', e => errors.push(e.message));
     await p.route(u => !u.href.startsWith(BASE), r => r.abort());
