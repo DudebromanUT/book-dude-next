@@ -1,5 +1,6 @@
 // The mission's 3D objects: the tanker, the three places to photograph, the radar sites, and missiles with smoke.
 // Each builder takes THREE and returns a Group with its own origin. Nose and north point along -z.
+import { LIBYA_PLACES } from './models-libya.js';
 const mat = (T, color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05, ...o });
 function box(T, g, m, w, h, d, x, y, z, ry = 0) { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); return b; }
 function tube(T, g, m, r1, r2, len, x, y, z, seg = 14) { const c = new T.Mesh(new T.CylinderGeometry(r1, r2, len, seg), m); c.rotation.x = -Math.PI / 2; c.position.set(x, y, z); g.add(c); return c; }
@@ -99,7 +100,9 @@ function silos(T) {
   pad(T, g, dirt, 360, 300, 0, 0, 1.9); for (let i = 0; i < 6; i++) { const x = -90 + (i % 2) * 150, z = -80 + Math.floor(i / 2) * 75; box(T, g, roof, 80, 14, 26, x, 8, z); shadow(T, g, dark, 80, 26, 14, x, z, 2.3); }
   return g;
 }
-export const buildSite = (T, id) => merge(T, { harbor, airfield, silos }[id](T));
+// What other missions' model files build with.
+export const kit = { mat, box, tube, plate, pad, lift, shade, shadow };
+export const buildSite = (T, id) => merge(T, { harbor, airfield, silos, ...LIBYA_PLACES }[id](T));
 
 export function buildRadar(T) {
   const g = new T.Group(), dirt = mat(T, 0x94866a), green = mat(T, 0x4c5a3a), white = mat(T, 0xe6e6e0);

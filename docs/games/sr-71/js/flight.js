@@ -185,7 +185,7 @@ export function createFlight(groundAt = () => 0) {
     s.onGround = true; pitchGround = alpha + gamma; alpha = pitchGround; gamma = gammaCmd = 0;
     if (airborneFor > 2) emit('landing', { sinkFpm: sink / FT * 60, speedKt: s.speed / KT });
   }
-  function crash(reason) { s.crashed = true; s.crashReason = reason; s.speed = 0; emit('crash', { reason }); }
+  function crash(reason, cause) { s.crashed = true; s.crashReason = reason; s.speed = 0; emit('crash', { reason, cause }); }
 
   function publish(thrust, flow, ab) {
     const air = atmosphere(s.y);
@@ -226,6 +226,7 @@ export function createFlight(groundAt = () => 0) {
   const flight = {
     state: s, step, reset, on, emit,
     addFuel(lb) { s.fuelLb = clamp(s.fuelLb + lb, 0, FUEL_MAX_LB); s.fuel = s.fuelLb / FUEL_MAX_LB; },
+    lose(reason, cause) { if (!s.crashed) crash(reason, cause); },       // the jet is gone, for example to a missile
     setGear(down) {
       if (s.onGround && !down) return false;
       if (down && s.keas > 330) return false;                            // [pub] 300 KEAS gear limit, with a margin

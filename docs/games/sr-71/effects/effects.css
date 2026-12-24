@@ -1,0 +1,3 @@
+/* While the crash plays out, only the message stays on screen. */
+body.crashing #controls,body.crashing #dials,body.crashing .mx-mark,body.crashing .mx-finder,body.crashing .mx-skip{opacity:0!important;pointer-events:none!important}
+body.crashing #controls *{pointer-events:none!important}

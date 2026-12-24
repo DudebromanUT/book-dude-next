@@ -44,11 +44,12 @@ export function createSky(THREE, noise) {
       uniform sampler2D uNoise; uniform vec2 uOA,uOB,uO2,uJet; varying vec3 vPos; varying vec2 vRel;
       void main(){
         float home = distance(vRel+uJet, vec2(0.0));
-        float c = cloudCover(uNoise, vRel, uOA, uOB, home);
+        float clear = 1.0-0.92*smoothstep(300000.0,360000.0,vRel.y+uJet.y); // few clouds over the desert coast
+        float c = cloudCover(uNoise, vRel, uOA, uOB, home)*clear;
         vec4 f = texture2D(uNoise, vRel/7300.0+uO2);
         float a = clamp(c*1.35 - (1.0-f.r)*0.62*(1.0-c*0.6), 0.0, 1.0);
         if (a < 0.004) discard;
-        float c2 = cloudCover(uNoise, vRel + SUN_DIR.xz*1500.0, uOA, uOB, home);
+        float c2 = cloudCover(uNoise, vRel + SUN_DIR.xz*1500.0, uOA, uOB, home)*clear;
         float shade = clamp(0.80 + (c-c2)*0.55 + (f.r-0.5)*0.7 + (f.b-0.5)*0.5, 0.35, 1.25);
         vec3 col = mix(vec3(0.42,0.50,0.62), vec3(1.05,1.02,0.97), shade);
         if (cameraPosition.y < ${CLOUD_ALT}.0) col = mix(vec3(0.80,0.84,0.90), vec3(0.42,0.47,0.55), c);

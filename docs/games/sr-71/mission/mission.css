@@ -11,6 +11,9 @@
 .mx button { pointer-events: auto; min-height: 48px; padding: 10px 22px; font: 600 17px system-ui, sans-serif; border-radius: 6px; border: 1px solid #f0b545; background: #f0b545; color: #17130a; }
 .mx button.mx-quiet { background: transparent; color: #f3efe2; border-color: #7d817a; }
 .mx button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.mx-list { display: grid; gap: 12px; margin: 14px 0; }
+.mx button.mx-pick { display: grid; gap: 3px; text-align: left; padding: 14px 18px; border-color: #f0b545; font-weight: 400; line-height: 1.35; }
+.mx-pick b { font-size: 20px; color: #f0b545; } .mx-pick small { font-size: 15px; color: #b9bcb4; }
 .mx-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
 .mx-photos figure { margin: 0; } .mx-photos canvas, .mx-none { width: 100%; aspect-ratio: 1; display: block; background: #0b0d0f; border: 5px solid #e9e6da; box-sizing: border-box; }
 .mx-one { grid-template-columns: min(340px, 100%); }

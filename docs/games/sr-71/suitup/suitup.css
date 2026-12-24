@@ -1,0 +1,24 @@
+/* Uses the same colors as the mission's panels. The top left corner stays clear for Book Dude's back button. */
+body.suiting #hud, body.suiting #controls, body.suiting #fps, body.suiting #menu, body.suiting .mx-over { visibility: hidden; }
+body.visiting .mx-mark { visibility: hidden; }
+.su { position: fixed; inset: 0; z-index: 60; color: #f3efe2; font: 18px/1.5 system-ui, -apple-system, sans-serif; }
+.su[hidden] { display: none; }
+.su-card { position: absolute; right: calc(28px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); width: min(400px, 40vw); max-height: calc(100% - 40px); overflow: auto; padding: 24px 26px; background: rgba(21, 26, 32, .9); border: 1px solid #4a4f4a; border-radius: 6px; }
+.su-card h2 { margin: 2px 0 10px; font-size: 27px; line-height: 1.2; color: #f0b545; outline: none; }
+.su-card p { margin: 0 0 12px; }
+.su-card .su-count { margin: 0; font-size: 15px; color: #b9bcb4; }
+.su-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 0; }
+.su button { min-height: 48px; padding: 10px 20px; font: 600 17px system-ui, sans-serif; border-radius: 6px; border: 1px solid #f0b545; background: #f0b545; color: #17130a; }
+.su button.su-quiet { background: transparent; color: #f3efe2; border-color: #7d817a; }
+.su button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.su-fade { position: absolute; inset: 0; background: #05070a; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.su-fade.on { opacity: 1; } .su-card { z-index: 1; }
+.su-ladder { position: relative; height: 200px; margin: 8px 0 14px; padding: 0; list-style: none; border-left: 2px solid #7d817a; font-size: 15px; line-height: 1.2; }
+.su-ladder li { position: absolute; left: 0; padding-left: 20px; transform: translateY(50%); white-space: nowrap; }
+.su-ladder b { display: block; font-weight: inherit; }
+.su-ladder li::before { content: ''; position: absolute; left: -1px; top: 50%; width: 14px; border-top: 2px solid #7d817a; }
+.su-ladder span { color: #b9bcb4; margin-left: 8px; }
+.su-ladder .su-you { font-weight: 700; color: #f0b545; } .su-ladder .su-you::before { border-color: #f0b545; border-top-width: 4px; margin-top: -1px; }
+@media (max-aspect-ratio: 1/1) { .su-card { left: 16px; right: 16px; top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: none; width: auto; max-height: 56%; padding: 18px 20px; } }
+@media (max-width: 620px), (max-height: 480px) { .su { font-size: 16px; } .su-card h2 { font-size: 22px; } .su-card { padding: 14px 18px 0; } .su-row { position: sticky; bottom: 0; margin: 8px -4px 0; padding: 8px 4px 14px; background: #151a20; } .su-ladder { height: 180px; } }
+@media (prefers-reduced-motion: reduce) { .su-fade { transition: none; } }

@@ -104,7 +104,7 @@ function begin(where) { started = true; coach = 0; hud.clear(); flight.reset(whe
 let leaving = null, sure = false;
 function askLeave(then) { leaving = then; $('leave').hidden = !then; $('go-resume').parentElement.hidden = !!then; if (then) $('leave-no').focus({ preventScroll: true }); }
 document.addEventListener('click', e => {
-  const b = e.target.closest?.('#menu .row:not(.small) button, .bd-back'); if (!b || sure || !started || state.crashed || !guided() || /^(go-resume|leave-)/.test(b.id) || document.querySelector('.mx-panel:not([hidden])')) return;
+  const b = e.target.closest?.('#menu .row:not(.small) button, .bd-back'); if (!b || sure || !started || game.preflight || state.crashed || !guided() || /^(go-resume|leave-)/.test(b.id) || document.querySelector('.mx-panel:not([hidden])')) return;
   e.preventDefault(); e.stopImmediatePropagation(); if ($('menu').hidden) openMenu(); askLeave(() => b.click());
 }, true);
 $('leave-no').onclick = () => { askLeave(null); resume(); };
@@ -129,7 +129,7 @@ flight.on('reset', () => { cam.yaw = state.headingRad; cam.pitch = state.pitchRa
 flight.on('landing', d => { normalTime(); if (!guided()) hud.message(d.sinkFpm < 240 ? 'Beautiful landing! Tap Chute, then hold Brakes' : 'You are down. Tap Chute, then hold Brakes', 6); });
 flight.on('lowfuel', () => hud.message('Fuel is getting low', 5));
 flight.on('overspeed', () => hud.message('That is as fast as she goes. Climb or ease the power back', 4));
-flight.on('crash', d => { normalTime(); setTimeout(() => { if (state.crashed && !guided()) openMenu(d.reason + '. Every pilot gets another try.'); }, 900); });
+flight.on('crash', d => { normalTime(); setTimeout(function wait() { if (game.crashing?.()) return setTimeout(wait, 150); if (state.crashed && !guided()) openMenu(d.reason + '. Every pilot gets another try.'); }, 900); });
 
 // ---------- size, speed, frame ----------
 const maxRatio = Math.min(window.devicePixelRatio || 1, 2); let ratio = Math.min(maxRatio, 1.6), acc = 0, last = 0, fpsT = 0, frames = 0, slow = 0, quick = 0;
@@ -169,9 +169,10 @@ function draw(dt, real) {
     gearBtn.setLabel(state.gearDown ? 'Gear: down' : 'Gear: up'); gearBtn.setActive(state.gearDown); const panel = game.view === 'cockpit' && !!game.cockpit; if (panel !== panelOn) { panelOn = panel; hud.setDialsVisible(!panel); document.body.classList.toggle('panel', panel); controls.setThrottle(controls.input.throttle); }
     timeBtn.setLabel(`Time ${game.timeScale}×`); timeBtn.setActive(game.timeScale > 1);
     gearBtn.setVisible(!panel && !state.onGround); chuteBtn.setVisible(!panel && (state.onGround && state.speed > 15 || state.chuteOut)); chuteBtn.setActive(state.chuteOut); brakeBtn.setVisible(state.onGround);
-    while (!guided() && coach < tips.length && coachStep()) coach++;
+    while (!guided() && !state.crashed && coach < tips.length && coachStep()) coach++;
   }
   for (const p of [...active]) safely(p, 'update', dt, state, game);
+  if (game.stage) { sound.update(state, !game.paused); renderer.clear(); renderer.render(game.stage.scene, game.stage.camera); return; }   // an add-on is showing its own scene
   // Skip drawing sites too far away to see. Visibility is put back at once, so add-ons never notice.
   const far = world.children.filter(o => o.visible && o !== airfield.group && Math.hypot(o.position.x - state.x, o.position.z - state.z) > 160000);
   for (const o of far) o.visible = false;

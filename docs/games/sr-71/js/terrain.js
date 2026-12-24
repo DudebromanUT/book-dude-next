@@ -20,13 +20,17 @@ function vn(x, z) {
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const ridge = n => { const r = 1 - Math.abs(n); return r * r; };
 
+// Far to the south (z above 360 km) the land is Libya: sea, a coast that dips into the Gulf of Sidra, then dry, low desert.
+export const coastAt = x => { const t = Math.min(1, Math.max(0, (x + 690000) / 320000)), s = Math.sin(Math.PI * t); return 535000 + 0.1026 * x + 90000 * s * s; };
 export function heightAt(x, z) {
   const d2 = x * x + z * z;
   let c = vn(x / 390000 + 3.3, z / 390000 + 7.7) * 0.75 + vn(x / 130000 + 11.2, z / 130000 + 4.1) * 0.32
         + vn(x / 31000, z / 31000) * 0.10 + vn(x / 8200 + 5, z / 8200) * 0.035
         + 0.16 + 0.55 * Math.exp(-d2 / 8.1e9);
+  const dry = ss(300000, 360000, z);
+  if (dry > 0) c += (Math.min(1, Math.max(-1, (z - coastAt(x)) / 40000)) * 0.6 + vn(x / 31000, z / 31000) * 0.06 + vn(x / 8200 + 5, z / 8200) * 0.02 - c) * dry;
   const land = ss(0, 0.22, c);
-  const m = ss(0.05, 0.65, vn(x / 210000 + 21.4, z / 210000 + 2.6)) * land;
+  const m = ss(0.05, 0.65, vn(x / 210000 + 21.4, z / 210000 + 2.6)) * land * (1 - 0.88 * dry);
   let h = c < 0 ? c * 500 : 5 + 170 * land;
   h += land * (vn(x / 14000, z / 14000) * 70 + vn(x / 3100, z / 3100) * 26 + vn(x / 900, z / 900) * 7);
   h += m * 2500 * (ridge(vn(x / 27000 + 9, z / 27000)) * 0.55 + ridge(vn(x / 11000, z / 11000 + 3)) * 0.30 + ridge(vn(x / 4300, z / 4300 + 8)) * 0.15);
@@ -65,8 +69,11 @@ float heightW(vec2 p, float cell){
   float c = vn(p/390000.0+vec2(3.3,7.7))*0.75 + vn(p/130000.0+vec2(11.2,4.1))*0.32
           + vn(p/31000.0)*0.10*k(31000.0,cell) + vn(p/8200.0+vec2(5.0,0.0))*0.035*k(8200.0,cell)
           + 0.16 + 0.55*exp(-dot(p,p)/8.1e9);
+  float dry = smoothstep(300000.0,360000.0,p.y);
+  if (dry > 0.0) { float gs = sin(3.14159265*clamp((p.x+690000.0)/320000.0,0.0,1.0));
+    c = mix(c, clamp((p.y-(535000.0+0.1026*p.x+90000.0*gs*gs))/40000.0,-1.0,1.0)*0.6 + vn(p/31000.0)*0.06*k(31000.0,cell) + vn(p/8200.0+vec2(5.0,0.0))*0.02*k(8200.0,cell), dry); }
   float land = smoothstep(0.0,0.22,c);
-  float m = smoothstep(0.05,0.65,vn(p/210000.0+vec2(21.4,2.6)))*land;
+  float m = smoothstep(0.05,0.65,vn(p/210000.0+vec2(21.4,2.6)))*land*(1.0-0.88*dry);
   float h = c < 0.0 ? c*500.0 : 5.0+170.0*land;
   h += land*(vn(p/14000.0)*70.0*k(14000.0,cell) + vn(p/3100.0)*26.0*k(3100.0,cell) + vn(p/900.0)*7.0*k(900.0,cell));
   if (m > 0.0) h += m*2500.0*( mix(0.4,rdg(vn(p/27000.0+vec2(9.0,0.0))),k(27000.0,cell))*0.55
@@ -178,7 +185,8 @@ export function createTerrain(THREE, noise) {
       float river = abs(n1.g-0.5 + (n2.r-0.5)*0.10);
       float low = smoothstep(420.0,120.0,vH);
       float home = distance(world, vec2(0.0));
-      float isRiver = smoothstep(0.0055,0.0030,river)*low*smoothstep(9000.0,14000.0,home);
+      float dry = smoothstep(300000.0, 360000.0, world.y);
+      float isRiver = (1.0-dry)*smoothstep(0.0055,0.0030,river)*low*smoothstep(9000.0,14000.0,home);
       if (shore < 0.0 || isRiver > 0.5) {
         vec3 deep = mix(vec3(0.012,0.055,0.085), vec3(0.05,0.13,0.14), isRiver > 0.5 ? 0.4 : smoothstep(-40.0,0.0,vH));
         vec2 rip = (texture2D(uNoise, vRel/610.0+uO3+uTime*0.0011).ba + texture2D(uNoise, vRel/47.0+uO4-uTime*0.004).ba*near4 - 0.5 - 0.5*near4)*0.10*near3;
@@ -201,6 +209,13 @@ export function createTerrain(THREE, noise) {
         fc *= 0.85 + 0.3*n3.r; fc = mix(fc, vec3(0.05,0.07,0.03), smoothstep(0.475,0.49,max(fe.x,fe.y))*smoothstep(30000.0,8000.0,dist));
         float farm = smoothstep(0.50,0.56,n1.g+(n2.g-0.5)*0.22)*low*(1.0-smoothstep(0.004,0.02,slope));
         farm *= smoothstep(5000.0,8000.0,home);
+        // desert: pale sand, stony plains, and a thin green strip by the coast
+        if (dry > 0.0) {
+          vec3 sand = mix(vec3(0.25,0.175,0.09), vec3(0.34,0.25,0.14), n2.r), stone = mix(vec3(0.15,0.112,0.072), vec3(0.21,0.16,0.105), n3.r);
+          sand = mix(sand, stone, smoothstep(0.46,0.62,n1.r*0.65 + n2.g*0.35));
+          sand = mix(sand, vec3(0.15,0.15,0.075), smoothstep(95.0,30.0,vH)*smoothstep(0.42,0.60,n2.g + (n3.g-0.5)*0.2)*0.75);
+          col = mix(col, sand, dry); farm *= 1.0-dry;
+        }
         col = mix(col, fc, farm);
         // base grounds: mown grass
         col = mix(vec3(0.105,0.125,0.050)*(0.8+0.4*n3.r), col, smoothstep(3000.0,5200.0,home + (n2.r-0.5)*2500.0));
@@ -213,7 +228,7 @@ export function createTerrain(THREE, noise) {
         float sun = max(dot(N,SUN_DIR),0.0);
         col *= vec3(2.7,2.5,2.15)*sun + vec3(0.36,0.46,0.62)*(0.6+0.4*N.y);
       }
-      float cs = cloudCover(uNoise, vRel + vec2(2600.0,2950.0), uOA, uOB, home);
+      float cs = cloudCover(uNoise, vRel + vec2(2600.0,2950.0), uOA, uOB, home)*(1.0-0.92*dry);
       col *= 1.0 - 0.52*cs;
       gl_FragColor = vec4(applyHaze(col, vPos, cameraPosition), 1.0);
       #include <tonemapping_fragment>

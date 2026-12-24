@@ -1,13 +1,14 @@
-// The recon mission as an add-on for the flight game (see ../README.md). Rules live in mission.js; this file draws and connects.
-import { createMission, SITES, RADARS, MISSION_ID } from './mission.js';
-import { OPENING, BRIEFING, SITE_NOTES, DEBRIEF, THINK } from './story.js';
+// The missions as an add-on for the flight game (see ../README.md). Rules live in mission.js; this file draws and connects.
+import { createMission } from './mission.js';
+import { PLANS } from './plans.js';
 import { buildTanker, buildSite, buildRadar, buildMissile } from './models.js';
 import { takePhoto } from './darkroom.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const miles = nm => { const d = nm * 1.15078; return d < 10 ? d.toFixed(1) : Math.round(d); };
 const para = t => el('p', '', t);
-let m, ui, tanker, missiles, buttons, prints = {}, difficulty = 'cadet', V, wanted = false, moving = false, flying = false;
+let m, ui, tanker, missiles, buttons, prints = {}, difficulty = 'cadet', V, wanted = false, moving = false, flying = false, plan = PLANS[0], SITES = plan.sites, levels = [];
+const built = new Map(); // the 3D places of each mission, made the first time it is picked
 
 const show = (...kids) => { ui.card.replaceChildren(...kids); ui.panel.hidden = false; ui.card.scrollTop = 0; ui.card.querySelector('button.mx-go')?.focus({ preventScroll: true }); };
 function button(text, fn, quiet) { const b = el('button', quiet ? 'mx-quiet' : 'mx-go', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -19,26 +20,43 @@ const hide = () => { ui.panel.hidden = true; };
 const goOn = () => { hide(); press('go-resume'); };
 function normalTime(game) { game.timeScale = 1; const b = document.getElementById('btn-time'); if (b) { b.textContent = 'Time 1×'; b.classList.remove('on'); } }
 
+/** Shows one mission's places. The ground has a limited number of level spots, so missions take turns using the same ones. */
+function choose(game, p) {
+  const T = game.THREE, spots = [...p.sites.map(s => [s, 3200]), ...p.radars.map(s => [s, 600])]; plan = p; SITES = p.sites;
+  for (const l of levels) Object.assign(l, { x: 0, z: 5e6, radius: 1 });
+  spots.forEach(([s, radius], i) => { const at = { x: s.x, z: s.z, radius, height: Math.max(15, game.terrain.heightAt(s.x, s.z)) }; s.y = at.height; if (levels[i]) Object.assign(levels[i], at); else levels[i] = game.terrain.flatten(at); });
+  if (!built.has(p)) built.set(p, spots.map(([s]) => { const g = p.radars.includes(s) ? buildRadar(T) : buildSite(T, s.id); g.position.set(s.x, s.y, s.z); game.world.add(g); return g; }));
+  for (const [q, groups] of built) for (const g of groups) g.visible = q === p;
+}
+function pick(game) {
+  game.paused = true; const all = records(game), mine = all[who(game)] || {}, list = el('div', 'mx-list');
+  PLANS.forEach((p, i) => {
+    const b = button('', () => { choose(game, p); start(game); briefing(game); }, true), r = mine[p.id]; b.classList.add('mx-pick');
+    b.append(el('b', '', `Mission ${i + 1}: ${p.name}`), el('span', '', p.blurb), el('small', '', `${p.kind}. ${r ? `Best score: ${r.score.toLocaleString('en-US')}` : 'Not flown yet'}`)); list.append(b);
+  });
+  show(el('h2', '', 'Choose a mission'), list, row(button('Back to the menu', hide, true)));
+}
 function briefing(game, i = 0) {
-  const pages = [OPENING, ...BRIEFING], p = pages[i], last = i === pages.length - 1; game.paused = true;
+  const pages = plan.pages, p = pages[i], last = i === pages.length - 1; game.paused = true;
   const go = level => { difficulty = level; begin(game); };
   show(el('h2', '', p.title), ...p.text.map(para),
     last ? row(button('Fly: easier', () => go('cadet')), button('Fly: harder', () => go('pilot'), true), button('Back', () => briefing(game, i - 1), true))
-      : row(button('Next', () => briefing(game, i + 1)), i ? button('Back', () => briefing(game, i - 1), true) : button('Skip to the flight', () => briefing(game, pages.length - 1), true), ...(i ? [] : [button('Back to the menu', hide, true)])));
+      : row(button('Next', () => briefing(game, i + 1)), i ? button('Back', () => briefing(game, i - 1), true) : button('Skip to the flight', () => briefing(game, pages.length - 1), true), ...(i ? [] : [button('Back', () => pick(game), true)])));
 }
-function start(game) { m = createMission({ difficulty }); game.mission = m; prints = {}; wanted = false; }
+function start(game) { m = createMission({ difficulty, plan }); game.mission = m; prints = {}; wanted = false; }
 function begin(game) { start(game); hide(); moving = true; press('go-runway'); moving = false; flying = true; m.action({ type: 'start' }); }
 
 function failed(game) {
   game.paused = true;
   show(el('h2', '', 'Let\'s try that again'), para(m.state.failReason), row(button('Try again', () => { m.action({ type: 'retry' }); goOn(); })));
 }
+const arcadeOf = game => game.arcade || (window.BookDudeArcade && window.BookDudeArcade.open ? window.BookDudeArcade.open('sr-71') : null);
+const who = game => (arcadeOf(game) && arcadeOf(game).player) || 'Pilot';
+function records(game) { const arcade = arcadeOf(game); try { return (arcade ? arcade.get('records') : JSON.parse(localStorage.getItem('sr-71:records'))) || {}; } catch { return {}; } }
 function save(game, r) {
-  const arcade = game.arcade || (window.BookDudeArcade && window.BookDudeArcade.open ? window.BookDudeArcade.open('sr-71') : null);
-  const read = () => { try { return arcade ? arcade.get('records') : JSON.parse(localStorage.getItem('sr-71:records')); } catch { return null; } };
-  const all = read() || {}, who = (arcade && arcade.player) || 'Pilot', mine = { ...all[who] }, old = mine[MISSION_ID];
+  const arcade = arcadeOf(game), all = records(game), name = who(game), mine = { ...all[name] }, old = mine[plan.id];
   if (!old || r.score > old.score) {
-    mine[MISSION_ID] = { stars: Math.max(r.stars, old ? old.stars : 0), score: r.score }; all[who] = mine;
+    mine[plan.id] = { stars: Math.max(r.stars, old ? old.stars : 0), score: r.score }; all[name] = mine;
     try { if (arcade) arcade.set('records', all); else localStorage.setItem('sr-71:records', JSON.stringify(all)); } catch { /* full or private storage: the flight still counts on screen */ }
   }
   return old ? old.score : 0;
@@ -50,10 +68,10 @@ function debrief(game) {
   }
   const stars = ['No stars yet', '1 star', '2 stars', '3 stars'][r.stars];
   show(el('h2', '', r.photos ? 'Mission complete' : 'Safely home'), para(r.photos ? `${stars}. Score: ${r.score} out of 1,000.${best && r.score > best ? ' A new best!' : ''}` : 'You landed, but there are no photos to study. Fly again and try for one.'), wall,
-    row(button('What the photos show', () => notes(game)), button('Fly again', () => briefing(game, BRIEFING.length), true)));
+    row(button('What the photos show', () => notes(game)), button('Fly again', () => briefing(game, plan.pages.length - 1), true), button('Choose a mission', () => pick(game), true)));
 }
 function notes(game) {
-  const got = SITES.filter(s => m.state.photos[s.id]), pages = [...got.map(s => ({ ...SITE_NOTES[s.id], print: prints[s.id] })), ...DEBRIEF, { title: 'Something to Think About', text: THINK }];
+  const got = SITES.filter(s => m.state.photos[s.id]), pages = [...got.map(s => ({ ...plan.notes[s.id], print: prints[s.id] })), ...plan.debrief, { title: 'Something to Think About', text: plan.think }];
   const page = i => {
     const p = pages[i], pic = el('div', 'mx-photos mx-one'); if (p.print) pic.append(p.print);
     show(el('h2', '', p.title), ...(p.print ? [pic] : []), ...[].concat(p.text).map(para), row(i < pages.length - 1 ? button('Next', () => page(i + 1)) : button('Done', () => debrief(game)), button('Back', () => i ? page(i - 1) : debrief(game), true)));
@@ -84,6 +102,8 @@ function handle(e, state, game) {
   if (e.type === 'say') game.hud.message(e.text, e.secs);
   if (e.type === 'fuel') game.flight.addFuel(e.lb);
   if (e.type === 'normalTime') normalTime(game);
+  if (e.type === 'hit') game.flight.lose('A missile got too close', 'missile');
+  if (e.type === 'evaded') game.emit('missile-gone', e);   // effects/ shows it blowing itself up
   if (e.type === 'place') { moving = true; game.flight.reset(e.at); moving = false; game.controls.setThrottle?.(state.throttle); }
   if (e.type === 'photo' && (e.better || !prints[e.photo.site.id])) prints[e.photo.site.id] = takePhoto(game, e.photo);
   if (e.type === 'phase' && e.phase === 'failed') wanted = 'failed';
@@ -94,8 +114,6 @@ export default {
   id: 'mission',
   init(game) {
     const T = game.THREE; V = new T.Vector3();
-    for (const s of SITES) { const y = Math.max(15, game.terrain.heightAt(s.x, s.z)); game.terrain.flatten({ x: s.x, z: s.z, radius: 3200, height: y }); s.y = y; const g = buildSite(T, s.id); g.position.set(s.x, y, s.z); game.world.add(g); }
-    for (const s of RADARS) { s.y = Math.max(15, game.terrain.heightAt(s.x, s.z)); game.terrain.flatten({ x: s.x, z: s.z, radius: 600, height: s.y }); const g = buildRadar(T); g.position.set(s.x, s.y, s.z); game.world.add(g); }
     tanker = buildTanker(T); tanker.visible = false; game.world.add(tanker);
     missiles = [0, 1, 2, 3].map(() => { const g = buildMissile(T); g.visible = false; game.world.add(g); return { g, id: 0 }; });
 
@@ -104,7 +122,7 @@ export default {
     const marks = {}; for (const k of ['goal', 'missile']) { const d = el('div', 'mx-mark'); d.append(el('i'), el('span')); d.hidden = true; root.append(d); marks[k] = d; }
     const find = el('div', 'mx-finder'), glass = el('div', 'mx-glass'), dot = el('div', 'mx-dot'), finderText = el('b'), film = el('div'); glass.append(dot); find.append(glass, finderText, film); find.hidden = true;
     const skip = button('', () => m.action({ type: 'skip' })); skip.className = 'mx-skip'; skip.hidden = true; const alert = el('div', 'mx-alert-box'), alertTime = el('b'), alertDo = el('span'); alertDo.setAttribute('role', 'alert'); alert.append(alertTime, alertDo); alert.hidden = true; root.append(find, skip, alert); game.hud.root.append(root); const over = el('div', 'mx mx-over'); over.append(panel); document.body.append(over);
-    const first = document.querySelector('#menu .row'); if (first) { const b = el('button', 'main', 'Fly the mission'); b.type = 'button'; b.addEventListener('click', () => briefing(game)); first.prepend(b); document.getElementById('go-runway')?.classList.remove('main'); }
+    const first = document.querySelector('#menu .row'); if (first) { const b = el('button', 'main', 'Fly a mission'); b.type = 'button'; b.addEventListener('click', () => pick(game)); first.prepend(b); document.getElementById('go-runway')?.classList.remove('main'); }
     ui = { root, panel, card, marks, finder: find, dot, finderText, film, skip, alert, alertTime, alertDo };
 
     const act = a => () => m.action(a());
@@ -114,14 +132,14 @@ export default {
       jammer: game.controls.addButton({ id: 'jammer', label: 'Jammer', onPress: act(() => ({ type: 'ecm', on: !m.state.threat.ecmOn })) })
     };
     game.on('landing', e => m.landed(e.sinkFpm || 0));
-    hide(); start(game);
+    choose(game, plan); hide(); start(game);
   },
   // Starting a free flight from the menu ends the mission.
   reset(state, game) { if (!moving && flying) { flying = false; start(game); } },
   step(dt, state, game) { if (flying) for (const e of m.step(dt, state)) handle(e, state, game); },
   update(dt, state, game) {
     const s = m.state, t = m.tanker, busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit';
-    if (wanted) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
+    if (wanted && !game.crashing?.()) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
     tanker.visible = !!t; if (t) { tanker.position.set(t.x, t.y, t.z); tanker.rotation.y = -t.headingDeg * Math.PI / 180; tanker.userData.setConnected(t.connected); }
     for (const slot of missiles) {
       const live = m.defences.missiles.find(x => x.id === slot.id) || m.defences.missiles.find(x => !missiles.some(o => o.id === x.id)); slot.g.visible = !!live;
@@ -139,7 +157,7 @@ export default {
     ui.skip.hidden = !s.canSkip || !ui.panel.hidden; if (s.canSkip) ui.skip.textContent = s.skipLabel;
 
     const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? { at: t, name: 'Tanker', nm: s.tanker ? s.tanker.distanceNm : 0 }
-      : busy && s.phase !== 'exit' ? { at: SITES.find(x => x.name === s.camera.targetName), name: s.camera.targetName, nm: s.camera.targetDistanceNm }
+      : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? { at: SITES.find(x => x.name === s.camera.targetName), name: s.camera.targetName, nm: s.camera.targetDistanceNm }
       : flying && (s.phase === 'landing' || s.phase === 'exit') ? { at: { x: 0, y: 0, z: 0 }, name: 'Runway', nm: Math.hypot(state.x, state.z) / 1852 } : null;
     mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) && !(t && goal.nm < 0.05) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
     mark(game, 'missile', near, '', true); // the banner has the countdown

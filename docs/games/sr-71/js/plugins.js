@@ -2,4 +2,6 @@
 export const plugins = [
   () => import('../mission/plugin.js'),
   () => import('../cockpit/plugin.js'),
+  () => import('../effects/plugin.js'),
+  () => import('../suitup/plugin.js'),
 ];
