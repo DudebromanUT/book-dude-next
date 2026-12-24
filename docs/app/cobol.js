@@ -32,6 +32,7 @@ import { linkOk, syncSchool } from './school.js';
 import { ARTICLES, RETIRED } from './library.js';
 import { noteScreen, noteQuiz } from './usage.js';
 import { activeKid } from './cloud.js';
+import { gameAfter } from './games.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The Library and its tests (the articles are in library.js).
@@ -533,7 +534,11 @@ function resultBody() {
   const name = passed && seriesOf(a), next = name && nextPart(a), parts = name ? SERIES.get(name).length : 0;
   const run = name ? '<div class="t-run"><p>' + esc(name.toUpperCase()) + ': ' + (next ? parts - partsLeft(name).length + ' OF ' + parts + ' PARTS PASSED.' : 'ALL ' + parts + ' PARTS PASSED. SERIES COMPLETE.') + '</p>' +
     cellsHtml(name, r.earned ? a : null) + '</div>' : '';
-  return '<div class="t-body t-result" role="status"><p class="t-score">SCORE: ' + r.right + ' OF ' + t.outOf + ' (' + pct + '%)</p>' + verdict + run + reread +
+  // A game that passing this test opens (games.js): this is where she finds out about it.
+  const game = passed && gameAfter(a.id);
+  const prize = game ? '<div class="t-callout t-prize"><p><b>' + (r.earned ? 'SECRET FILE UNLOCKED: ' : 'UNLOCKED: ') + esc(game.title.toUpperCase()) + '</b></p><p>' + esc(game.news) + '</p>' +
+    keyHtml('play-big', game.id, 'FLY IT NOW', true) + '<p>IT IS ON THE PLAY TAB FROM NOW ON.</p></div>' : '';
+  return '<div class="t-body t-result" role="status"><p class="t-score">SCORE: ' + r.right + ' OF ' + t.outOf + ' (' + pct + '%)</p>' + verdict + prize + run + reread +
     (passed && !r.missed.length ? '<p>ALL ANSWERS CORRECT. FASCINATING DATA.</p>' : '') + thinkHtml(a) + '</div>' +
     '<div class="t-actions">' + (next ? keyHtml('cobol-read', next.a.id, 'READ PART ' + next.n, earned(thinkId(a))) : '') +
     keyHtml('cobol-reread', a.id, 'REREAD IT', !passed) + keyHtml('cobol-test', a.id, 'RETAKE IT') + '</div>';

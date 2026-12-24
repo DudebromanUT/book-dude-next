@@ -34,6 +34,7 @@ export const state = {
   dudePs: '',
   offline: 'checking',
   covers: null,
+  bigGames: {},   // What the service worker says about each big game on this device (offline.js).
   persisted: null,
   storage: 'loading',
   installTipDismissed: false,

@@ -3,7 +3,7 @@
 
 Reads docs/books.csv (and the cover choices in scripts/covers.json) and writes:
   docs/catalog.js  the public book catalog the app loads
-  docs/sw.js       the offline service worker, versioned by a hash of every app asset, cover and Library picture
+  docs/sw.js       the offline service worker, versioned by a hash of every app asset, cover, Library picture and big game
 
 Books without a book_id get a new, unique one written back into books.csv.
 Existing IDs are never changed; personal records are keyed by them.
@@ -31,6 +31,15 @@ COVERS_JSON = ROOT / 'scripts' / 'covers.json'
 COVER_NAME = re.compile(r'^[0-9a-f]{12}\.webp$')
 COVER_SHAPES = {'tall', 'short', 'square', 'wide'}  # Must match the shape classes in docs/styles.css.
 
+# Games too big to download again with every app update (folders in docs/games). Each is saved on its own, the first time it
+# is opened or when someone taps Save for offline on Play, and only its changed files are downloaded after that: see games().
+BIG_GAMES = ['sr-71']
+
+
+def in_big_game(path):
+    return path.relative_to(DOCS / 'games').parts[0] in BIG_GAMES
+
+
 # Everything the installed app needs offline. sw.js is the worker itself and is never cached.
 # Every file in docs/app is included, so a new one works offline without being listed here.
 ASSETS = [
@@ -46,7 +55,7 @@ ASSETS = [
     'manifest.webmanifest',
     'games/arcade.js',
     'games/back-bar.css',
-    *sorted(str(p.relative_to(DOCS)).replace('\\', '/') for p in (DOCS / 'games').glob('*/**/*') if p.is_file() and p.suffix != '.md'),
+    *sorted(str(p.relative_to(DOCS)).replace('\\', '/') for p in (DOCS / 'games').glob('*/**/*') if p.is_file() and p.suffix != '.md' and not in_big_game(p)),
     # Fig-o-Clock, the clock's own page, which the clock box and the alerts open. Its pictures in timer/img are for the
     # alerts, which load them from the web, so they stay out.
     *sorted('timer/' + p.name for p in (DOCS / 'timer').glob('*') if p.is_file()),
@@ -235,6 +244,18 @@ def pictures():
     return [f'pictures/{p.name}?v={hashlib.sha256(p.read_bytes()).hexdigest()[:12]}' for p in files]
 
 
+def games():
+    """Each big game's files, each with a hash (a changed one is downloaded again, the rest never are), its size, and a version."""
+    out = {}
+    for name in BIG_GAMES:
+        files = sorted(p for p in (DOCS / 'games' / name).rglob('*') if p.is_file() and p.suffix != '.md' and not p.name.startswith('.'))
+        hashes = {p.relative_to(DOCS).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+        if f'games/{name}/index.html' not in hashes:
+            fail([f'docs/games/{name}/index.html is missing (BIG_GAMES in scripts/build.py)'])
+        out[name] = {'version': hashlib.sha256(json.dumps(hashes).encode()).hexdigest()[:12], 'bytes': sum(p.stat().st_size for p in files), 'files': hashes}
+    return out
+
+
 def sw_text(catalog, covers):
     digest = hashlib.sha256()
     for path in ASSETS:
@@ -245,10 +266,12 @@ def sw_text(catalog, covers):
     digest.update(json.dumps(cover_paths).encode())
     picture_paths = pictures()
     digest.update(json.dumps(picture_paths).encode())
+    big = games()
+    digest.update(json.dumps(big).encode())
     version = digest.hexdigest()[:12]
     template = SW_TEMPLATE.read_text(encoding='utf-8')
     text = template.replace("'__VERSION__'", json.dumps(version)).replace('__ASSETS__', json.dumps(ASSETS))
-    text = text.replace('__PICTURES__', json.dumps(picture_paths))
+    text = text.replace('__PICTURES__', json.dumps(picture_paths)).replace('__GAMES__', json.dumps(big))
     return text.replace('__COVERS__', json.dumps(cover_paths, separators=(',', ':'))), version
 
 

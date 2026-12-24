@@ -91,10 +91,17 @@
     for (var b = 0; b < backs.length; b++) backs[b].setAttribute('href', '../../#' + place.tab);
   }
 
+  // A big game (BIG_GAMES in scripts/build.py) isn't downloaded with the app: opening it saves it for offline, and later
+  // brings a new version. For the other games, which are part of the app, the service worker ignores this.
+  function saveForOffline(game) {
+    try { navigator.serviceWorker.controller.postMessage({ type: 'GAME', id: game }); } catch (e) { /* no service worker: it plays online */ }
+  }
+
   window.BookDudeArcade = {
     open: function (game) {
       moveIn(game);
       track(game);
+      saveForOffline(game);
       return {
         player: player,
         // who is playing: 'reader', 'grownup' (playing as themselves), or 'device' (not signed in)

@@ -18,6 +18,13 @@ const COVER_CACHE = 'reading-room-covers:' + SCOPE;
 const LATER = PICTURES.concat(COVERS).map(path => new URL(path, SCOPE).href);
 const LATER_SET = new Set(LATER);
 const SAVED_AS = new Map(LATER.map(url => [url.split('?')[0], url]));
+// Big games (BIG_GAMES in scripts/build.py) are each saved whole in a cache of their own, which app updates leave alone. A new
+// version of a game is put together beside the old one, taking the files that haven't changed from it, and takes over only
+// once it is complete, so a game never runs on a mix of two versions. DONE is the note that it is complete: its files' hashes.
+const GAMES = __GAMES__;
+const GAME_PREFIX = 'book-dude-game:' + SCOPE + ':';
+const gameCache = id => GAME_PREFIX + id + ':' + GAMES[id].version;
+const DONE = SCOPE + 'games/saved.json';
 
 self.addEventListener('install', event => {
   // Bypass the HTTP cache so a new version never stores stale files.
@@ -27,7 +34,8 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => (key.startsWith(PREFIX) && key !== CACHE) ||
+        (key.startsWith(GAME_PREFIX) && !Object.keys(GAMES).some(id => key.startsWith(GAME_PREFIX + id + ':')))).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -36,7 +44,11 @@ self.addEventListener('activate', event => {
 // The page asks for covers and pictures once it is running; this keeps the first install quick.
 self.addEventListener('message', event => {
   if (event.data === 'ACTIVATE') self.skipWaiting();
-  else if (event.data === 'COVERS') event.waitUntil(saveCovers());
+  else if (event.data === 'COVERS') event.waitUntil(Promise.all(Object.keys(GAMES).map(id => tellGame(id))).then(saveCovers).then(updateGames));
+  else if (event.data && Object.keys(GAMES).includes(event.data.id)) {
+    if (event.data.type === 'GAME') event.waitUntil(saveGame(event.data.id));
+    else if (event.data.type === 'GAME?') event.waitUntil(tellGame(event.data.id));
+  }
 });
 
 let saving = null;
@@ -71,12 +83,85 @@ async function fillCovers() {
   await tell({ type: 'covers', saved, total: LATER.length, done: true });
 }
 
+// The complete copy of a game on this device: this version's, else an older one's. Null when there is none.
+async function savedGame(id) {
+  const keys = (await caches.keys()).filter(key => key.startsWith(GAME_PREFIX + id + ':'));
+  for (const name of keys.sort((a, b) => (b === gameCache(id)) - (a === gameCache(id)))) {
+    const cache = await caches.open(name);
+    const done = await cache.match(DONE);
+    if (done) return { name, cache, files: await done.json() };
+  }
+  return null;
+}
+
+const savingGames = new Map();   // Each game being saved: how many of its files are.
+async function tellGame(id, failed) {
+  const have = await savedGame(id);
+  await tell({ type: 'game', id, ready: !!have, saving: savingGames.has(id), saved: savingGames.get(id) || 0,
+    total: Object.keys(GAMES[id].files).length, bytes: GAMES[id].bytes, failed: !!failed });
+}
+
+async function saveGame(id) {
+  if (savingGames.has(id)) return;
+  savingGames.set(id, 0);
+  let failed = false;
+  try { await fillGame(id); } catch (e) { failed = true; }   // Offline or no room: what is saved stays, and the next try goes on from it.
+  savingGames.delete(id);
+  await tellGame(id, failed);
+}
+
+async function fillGame(id) {
+  const old = await savedGame(id);
+  if (old && old.name === gameCache(id)) return;
+  const cache = await caches.open(gameCache(id));
+  const todo = Object.entries(GAMES[id].files);
+  await tellGame(id);
+  const worker = async () => {
+    while (todo.length) {
+      const [path, hash] = todo.shift();
+      const url = SCOPE + path;
+      if (!await cache.match(url)) {
+        const same = old && old.files[path] === hash && await old.cache.match(url);
+        await cache.put(url, same || await fetchExact(url, hash));
+      }
+      savingGames.set(id, savingGames.get(id) + 1);
+      await tellGame(id);
+    }
+  };
+  // Each one finishes what it is on before this is over, even when another fails.
+  const failed = (await Promise.allSettled([worker(), worker(), worker(), worker()])).find(r => r.status === 'rejected');
+  if (failed) throw failed.reason;
+  await cache.put(DONE, new Response(JSON.stringify(GAMES[id].files)));
+  if (old) await caches.delete(old.name);
+}
+
+// One file, only if it is the very one this version was built with (just after a release the site can still send the last one).
+async function fetchExact(url, hash) {
+  const response = await fetch(url + '?v=' + hash.slice(0, 12));
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const data = await response.arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  if ([...digest].map(b => b.toString(16).padStart(2, '0')).join('') !== hash) throw new Error('not this version');
+  return new Response(data, { headers: { 'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream' } });
+}
+
+// Games already saved here keep up with new versions. One nobody has opened on this device is never downloaded.
+async function updateGames() {
+  for (const id of Object.keys(GAMES)) if (await savedGame(id)) await saveGame(id);
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   let url;
   try { url = new URL(request.url); } catch (e) { return; }
   const clean = url.origin + url.pathname;
+  const game = Object.keys(GAMES).find(id => clean.startsWith(SCOPE + 'games/' + id + '/'));
+  if (game) {
+    const file = clean.endsWith('/') ? clean + 'index.html' : clean;
+    event.respondWith(savedGame(game).then(have => have && have.cache.match(file)).then(hit => hit || fetch(request)));
+    return;
+  }
   let key = null;
   if (request.mode === 'navigate') {
     if (clean === SCOPE || clean === SHELL) key = SHELL;
