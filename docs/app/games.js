@@ -21,6 +21,7 @@ import { rewardPoints, pointsNews } from './money.js';
 import { clockGameLink } from './timer.js';
 import { keepPlace } from './place.js';
 import { CLOUD } from './config.js';
+import { askBigGame, bigGameHtml, bigGameOpens } from './offline.js';
 
 export const GAMES = [
   { id: 'maple-madness', title: 'Maple’s Big Day', blurb: 'Poop Patrol, Catch Fig, Garden Duty and Tug of War, starring Maple and Fig. In English and Spanish.', href: 'games/maple-madness/',
@@ -28,8 +29,23 @@ export const GAMES = [
   { id: 'spelling-bee', title: 'Spelling BB', blurb: 'Practice for the school spelling bee with BB, the reading blanket. Spell a word right twice in a row to make it a gem; every 10 gems earns points.', href: 'games/spelling-bee/',
     levels: [['one', 'One Bee'], ['two', 'Two Bee'], ['three', 'Three Bee']] },
   { id: 'millcreek-trail', title: 'The Millcreek Trail', blurb: 'It’s 1862. Get the family’s ancestors, a terrier, a cat and a blanket that seems to be alive from San Francisco to Millcreek. Hunt, ford rivers, and try not to die of dysentery.', href: 'games/millcreek-trail/',
-    levels: [['trip', 'The trip to Millcreek']] }
+    levels: [['trip', 'The trip to Millcreek']] },
+  // `after`: a surprise. It isn't on Play until she passes the test on this article (its id in library.js), whose result tells
+  // her about it (`news`). To tie it to another article, change the id. `big`: saved for offline on its own (offline.js).
+  { id: 'sr-71', title: 'SR-71 Blackbird', blurb: 'Fly the fastest spy plane ever built. Meet the tanker, take the photos, outrun the missiles, and bring the pictures home.', href: 'games/sr-71/',
+    big: true, after: 'cold-war-part-6', news: 'YOU READ ABOUT THE SPY PLANE THAT NO MISSILE EVER CAUGHT. NOW IT IS YOUR TURN TO FLY IT.',
+    levels: [['first-recon', 'Into the Soviet Union'], ['libya-1986', 'Libya, 1986']] }
 ];
+
+/** Whether a game shows on this device: always, unless it waits for a test she hasn't passed. One she has a score in stays,
+ * and a grown-up's phone shows them all. */
+export function unlocked(g) {
+  const exam = state.records['exam:' + g.after];
+  return !g.after || isGrownup() || (!!exam && exam.earnedPoints !== null) || !!(state.settings.arcade || {})[g.id];
+}
+const shownGames = () => GAMES.filter(unlocked);
+/** The game that passing this article's test opens, if there is one: COBOL's test result shows it (cobol.js). */
+export const gameAfter = articleId => GAMES.find(g => g.after === articleId) || null;
 
 // Games that live on their own site: a card that opens them, with their own scores and leaderboard. One with clock:
 // true counts against her screen-time clock (FIG, Adam's pick on Dec 3): on her devices it opens only while the clock
@@ -108,6 +124,12 @@ function watchClock() {
 }
 
 export const actions = {
+  'play-big': el => {
+    const g = GAMES.find(x => x.id === el.dataset.id);
+    if (!g || !bigGameOpens(g)) return;
+    keepPlace();
+    location.assign(g.href);
+  },
   // Off to an outside game, her place kept for coming back. On the clock, the link is made at the tap, so it carries
   // the clock as it is now; with no clock running, a box says how FIG works instead.
   'play-elsewhere': el => {
@@ -224,7 +246,7 @@ async function share(who, mine) {
 }
 
 async function loadBoard(who) {
-  for (const g of GAMES) board[g.id] = await scoreboard(g.id);
+  for (const g of shownGames()) board[g.id] = await scoreboard(g.id);
   boardFor = who.key;
 }
 
@@ -246,7 +268,7 @@ function boardHtml(who) {
   const head = '<section class="panel" id="scoreboard"><h2>Family scoreboard</h2>' + figBoardHtml(who);
   if (who.kind === 'device') return head + '</section>';
   if (boardFor !== who.key) return head + '<p class="hint">Getting the family’s scores…</p></section>';
-  return head + GAMES.map(g => {
+  return head + shownGames().map(g => {
     const rows = board[g.id];
     if (!rows) return '<h3 class="panel-sub">' + esc(g.title) + '</h3><p class="hint">The scoreboard can’t be reached right now. Scores are still saved on this device.</p>';
     if (!rows.length) return '<h3 class="panel-sub">' + esc(g.title) + '</h3><p class="hint">Nobody in the family has a score yet. Be the first.</p>';
@@ -265,15 +287,17 @@ export function renderGames() {
   main.innerHTML =
     '<header class="view-head"><div><p class="kicker">' + esc(greeting()) + '</p><h1>Play</h1></div></header>' +
     // FIG first (Adam's pick, Dec 10), then COBOL, then the arcade's own games.
-    '<div class="game-list">' + ELSEWHERE.map(elsewhereHtml).join('') + cobolCard() + GAMES.map(g => {
+    '<div class="game-list">' + ELSEWHERE.map(elsewhereHtml).join('') + cobolCard() + shownGames().map(g => {
       const got = stars(g, who), of = g.levels.length * 3;
-      return '<section class="panel game-card"><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
-        '<p class="hint">' + (who.name ? 'Playing as ' + esc(who.name) + '. ' : '') + (got ? plural(got, 'star') + ' of ' + of + ' so far.' : 'No stars yet. ' + plural(g.levels.length, 'level') + ' to play.') + '</p></div>' +
-        '<div class="row-actions"><a class="btn primary" href="' + esc(g.href) + '">Play</a></div></section>';
+      return '<section class="panel game-card"' + (g.big ? ' id="game-' + g.id + '"' : '') + '><div><h2>' + esc(g.title) + '</h2><p class="lead">' + esc(g.blurb) + '</p>' +
+        '<p class="hint">' + (who.name ? 'Playing as ' + esc(who.name) + '. ' : '') + (got ? plural(got, 'star') + ' of ' + of + ' so far.' : 'No stars yet. ' + plural(g.levels.length, 'level') + ' to play.') + '</p>' + (g.big ? bigGameHtml(g.id) : '') + '</div>' +
+        '<div class="row-actions">' + (g.big ? '<button type="button" class="btn primary" data-act="play-big" data-id="' + g.id + '">Play</button>'
+          : '<a class="btn primary" href="' + esc(g.href) + '">Play</a>') + '</div></section>';
     }).join('') + '</div>' + boardHtml(who) +
     '<p class="hint game-note">' + (who.kind === 'device' ? 'Scores are kept on this device. Sign in under Settings to keep scores in the family account and play against your family.'
       : esc(who.name) + '’s scores are saved to the family account, so they are on every device ' + esc(who.name) + ' plays on.') + '</p>';
   loadFig();
+  for (const g of shownGames()) if (g.big) askBigGame(g.id);
   if (who.kind !== 'device' && boardFor !== who.key) loadBoard(who).then(() => { if (state.tab === 'games') renderGames(); });
   watchClock();
 }

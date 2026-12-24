@@ -752,6 +752,8 @@ body:has(.t-full) .critters { display: none; }
 .t-actions span { display: inline-block; }
 .t-callout { padding: 8px 10px; border: 2px solid #FFE45C; color: #FFE45C; text-shadow: 0 0 6px rgb(255 228 92 / .4); }
 .t-callout b { font-weight: 800; }
+.t-prize { display: grid; gap: 8px; justify-items: start; }
+.t-prize p { margin: 0; }
 .t-ok, .t-score { color: #E8FFF0; font-weight: 700; text-shadow: 0 0 6px rgb(232 255 240 / .4); }
 .t-score { font-size: 1.15em; }
 .t-warn { color: #FF7A6B; font-weight: 700; text-shadow: 0 0 6px rgb(255 122 107 / .45); }

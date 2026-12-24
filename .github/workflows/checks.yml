@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Unit and offline tests
-        run: node --test tests/core.test.cjs tests/offline.test.cjs tests/custom-books.test.cjs tests/rewards.test.cjs tests/covers.test.cjs tests/modules.test.cjs tests/school-email.test.cjs tests/school-script.test.cjs tests/library.test.cjs tests/sync.test.cjs tests/crew.test.cjs tests/gifts.test.cjs tests/trail.test.cjs
+        run: node --test tests/core.test.cjs tests/offline.test.cjs tests/custom-books.test.cjs tests/rewards.test.cjs tests/covers.test.cjs tests/modules.test.cjs tests/school-email.test.cjs tests/school-script.test.cjs tests/library.test.cjs tests/sync.test.cjs tests/crew.test.cjs tests/gifts.test.cjs tests/trail.test.cjs tests/big-games.test.cjs
       - name: Every name in docs/app is defined or imported
         run: npx --yes eslint@10.1.0 docs/app
       - name: Generated files are up to date
@@ -91,6 +91,8 @@ jobs:
         run: node tests/browser/home-points.cjs
       - name: The Games tab and Maple's Big Day
         run: node tests/browser/games.cjs
+      - name: The SR-71, opened by a test and saved for offline on its own
+        run: node tests/browser/sr-71.cjs
       - name: Today on a grown-up's phone, with the family account's API played
         run: node tests/browser/today.cjs
       - name: What's next, the P.S. that goes where it says

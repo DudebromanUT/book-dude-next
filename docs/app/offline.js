@@ -1,5 +1,5 @@
-/* Working offline: the service worker, saving book covers and the Library's pictures for offline, the "new version" banner,
- * and the quiet dot at the top of every tab that says when the internet (or the family account) can't be reached. */
+/* Working offline: the service worker, saving book covers, the Library's pictures and the big games for offline, the "new
+ * version" banner, and the quiet dot at the top of every tab that says when the internet (or the family account) can't be reached. */
 
 import { $, $$, esc, fmtNum, plural } from './util.js';
 import { CATALOG_BOOKS } from './books.js';
@@ -90,6 +90,30 @@ function askForCovers() {
   if (COVER_TOTAL && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('COVERS');
 }
 
+/* A big game (BIG_GAMES in scripts/build.py) is saved on its own, the first time it is opened or from its card on Play,
+ * which says how that is going. The service worker answers 'GAME?' and reports while it saves; nothing shows until it has. */
+const worker = () => ('serviceWorker' in navigator ? navigator.serviceWorker.controller : null);
+export function askBigGame(id) { if (worker()) worker().postMessage({ type: 'GAME?', id }); }
+export function bigGameHtml(id) {
+  const g = state.bigGames[id];
+  const inside = !g ? '' : g.saving ? 'Saving for offline… ' + fmtNum(g.saved) + ' of ' + plural(g.total, 'file')
+    : g.ready ? '✓ Works offline.'
+      : (g.failed ? 'It didn’t finish saving. Try again on Wi-Fi. ' : '') + '<button type="button" class="btn small" data-act="save-game" data-id="' + esc(id) + '">Save for offline (' +
+        fmtNum(Math.max(1, Math.round(g.bytes / 1e6))) + ' MB)</button>';
+  return '<p class="hint" id="offline-' + esc(id) + '">' + inside + '</p>';
+}
+function paintBigGame(d) {
+  state.bigGames[d.id] = d;
+  const line = document.getElementById('offline-' + d.id);
+  if (line) line.outerHTML = bigGameHtml(d.id);
+}
+/** Whether a big game can open right now: there is internet, or it is saved here. When it can't, a box says why. */
+export function bigGameOpens(g) {
+  if (navigator.onLine !== false || (state.bigGames[g.id] || {}).ready) return true;
+  showConfirm(g.title + ' isn’t saved yet', '<p>There’s no internet right now, and ' + esc(g.title) + ' isn’t saved on this device. Open it once on Wi-Fi, and after that it works offline.</p>', null);
+  return false;
+}
+
 export function registerWorker() {
   const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!('serviceWorker' in navigator) || !secure) { setOffline('unsupported'); return; }
@@ -99,6 +123,7 @@ export function registerWorker() {
   });
   navigator.serviceWorker.addEventListener('message', e => {
     const d = e.data;
+    if (d && d.type === 'game') paintBigGame(d);
     if (!d || d.type !== 'covers') return;
     state.covers = { saved: Number(d.saved) || 0, total: Number(d.total) || 0, done: !!d.done };
     const typing = document.activeElement && main.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
@@ -127,6 +152,7 @@ export function registerWorker() {
 
 export const actions = {
   net: explainNet,
+  'save-game': el => { if (worker()) worker().postMessage({ type: 'GAME', id: el.dataset.id }); },
   'update-app': () => {
     if (!waitingWorker) { location.reload(); return; }
     updating = true;
