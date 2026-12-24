@@ -1,6 +1,7 @@
-// The mission's 3D objects: the tanker, the three places to photograph, the radar sites, and missiles with smoke.
+// The mission's 3D objects: the three places to photograph, the radar sites, and missiles with smoke.
 // Each builder takes THREE and returns a Group with its own origin. Nose and north point along -z.
 import { LIBYA_PLACES } from './models-libya.js';
+export { buildTanker } from './models-tanker.js';
 const mat = (T, color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05, ...o });
 function box(T, g, m, w, h, d, x, y, z, ry = 0) { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); return b; }
 function tube(T, g, m, r1, r2, len, x, y, z, seg = 14) { const c = new T.Mesh(new T.CylinderGeometry(r1, r2, len, seg), m); c.rotation.x = -Math.PI / 2; c.position.set(x, y, z); g.add(c); return c; }
@@ -25,23 +26,6 @@ function merge(T, g) {
     const joined = new T.BufferGeometry(); joined.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); joined.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.add(new T.Mesh(joined, material));
   }
   return out;
-}
-
-export function buildTanker(T) {
-  const g = new T.Group(), body = mat(T, 0xb9bec4, { metalness: 0.35, roughness: 0.45 }), dark = mat(T, 0x3a3f45), glass = mat(T, 0x10151a, { roughness: 0.15 });
-  tube(T, g, body, 1.85, 1.85, 28, 0, 0, 0, 20); tube(T, g, body, 0.5, 1.85, 5, 0, -0.2, -16.5, 20); tube(T, g, body, 1.85, 0.5, 9, 0, 0.7, 18.3, 20);
-  box(T, g, glass, 2, 0.6, 1.2, 0, 1, -15.2);
-  for (const s of [-1, 1]) {
-    plate(T, g, body, [[s * 1.5, -6], [s * 20, 8], [s * 20, 10.5], [s * 1.5, 3]], -0.6, 0.45); plate(T, g, body, [[s * 0.8, 16], [s * 6.5, 20.5], [s * 6.5, 22.3], [s * 0.8, 20]], 1.1, 0.25);
-    for (const [x, z] of [[8, -1.5], [14, 3]]) { tube(T, g, body, 0.8, 0.65, 4.2, s * x, -1.7, z); tube(T, g, dark, 0.66, 0.66, 0.1, s * x, -1.7, z - 2.15); box(T, g, body, 0.2, 1, 2, s * x, -1, z + 0.8); }
-  }
-  const fin = plate(T, g, body, [[1.5, 14.5], [8.5, 20], [8.5, 22.5], [1.5, 21.5]], 0, 0.3); fin.rotation.set(-Math.PI / 2, -Math.PI / 2, 0); fin.position.x = 0.15;
-  // The boom, ending where tanker.js expects the jet: 32 m back and 11 m down.
-  const boom = new T.Group(); boom.position.set(0, -1.6, 17); const len = Math.hypot(15, 9.4); tube(T, boom, dark, 0.16, 0.2, len, 0, 0, len / 2, 8); box(T, boom, body, 2, 0.08, 0.7, 0, 0.1, len * 0.62); boom.rotation.x = Math.atan2(9.4, 15); g.add(boom);
-  // Lights on the belly that the pilot lines up with: they turn green when connected.
-  const lamp = new T.MeshBasicMaterial({ color: 0xffb020 }); for (const x of [-0.7, 0.7]) box(T, g, lamp, 0.25, 0.1, 5, x, -1.88, -5);
-  g.userData.setConnected = on => lamp.color.setHex(on ? 0x30ff70 : 0xffb020);
-  return merge(T, g);
 }
 
 function bomber(T, g, m, dark, x, z, ry) {

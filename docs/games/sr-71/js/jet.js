@@ -47,6 +47,9 @@ export function createJet(THREE) {
     c.fillStyle = '#b9bcc2'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.36 : r * 0.9; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); c.restore(); };
   star(-6.75, 26.3, 0.52);
   for (const q of [-1, 1]) { c.save(); c.translate(px(0.98 * q), py(13.3)); c.rotate(q > 0 ? -Math.PI / 2 : Math.PI / 2); c.scale(HH / LEN, W / (2 * HALF)); c.fillStyle = '#c9cbd0'; c.font = '700 0.52px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('U.S. AIR FORCE', 0, 0, 4.4); c.restore(); }
+  // refueling door behind the cockpit: the open slot, and the outline the boom operator aims for
+  c.fillStyle = '#08080a'; c.fillRect(px(-0.2), py(10.72), px(0.2) - px(-0.2), py(11.3) - py(10.72)); c.fillStyle = '#8d8f92'; c.fillRect(px(-0.13), py(11.02), px(0.13) - px(-0.13), py(11.18) - py(11.02));
+  c.strokeStyle = '#d9dbde'; c.lineWidth = 4; c.strokeRect(px(-0.46), py(10.45), px(0.46) - px(-0.46), py(11.75) - py(10.45));
   const skin = new THREE.CanvasTexture(cv); skin.colorSpace = THREE.SRGBColorSpace; skin.anisotropy = 8; skin.flipY = false;
 
   const paint = new THREE.MeshStandardMaterial({ map: skin, color: 0xf2f3f6, roughness: 0.55, metalness: 0.25 });
@@ -113,7 +116,13 @@ export function createJet(THREE) {
       }` });
   const glowCv = document.createElement('canvas'); glowCv.width = glowCv.height = 64; { const g = glowCv.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,235,205,1)'); r.addColorStop(0.25, 'rgba(255,170,90,.5)'); r.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
   const glowTx = new THREE.CanvasTexture(glowCv); glowTx.colorSpace = THREE.SRGBColorSpace;
-  const hot = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
+  // looking up the tailpipe: soot-dark walls, the flame holder's rings and spokes, and the turbine glowing behind them
+  const pipeCv = document.createElement('canvas'); pipeCv.width = pipeCv.height = 256; { const g = pipeCv.getContext('2d'), r = g.createRadialGradient(128, 128, 8, 128, 128, 128); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+    for (const [p, k] of [[0, '#5a5a5a'], [0.2, '#b8b8b8'], [0.42, '#ffffff'], [0.62, '#8a8a8a'], [0.8, '#2c2c2c'], [1, '#050505']]) r.addColorStop(p, k); g.fillStyle = r; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.62)'; g.lineWidth = 3; for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; g.beginPath(); g.moveTo(128 + Math.cos(a) * 26, 128 + Math.sin(a) * 26); g.lineTo(128 + Math.cos(a) * 74, 128 + Math.sin(a) * 74); g.stroke(); }
+    g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 6; for (const q of [38, 57, 76]) { g.beginPath(); g.arc(128, 128, q, 0, 7); g.stroke(); } g.fillStyle = '#0c0c0c'; g.beginPath(); g.arc(128, 128, 22, 0, 7); g.fill(); }
+  const pipeTx = new THREE.CanvasTexture(pipeCv); pipeTx.colorSpace = THREE.SRGBColorSpace;
+  const hot = new THREE.MeshBasicMaterial({ color: 0x000000, map: pipeTx, fog: false });
 
   for (const q of [-1, 1]) {
     const pod = new THREE.Group(); pod.position.set(q * NAC_X, NAC_Y, 0); root.add(pod);

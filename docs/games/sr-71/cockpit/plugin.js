@@ -1,6 +1,9 @@
 // Add-on for the game: export default { id, init, update }.
 // Reads game.state, game.state.nav and, when the mission is present, game.mission.state.
 import { createCockpit } from './cockpit.js';
+import { SUN_DIR } from '../js/atmos.js';
+
+const SUN_BEARING = Math.atan2(SUN_DIR[0], -SUN_DIR[2]) * 180 / Math.PI;
 
 let cockpit = null;
 
@@ -11,6 +14,7 @@ export function readings(state, mission) {
   return {
     ...state,
     tankerContact: !!(nav.tankerContact || (m.tanker && m.tanker.connected)),
+    sunRelDeg: SUN_BEARING - (state.headingDeg || 0), // where the sun is, clockwise from the nose
     navBearingDeg: nav.bearingDeg,
     navDistanceNm: nav.distanceNm,
     threat: m.threat,

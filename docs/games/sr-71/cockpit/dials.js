@@ -50,16 +50,20 @@ function band(c, a0, a1, color, r = 91, w = 7) {
   c.lineWidth = w; c.strokeStyle = color; c.stroke();
 }
 function needle(c, deg, len, w, o = {}) {
-  c.save(); c.rotate(deg * RAD);
-  c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 4; c.shadowOffsetY = 2;
-  c.beginPath();
-  c.moveTo(-w / 2, o.tail || 14); c.lineTo(-w / 2, -len + w * 1.4); c.lineTo(0, -len);
-  c.lineTo(w / 2, -len + w * 1.4); c.lineTo(w / 2, o.tail || 14); c.closePath();
-  c.fillStyle = o.color || INK; c.fill(); c.restore();
+  // A dark copy a little lower is the needle's shadow on the face. It costs far less than a blurred one.
+  for (const [dy, fill] of [[5, 'rgba(0,0,0,.5)'], [0, o.color || INK]]) {
+    c.save(); c.translate(dy * 0.5, dy); c.rotate(deg * RAD); c.beginPath();
+    c.moveTo(-w / 2, o.tail || 14); c.lineTo(-w / 2, -len + w * 1.4); c.lineTo(0, -len);
+    c.lineTo(w / 2, -len + w * 1.4); c.lineTo(w / 2, o.tail || 14); c.closePath();
+    c.fillStyle = fill; c.fill();
+    if (!dy) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, -len + w * 1.4, w / 2, len - w * 1.4 + (o.tail || 14)); } // folded along the middle
+    c.restore();
+  }
 }
 function hub(c, r = 9) {
   c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = '#0c0d0e'; c.fill();
-  c.lineWidth = 1.5; c.strokeStyle = '#4a4c4c'; c.stroke();
+  c.lineWidth = 1.5; c.strokeStyle = '#5c5f5f'; c.stroke();
+  c.beginPath(); c.arc(-r * 0.25, -r * 0.3, r * 0.35, 0, 7); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
 }
 function windowBox(c, x, y, w, h) {
   c.fillStyle = '#050606'; c.fillRect(x - w / 2, y - h / 2, w, h);
@@ -77,7 +81,7 @@ function pair(c, table, l, r, len = 80) {
     const a = angleFor(table, v);
     needle(c, a, len, 11);
     const [x, y] = polar(a, len * 0.55);
-    text(c, name, x, y, 13, { color: '#111' });
+    text(c, name, x, y, 14, { color: '#111' });
   }
   hub(c);
 }
@@ -101,10 +105,9 @@ function rpmDial(i) {
     help: 'How fast this engine is spinning. The number on the dial times 100 is turns per minute.',
     value: (s) => (s.engines[i].rpm === null ? 'No reading' : `${whole(s.engines[i].rpm)} turns a minute`),
     face(c) {
-      scale(c, RPM, 500, [0, 20, 40, 60, 80, 100].map((n) => [n * 100, String(n)]), { size: 22 });
+      scale(c, RPM, 500, [0, 20, 40, 60, 80, 100].map((n) => [n * 100, String(n)]), { size: 34, labelR: 56 });
       band(c, angleFor(RPM, 6000), angleFor(RPM, 7300), '#4f9a5c');
       tick(c, angleFor(RPM, 7400), 74, 96, 6, RED);
-      text(c, i ? 'R' : 'L', 0, -26, 24); text(c, 'RPM', 0, 26, 17);
     },
     live(c, s) {
       const v = s.engines[i].rpm;
@@ -119,12 +122,12 @@ function egtDial(i) {
     help: 'How hot the gas leaving this engine is, in degrees Celsius. EGT is short for exhaust gas temperature.',
     value: (s) => (s.engines[i].egtC === null ? 'No reading' : `${whole(s.engines[i].egtC)} °C`),
     face(c) {
-      windowBox(c, 0, -14, 132, 58);
-      text(c, `${i ? 'R' : 'L'} EGT °C`, 0, 42, 26);
+      windowBox(c, 0, -14, 144, 66);
+      text(c, 'EGT °C', 0, 47, 40, { max: 140 });
     },
     live(c, s) {
       const v = s.engines[i].egtC;
-      text(c, v === null ? 'OFF' : String(Math.round(v)).padStart(3, '0'), 0, -12, 52, { color: v === null ? RED : INK });
+      text(c, v === null ? 'OFF' : String(Math.round(v)).padStart(3, '0'), 0, -11, 62, { color: v === null ? RED : INK });
     },
   };
 }
@@ -136,12 +139,12 @@ export const dials = {
     value: (s) => (s.keas === null ? 'No reading' : `${whole(s.keas)} knots${s.mach === null ? '' : `, Mach ${s.mach.toFixed(2)}`}`),
     face(c) {
       scale(c, SPEED, 20, [1, 2, 3, 4, 5, 6].map((n) => [n * 100, String(n)]), { size: 26, labelR: 62 });
-      windowBox(c, 0, 23, 62, 25);
-      text(c, 'KNOTS × 100', 0, -24, 10); text(c, 'MACH', -7, 44, 10);
+      windowBox(c, 0, 29, 66, 29);
+      text(c, 'KNOTS', 0, -38, 15); text(c, '× 100', 0, -22, 15); text(c, 'MACH', -14, 53, 15);
     },
     live(c, s) {
       if (s.keas === null) return offFlag(c);
-      text(c, s.mach === null ? '--' : s.mach.toFixed(2), 0, 24, 23);
+      text(c, s.mach === null ? '--' : s.mach.toFixed(2), 0, 30, 27);
       needle(c, angleFor(SPEED, s.keas), 86, 10); hub(c);
     },
   },
@@ -173,12 +176,14 @@ export const dials = {
         const yy = (s.pitchDeg - p) * px;
         c.fillStyle = p > 0 ? '#23282a' : INK;
         c.fillRect(-20, yy - 1, 40, 2);
-        text(c, String(Math.abs(p)), 33, yy, 13, { color: p > 0 ? '#23282a' : INK });
+        text(c, String(Math.abs(p)), 35, yy, 16, { color: p > 0 ? '#23282a' : INK });
       }
       // ground lines running to the horizon, as on the photo
       c.strokeStyle = 'rgba(236,231,216,.35)'; c.lineWidth = 1.2;
       for (const x of [-120, -60, 0, 60, 120]) { c.beginPath(); c.moveTo(x * 0.15, y); c.lineTo(x, y + 90); c.stroke(); }
       c.restore();
+      const ball = c.createRadialGradient(-22, -30, 12, 0, 0, R); ball.addColorStop(0, 'rgba(255,255,255,.14)'); ball.addColorStop(0.5, 'rgba(0,0,0,0)'); ball.addColorStop(1, 'rgba(0,0,0,.62)');
+      c.fillStyle = ball; c.beginPath(); c.arc(0, 0, R + 0.5, 0, 7); c.fill();
       for (const a of [-60, -30, -20, -10, 0, 10, 20, 30, 60]) tick(c, 180 + a, 86, a % 30 ? 92 : 97, 2.5);
       c.save(); c.rotate((180 - s.rollDeg) * RAD);
       c.beginPath(); c.moveTo(0, -86); c.lineTo(-7, -73); c.lineTo(7, -73); c.closePath(); c.fillStyle = YELLOW; c.fill(); c.restore();
@@ -196,7 +201,7 @@ export const dials = {
     face(c) {
       for (let i = 0; i < 50; i++) tick(c, i * 7.2, i % 5 ? 86 : 80, 94, i % 5 ? 2 : 4);
       for (let i = 0; i < 10; i++) { const [x, y] = polar(i * 36, 65); text(c, String(i), x, y, 26); }
-      text(c, 'ALT', -30, 16, 13);
+      text(c, 'FEET', 0, 30, 15);
     },
     live(c, s) {
       const a = s.altitudeFt;
@@ -214,17 +219,17 @@ export const dials = {
     help: 'The three numbers that matter most: speed, height and Mach. Mach 1 is the speed of sound. Mach 3 is three times that.',
     value: (s) => (s.mach === null || s.altitudeFt === null ? 'No reading' : `Mach ${s.mach.toFixed(2)} at ${whole(s.altitudeFt)} feet`),
     face(c) {
-      for (const [y, label] of [[-62, 'KEAS (KNOTS)'], [0, 'ALTITUDE (FT)'], [62, 'MACH']]) {
-        windowBox(c, 0, y - 8, 164, 38); text(c, label, 0, y + 20, 12);
+      for (const [y, label] of [[-64, 'SPEED (KNOTS)'], [0, 'HEIGHT (FEET)'], [64, 'MACH']]) {
+        windowBox(c, 0, y - 9, 168, 38); text(c, label, 0, y + 20, 15);
       }
     },
     live(c, s) {
       const rows = [
-        [-62, s.keas, (v) => String(Math.round(v))],
+        [-64, s.keas, (v) => String(Math.round(v))],
         [0, s.altitudeFt, (v) => whole(Math.round(v / 100) * 100)],
-        [62, s.mach, (v) => v.toFixed(2)],
+        [64, s.mach, (v) => v.toFixed(2)],
       ];
-      for (const [y, v, f] of rows) text(c, v === null ? 'OFF' : f(v), 0, y - 7, 37, { color: v === null ? RED : INK });
+      for (const [y, v, f] of rows) text(c, v === null ? 'OFF' : f(v), 0, y - 8, 38, { color: v === null ? RED : INK });
     },
   },
   compass: {
@@ -239,12 +244,12 @@ export const dials = {
     face() {},
     live(c, s) {
       if (s.headingDeg === null) return offFlag(c);
-      if (s.navDistanceNm !== null) { text(c, whole(s.navDistanceNm), -76, -88, 19); text(c, 'MILES', -76, -73, 11); }
+      if (s.navDistanceNm !== null) { text(c, whole(s.navDistanceNm), -74, -88, 20); text(c, 'MILES', -74, -72, 15); }
       c.save(); c.rotate(-s.headingDeg * RAD);
       for (let i = 0; i < 72; i++) tick(c, i * 5, i % 2 ? 82 : 78, 88, i % 2 ? 1.6 : 2.6);
       const names = { 0: 'N', 9: 'E', 18: 'S', 27: 'W' };
       for (let i = 0; i < 36; i += 3) {
-        c.save(); c.rotate(i * 10 * RAD); text(c, names[i] || String(i), 0, -65, names[i] ? 24 : 16); c.restore();
+        c.save(); c.rotate(i * 10 * RAD); text(c, names[i] || String(i), 0, -65, names[i] ? 25 : 17); c.restore();
       }
       c.beginPath(); c.arc(0, 0, 51, 0, 7); c.strokeStyle = '#55585a'; c.lineWidth = 1.5; c.stroke();
       if (s.navBearingDeg !== null) {
@@ -276,7 +281,7 @@ export const dials = {
         }
       }
       tick(c, climbAngle(6000), 78, 94, 4); tick(c, climbAngle(-6000), 78, 94, 4);
-      text(c, '6', 66, 0, 24); text(c, 'UP', 0, -30, 14); text(c, 'DOWN', 0, 30, 14);
+      text(c, '6', 66, 0, 24); text(c, 'UP', 0, -30, 16); text(c, 'DOWN', 0, 30, 16);
     },
     live(c, s) {
       if (s.verticalSpeedFpm === null) return offFlag(c);
@@ -288,9 +293,8 @@ export const dials = {
     help: 'How hot the air is as it reaches the engines. Flying faster heats it up. Slow down before the needle reaches the red mark.',
     value: (s) => (s.citC === null ? 'No reading' : `${whole(s.citC)} °C (limit ${LIMITS.citC})`),
     face(c) {
-      scale(c, CIT, 25, [0, 200, 300, 400, 500].map((n) => [n, String(n)]), { size: 21, labelR: 58 });
+      scale(c, CIT, 25, [0, 200, 400, 500].map((n) => [n, String(n)]), { size: 34, labelR: 47 });
       tick(c, angleFor(CIT, LIMITS.citC), 74, 97, 9, RED);
-      text(c, 'INLET', 0, 24, 13); text(c, '°C', 4, 42, 15);
     },
     live(c, s) { if (s.citC === null) return offFlag(c); needle(c, angleFor(CIT, s.citC), 82, 11); hub(c); },
   },
@@ -300,8 +304,7 @@ export const dials = {
     value: (s) => (s.cipPsi === null ? 'No reading' : `${s.cipPsi.toFixed(1)} pounds per square inch`),
     face(c) {
       band(c, 190, 240, '#c9482f'); band(c, 482, 515, '#c9482f');
-      scale(c, CIP, 1, [5, 10, 15, 20, 25].map((n) => [n, String(n)]), { size: 22 });
-      text(c, 'PSIA', 0, 34, 16);
+      scale(c, CIP, 1, [5, 10, 15, 20, 25].map((n) => [n, String(n)]), { size: 34, labelR: 57 });
     },
     live(c, s) { if (s.cipPsi === null) return offFlag(c); needle(c, angleFor(CIP, s.cipPsi), 82, 11); hub(c); },
   },
@@ -310,8 +313,8 @@ export const dials = {
     help: 'The pointed cones in front of the engines slide backwards as you go faster. They slow the air down so the engines can use it. This shows how many inches they have moved.',
     value: (s) => { const [l, r] = s.engines.map((e) => e.spikeIn); return l === null || r === null ? 'No reading' : `Left ${l.toFixed(0)} in, right ${r.toFixed(0)} in`; },
     face(c) {
-      scale(c, SPIKE, 1, [0, 5, 10, 15, 20, 25].map((n) => [n, String(n)]), { size: 21 });
-      text(c, 'SPIKE', 0, 34, 17); text(c, 'IN AFT', 0, 54, 14);
+      scale(c, SPIKE, 1, [0, 5, 10, 15, 20, 25].map((n) => [n, String(n)]), { size: 34, labelR: 57 });
+      text(c, 'IN', 0, 52, 34);
     },
     live(c, s) { pair(c, SPIKE, s.engines[0].spikeIn, s.engines[1].spikeIn, 82); },
   },
@@ -320,9 +323,8 @@ export const dials = {
     help: 'How heavy you feel. At 1 you feel normal. At 2 you feel twice as heavy.',
     value: (s) => (s.gLoad === null ? 'No reading' : `${s.gLoad.toFixed(1)} times your normal weight`),
     face(c) {
-      scale(c, GLOAD.slice(1), 0.2, [0, 1, 2, 3].map((n) => [n, String(n)]), { size: 28, labelR: 58 });
-      tick(c, 112, 78, 94, 4); text(c, '-1', 54, 30, 22);
-      text(c, 'G', 0, 26, 22);
+      scale(c, GLOAD.slice(1), 0.2, [0, 1, 2, 3].map((n) => [n, String(n)]), { size: 36, labelR: 57 });
+      tick(c, 112, 78, 94, 4); text(c, '-1', 50, 34, 34);
     },
     live(c, s) {
       if (s.gLoad === null) return offFlag(c);
@@ -337,13 +339,12 @@ export const dials = {
     value: (s) => (s.fuelLb === null ? 'No reading' : `${whole(s.fuelLb)} pounds (${Math.round((s.fuelLb / LIMITS.fuelFullLb) * 100)}% full)`),
     face(c) {
       band(c, angleFor(FUEL, 0), angleFor(FUEL, LIMITS.fuelLowLb), RED);
-      scale(c, FUEL, 5000, [0, 20, 40, 60, 80].map((n) => [n * 1000, String(n)]), { size: 23, labelR: 60 });
-      windowBox(c, 0, 44, 98, 32);
-      text(c, 'FUEL LB × 1000', 0, 74, 11);
+      scale(c, FUEL, 5000, [0, 20, 40, 60, 80].map((n) => [n * 1000, String(n)]), { size: 27, labelR: 58 });
+      windowBox(c, 0, 48, 112, 36);
     },
     live(c, s) {
       if (s.fuelLb === null) return offFlag(c);
-      text(c, whole(Math.round(s.fuelLb / 100) * 100), 0, 45, 25);
+      text(c, whole(Math.round(s.fuelLb / 100) * 100), 0, 49, 30);
       needle(c, angleFor(FUEL, s.fuelLb), 82, 9, { tail: 10 }); hub(c);
     },
   },
@@ -364,7 +365,6 @@ export const dials = {
       c.strokeStyle = 'rgba(134,220,146,.32)'; c.lineWidth = 1.5;
       for (const r of [32, 62]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); }
       for (let i = 0; i < 12; i++) tick(c, i * 30, 86, 94, 2, 'rgba(134,220,146,.6)');
-      text(c, 'MISSILE', 0, -56, 14, { color: '#a9c9ae' }); text(c, 'WARNING', 0, -40, 14, { color: '#a9c9ae' });
     },
     live(c, s, now) {
       const t = s.threat;
@@ -380,11 +380,11 @@ export const dials = {
         }
       }
       c.fillStyle = GREEN; c.beginPath(); c.moveTo(0, -15); c.lineTo(4, 0); c.lineTo(11, 12); c.lineTo(-11, 12); c.lineTo(-4, 0); c.closePath(); c.fill();
-      const lines = { none: 'CLEAR', search: 'RADAR SEES YOU', track: 'RADAR LOCK', launch: 'MISSILE' };
+      const lines = { none: 'CLEAR', search: 'SEEN', track: 'LOCKED', launch: 'MISSILE' };
       let label = lines[t.level];
-      if (t.level === 'launch' && t.timeToImpactS !== null) label += ` ${Math.max(0, Math.ceil(t.timeToImpactS))}s`;
-      c.fillStyle = 'rgba(5,12,8,.88)'; c.fillRect(-70, 38, 140, 27);
-      text(c, label, 0, 52, 19, { color: col, max: 134 });
+      if (t.level === 'launch' && t.timeToImpactS !== null) label = `${Math.max(0, Math.ceil(t.timeToImpactS))} SEC`;
+      c.fillStyle = 'rgba(5,12,8,.88)'; c.fillRect(-62, 38, 124, 32);
+      text(c, label, 0, 55, 27, { color: col, max: 118, weight: 700 });
     },
   },
   camera: {
@@ -397,14 +397,15 @@ export const dials = {
       return k.inFrame ? 'Target in view' : `Looking for ${k.targetName || 'the target'}`;
     },
     face(c) {
-      c.fillStyle = '#07100a'; c.fillRect(-94, -94, 188, 188);
+      const g = c.createRadialGradient(0, 0, 20, 0, 0, 140); g.addColorStop(0, '#13261a'); g.addColorStop(1, '#050b07');
+      c.fillStyle = g; c.fillRect(-94, -94, 188, 188);
     },
     live(c, s) {
       const k = s.camera;
       if (k.mode === 'off') { text(c, 'CAMERA OFF', 0, 0, 22, { color: '#8f9490' }); return; }
       const ready = k.mode === 'on' && k.inFrame;
       const col = ready ? GREEN : k.mode === 'on' ? INK : '#8f9490';
-      text(c, k.targetName || 'NO TARGET', 0, -78, 18, { color: col, max: 176 });
+      text(c, k.targetName || 'NO TARGET', 0, -78, 20, { color: col, max: 176 });
       c.strokeStyle = col; c.lineWidth = ready ? 5 : 2.5;
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         c.beginPath(); c.moveTo(sx * 48, sy * 28 - 12); c.lineTo(sx * 48, sy * 48 - 12); c.lineTo(sx * 26, sy * 48 - 12); c.stroke();
@@ -415,11 +416,11 @@ export const dials = {
         c.fillStyle = col; c.beginPath(); c.arc(x, y - 12, 8, 0, 7); c.fill();
       }
       const line = k.mode === 'standby' ? 'STANDBY' : ready ? 'IN VIEW' : k.targetDistanceNm !== null ? `${whole(k.targetDistanceNm)} MILES` : 'SEARCHING';
-      text(c, line, 0, 53, 21, { color: col, max: 176 });
+      text(c, line, 0, 55, 22, { color: col, max: 176 });
       const bits = [];
-      if (k.photosTaken !== null && k.photosNeeded !== null) bits.push(`PHOTOS ${k.photosTaken} OF ${k.photosNeeded}`);
+      if (k.photosTaken !== null && k.photosNeeded !== null) bits.push(`PHOTOS ${k.photosTaken}/${k.photosNeeded}`);
       if (k.framesLeft !== null) bits.push(`FILM ${k.framesLeft}`);
-      text(c, bits.join('   '), 0, 80, 14, { max: 180 });
+      text(c, bits.join('  '), 0, 81, 18, { max: 180 });
     },
   },
 };

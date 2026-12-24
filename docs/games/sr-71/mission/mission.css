@@ -28,7 +28,7 @@ body.mx-danger-on #message { top: calc(188px + env(safe-area-inset-top, 0px)); }
 .mx-skip { position: absolute; left: 50%; top: 152px; transform: translateX(-50%); }
 .mx-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .mx-mark i { position: absolute; width: 22px; height: 22px; left: -12px; top: -12px; border: 2px solid #f0b545; transform: rotate(45deg); box-sizing: border-box; }
-.mx-mark span { position: absolute; left: 20px; top: -11px; }
+.mx-mark span { position: absolute; left: 18px; top: -13px; padding: 2px 8px; border-radius: 4px; background: rgba(8, 12, 18, .58); font-weight: 600; } .mx-mark span:empty { display: none; }
 .mx-mark.mx-danger i { border-color: #ff5747; border-radius: 50%; } .mx-mark.mx-danger span { color: #ffb3aa; }
 .mx-finder { position: absolute; right: 10px; top: 104px; width: 148px; background: rgba(8, 12, 18, .72); border: 1px solid #7d817a; border-radius: 6px; padding: 8px; box-sizing: border-box; font-size: 13px; text-align: center; }
 .mx-glass { position: relative; height: 118px; border: 1px solid #7d817a; margin-bottom: 6px; overflow: hidden; }

@@ -4,11 +4,13 @@ export function createAirfield(THREE, terrain) {
   const flat = (m, o) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o * 20 });
   let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 4096; const c = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 4096; const c = cv.getContext('2d'); c.scale(2, 1);
   const X = x => (x / WIDTH + 0.5) * 256, S = m => m / LENGTH * 4096;
   c.fillStyle = '#57585a'; c.fillRect(0, 0, 256, 4096);
   for (let i = 0; i < 2600; i++) { const v = 70 + rnd() * 40 | 0; c.fillStyle = `rgba(${v},${v},${v},.16)`; c.fillRect(rnd() * 256, rnd() * 4096, 6 + rnd() * 40, 4 + rnd() * 30); }
-  c.fillStyle = 'rgba(20,20,20,.05)'; for (let i = 0; i < 240; i++) { const e = rnd() < 0.5 ? 1 : -1, y = 2048 + e * (2048 - S(280 + rnd() * 500)); c.fillRect(X((rnd() < 0.5 ? -3 : 3) + rnd() * 1.5 - 1), y, 7, S(120)); }
+  // poured in slabs, with tar in the joints, then years of thin, fading tyre streaks where the wheels touch down
+  c.fillStyle = 'rgba(24,24,26,.5)'; for (let x = -22.5; x <= 22.5; x += 7.5) c.fillRect(X(x), 0, 0.6, 4096); for (let y = 0; y < 4096; y += 9) { c.fillStyle = `rgba(24,24,26,${0.2 + rnd() * 0.25})`; c.fillRect(0, y, 256, 1); }
+  for (let i = 0; i < 520; i++) { const e = rnd() < 0.5 ? 1 : -1, l = S(50 + rnd() * 210), y = 2048 + e * (2048 - S(270 + rnd() * 620)), lean = (rnd() - 0.5) * (rnd() - 0.5) * 9, x = X((rnd() < 0.5 ? -2.7 : 2.7) + (rnd() + rnd() + rnd() - 1.5) * 2.6), k = c.createLinearGradient(0, y, 0, y + l); k.addColorStop(0, 'rgba(14,14,15,0)'); k.addColorStop(0.12, `rgba(14,14,15,${0.10 + rnd() * 0.16})`); k.addColorStop(1, 'rgba(14,14,15,0)'); c.strokeStyle = k; c.lineWidth = 0.7 + rnd() * 0.8; c.beginPath(); c.moveTo(x, y); c.lineTo(x + lean, y + l); c.stroke(); }
   c.fillStyle = '#e4e4e0'; for (const x of [-28, 27]) c.fillRect(X(x), 0, 4, 4096);
   for (let m = 330; m < LENGTH - 330; m += 60) c.fillRect(X(-0.45), S(m), 4, S(36));
   for (const end of [0, 1]) { c.save(); if (end) { c.translate(256, 4096); c.rotate(Math.PI); }

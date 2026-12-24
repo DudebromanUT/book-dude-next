@@ -3,6 +3,7 @@ import { createMission } from './mission.js';
 import { PLANS } from './plans.js';
 import { buildTanker, buildSite, buildRadar, buildMissile } from './models.js';
 import { takePhoto } from './darkroom.js';
+import { RECEPTACLE } from './models-tanker.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const miles = nm => { const d = nm * 1.15078; return d < 10 ? d.toFixed(1) : Math.round(d); };
@@ -98,6 +99,26 @@ function finder(game, state) {
   ui.dot.style.left = Math.max(4, Math.min(96, 50 + side / 45 * 50)) + '%'; ui.dot.style.top = Math.max(4, Math.min(96, 50 - ahead / 22 * 50)) + '%';
   ui.finder.classList.toggle('mx-ready', c.inFrame); ui.finderText.textContent = c.inFrame ? 'Take the photo!' : ahead > 22 ? 'Coming up...' : 'Not in view'; ui.film.textContent = `Film left: ${c.framesLeft}`;
 }
+/** Near the tanker: the boom follows the jet's fuel door, the pilot looks up at the guide lights, and the outside cameras show both aircraft. */
+let near = 0, side = 0, away = false, P, Q;
+function refuelView(game, state, t, dt) {
+  const T = game.THREE, on = !!t, ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate)); P ||= new T.Vector3(); Q ||= new T.Quaternion();
+  if (on) {
+    P.set(...RECEPTACLE).applyQuaternion(Q.setFromEuler(game.jet.root.rotation)); P.x += state.x - t.x; P.y += state.y - t.y; P.z += state.z - t.z; P.applyQuaternion(Q.setFromEuler(tanker.rotation).invert());
+    tanker.userData.update(dt, { at: P.toArray(), connected: t.connected, below: t.belowM, behind: t.behindM });
+  }
+  near = ease(near, on && t.distanceM < 260 ? 1 : 0, 1.1); side = ease(side, on && t.connected ? 1 : 0, .9);
+  game.lookUp = near < .002 ? 0 : near; game.swing = side < .002 ? 0 : side * .42;
+  const close = on && t.distanceM < 900; if (away && !close && game.view === 'boom') game.setView('chase'); away = close;
+}
+const refuelling = () => !!m?.tanker && m.tanker.distanceM < 900;
+function boomCamera(game) { // lying in the boom operator's bay, looking back at the jet
+  return (c, s) => { const t = m.tanker; if (!t) return game.views.chase(c, s, 0, true); const h = tanker.rotation.y, z = 9.4, x = 1.5; c.position.set(t.x - s.x + Math.sin(h) * z + Math.cos(h) * x, t.y - 2.5, t.z - s.z + Math.cos(h) * z - Math.sin(h) * x); c.lookAt(0, s.y + 2.2, 0); c.rotateY(-game.controls.look.yaw * .5); c.rotateX(-game.controls.look.pitch * .5); c.fov = c.aspect < 1 ? 62 : 46; c.near = 1; };
+}
+function formation(game, usual) { // the fly-by view keeps station beside the pair instead of being left behind
+  return (c, s, dt, snap) => { const t = m.tanker; if (!t || t.distanceM > 160) return usual(c, s, dt, snap);
+    const h = tanker.rotation.y - 1.3 + game.controls.look.yaw, x = (t.x - s.x) * .62, z = (t.z - s.z) * .62, y = (s.y + t.y) / 2, d = c.aspect < 1 ? 104 : 70; c.position.set(x - Math.sin(h) * d, y + 7 + Math.sin(game.controls.look.pitch) * d, z - Math.cos(h) * d); c.lookAt(x, y, z); c.fov = 46; c.near = 4; };
+}
 function handle(e, state, game) {
   if (e.type === 'say') game.hud.message(e.text, e.secs);
   if (e.type === 'fuel') game.flight.addFuel(e.lb);
@@ -132,6 +153,7 @@ export default {
       jammer: game.controls.addButton({ id: 'jammer', label: 'Jammer', onPress: act(() => ({ type: 'ecm', on: !m.state.threat.ecmOn })) })
     };
     game.on('landing', e => m.landed(e.sinkFpm || 0));
+    game.views.flyby = formation(game, game.views.flyby); game.registerView('boom', boomCamera(game), 'Tanker', refuelling);
     choose(game, plan); hide(); start(game);
   },
   // Starting a free flight from the menu ends the mission.
@@ -140,7 +162,8 @@ export default {
   update(dt, state, game) {
     const s = m.state, t = m.tanker, busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit';
     if (wanted && !game.crashing?.()) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
-    tanker.visible = !!t; if (t) { tanker.position.set(t.x, t.y, t.z); tanker.rotation.y = -t.headingDeg * Math.PI / 180; tanker.userData.setConnected(t.connected); }
+    tanker.visible = !!t; if (t) { tanker.position.set(t.x, t.y, t.z); tanker.rotation.y = -t.headingDeg * Math.PI / 180; }
+    refuelView(game, state, t, dt);
     for (const slot of missiles) {
       const live = m.defences.missiles.find(x => x.id === slot.id) || m.defences.missiles.find(x => !missiles.some(o => o.id === x.id)); slot.g.visible = !!live;
       if (live) { if (slot.id !== live.id) { slot.id = live.id; slot.g.userData.reset(); } slot.g.userData.update(dt, live, live.age < 22); } else slot.id = 0;

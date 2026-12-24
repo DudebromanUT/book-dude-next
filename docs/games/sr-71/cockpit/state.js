@@ -64,6 +64,7 @@ export function normalize(raw) {
     gearDown: !!s.gearDown,
     chuteOut: !!s.chuteOut,
     tankerContact: !!s.tankerContact,
+    sunRelDeg: num(s.sunRelDeg),
     navBearingDeg: num(s.navBearingDeg),
     navDistanceNm: num(s.navDistanceNm),
     citC: cit !== null ? cit : mach !== null && alt !== null ? inletTempC(mach, alt) : null,

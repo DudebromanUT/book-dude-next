@@ -51,7 +51,7 @@ const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 views.chase = (c, s, dt, snap) => {
   const k = snap ? 1 : 1 - Math.exp(-dt * 2.4);
   cam.yaw += angle(s.headingRad - cam.yaw) * k; cam.pitch += (s.pitchRad * 0.75 - cam.pitch) * k;
-  const portrait = c.aspect < 1 ? 1.45 : 1, look = controls.look, yaw = cam.yaw + look.yaw, el = 0.17 - cam.pitch + look.pitch, d = cam.dist * portrait;
+  const portrait = c.aspect < 1 ? 1.45 : 1, look = controls.look, yaw = cam.yaw + look.yaw + game.swing, el = 0.17 - cam.pitch + look.pitch, d = cam.dist * portrait;
   c.position.set(-Math.sin(yaw) * Math.cos(el) * d, s.y + Math.sin(el) * d + 1.5, Math.cos(yaw) * Math.cos(el) * d);
   c.position.y = Math.max(c.position.y, surfaceAt(s.x + c.position.x, s.z + c.position.z) + 2.2);
   if (s.afterburnerLevel && !still) c.position.y += Math.sin(s.time * 47) * 0.025 * s.afterburnerLevel;
@@ -64,7 +64,7 @@ views.chase = (c, s, dt, snap) => {
 views.cockpit = (c, s) => {
   const e = new THREE.Euler(s.pitchRad, -s.headingRad, -s.rollRad, 'YXZ'); c.quaternion.setFromEuler(e);
   c.position.set(0, 1.15, -12.6).applyQuaternion(c.quaternion).add(tmp.set(0, s.y, 0));
-  c.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-controls.look.pitch, controls.look.yaw, 0, 'YXZ'))); c.fov = 62; c.near = 1.5;
+  c.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-controls.look.pitch, controls.look.yaw, 0, 'YXZ'))); c.fov = 62 + 5 * game.lookUp; c.near = 1.5;
 };
 views.flyby = (c, s, dt, snap) => {
   const f = cam.fly, far = f && Math.hypot(f.x - s.x, f.y - s.y, f.z - s.z);
@@ -72,12 +72,13 @@ views.flyby = (c, s, dt, snap) => {
   c.position.set(cam.fly.x - s.x, cam.fly.y, cam.fly.z - s.z); c.lookAt(0, s.y, 0); const d = c.position.distanceTo(tmp.set(0, s.y, 0)); c.fov = Math.max(6, Math.min(55, 2 * Math.atan(26 / d) * 57.3)); c.near = 3;
 };
 views.belly = (c, s) => { c.position.set(0, s.y - 3, 0); c.rotation.set(-Math.PI / 2 + controls.look.pitch * 0.6, -s.headingRad + controls.look.yaw, 0); c.fov = 24; c.near = 5; };
-const order = ['chase', 'cockpit', 'flyby', 'belly'], names = { chase: 'Behind', cockpit: 'Cockpit', flyby: 'Fly-by', belly: 'Look down' };
+const only = {}, order = ['chase', 'cockpit', 'flyby', 'belly'], names = { chase: 'Behind', cockpit: 'Cockpit', flyby: 'Fly-by', belly: 'Look down' };
 
 const game = {
   THREE, renderer, scene, camera, world, jet, cockpitScene, cockpitCamera, state, flight, controls, input: controls.input, hud, sound, views, view: 'chase',
   terrain: { heightAt, surfaceAt, flatten }, timeScale: 1, paused: true, guided: false, begin: w => begin(w), resume: () => resume(), normalTime: () => normalTime(), on: flight.on, emit: flight.emit,
-  registerView(name, fn, label = name) { views[name] = fn; names[name] = label; if (!order.includes(name)) order.push(name); },
+  lookUp: 0, swing: 0,                                 // set by the mission near the tanker: 0..1 to look up from the cockpit, radians to swing the chase view aside
+  registerView(name, fn, label = name, when) { views[name] = fn; names[name] = label; if (when) only[name] = when; if (!order.includes(name)) order.push(name); },
   setView(name) { if (!views[name]) return; game.view = name; snap = true; jet.root.visible = name !== 'cockpit' && name !== 'belly'; viewBtn.setLabel(names[name]); flight.emit('view', { name }); },
 };
 // A mission in progress does its own talking and has its own retry screen.
@@ -90,7 +91,7 @@ const brakeBtn = controls.addButton({ id: 'brake', label: 'Brakes', onPress: () 
 const viewBtn = controls.addButton({ id: 'view', label: 'Behind', onPress: nextView }), timeBtn = controls.addButton({ id: 'time', label: 'Time 1×', onPress: nextTime });
 controls.addButton({ id: 'menu', label: 'Pause', onPress: () => openMenu() });
 function gear() { const down = !state.gearDown; if (!flight.setGear(down)) hud.message(down ? 'Too fast for the landing gear. Pull the power back and slow down first.' : 'The gear stays down on the ground.', 3); }
-function nextView() { game.setView(order[(order.indexOf(game.view) + 1) % order.length]); }
+function nextView() { let i = order.indexOf(game.view); do i = (i + 1) % order.length; while (only[order[i]] && !only[order[i]]()); game.setView(order[i]); }
 function nextTime() { game.timeScale = game.timeScale >= 8 ? 1 : game.timeScale === 1 ? 4 : 8; timeBtn.setLabel(`Time ${game.timeScale}×`); timeBtn.setActive(game.timeScale > 1); }
 function normalTime() { game.timeScale = 1; }
 controls.onKey('g', gear); controls.onKey('v', nextView); controls.onKey('t', nextTime); controls.onKey('c', () => flight.setChute(!state.chuteOut));
@@ -166,7 +167,7 @@ function draw(dt, real) {
   if (game.paused && !started) { cam.yaw = -2.5 + performance.now() * (still ? 0 : 0.00003); showcase(); } else views[game.view](camera, state, real, snap);
   // with the instrument panel up, put the horizon in the middle of the windshield
   const pane = game.view === 'cockpit' && !game.paused && game.cockpit?.windshield?.();
-  if (pane && pane.height > 40) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight / 2 - (pane.top ?? pane.y) - pane.height / 2, innerWidth, innerHeight); else if (camera.view) camera.clearViewOffset();
+  if (pane && pane.height > 40) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight / 2 - (pane.top ?? pane.y) - pane.height * (0.5 + 0.36 * game.lookUp), innerWidth, innerHeight); else if (camera.view) camera.clearViewOffset();
   snap = false; camera.updateProjectionMatrix();
   const menuOpen = !$('menu').hidden; if (shown.c !== !game.paused) controls.setVisible(shown.c = !game.paused); if (shown.h !== !menuOpen) hud.setVisible(shown.h = !menuOpen);
   if (!game.paused) {
