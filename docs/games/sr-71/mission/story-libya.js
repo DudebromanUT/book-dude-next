@@ -7,7 +7,7 @@ export const LIBYA_PAGES = [
     'American leaders said secret messages showed that Libya, a country in North Africa, was behind it.'
   ] },
   { title: 'The Strike', text: [
-    'Libya\'s ruler was Muammar Khaddafi. Ten days after the bomb, President Reagan sent planes to strike five places in and around two Libyan cities, Tripoli and Benghazi. They attacked at two in the morning.',
+    'Libya\'s ruler was Muammar Khaddafi. Ten days after the bomb, President Reagan sent planes to strike five places in and around two Libyan cities, Tripoli and Benghazi. They attacked at two in the morning. One target was the walled base where Khaddafi lived. He survived.',
     'France and Spain would not let the American jets from England cross their land. So the crews flew the long way around, about 6,000 miles there and back.'
   ] },
   BLACKBIRD,
@@ -25,7 +25,7 @@ export const LIBYA_NOTES = {
 };
 export const LIBYA_DEBRIEF = [
   { title: 'What Photos Leave Out', text: [
-    'Some bombs missed. They fell on a neighborhood in Tripoli, and ordinary people were killed there. Two American airmen also died when their jet was lost.',
+    'Some bombs missed. They fell on a neighborhood in Tripoli, and ordinary people were killed there. Reports of how many Libyans died in the whole strike range from about 40 to 60. Two American airmen also died when their jet was lost.',
     'A photo from 15 miles up shows buildings and planes. It does not show people. Good leaders have to remember that when they look at one.'
   ] },
   { title: 'A Customer, Not an Ally', text: [
