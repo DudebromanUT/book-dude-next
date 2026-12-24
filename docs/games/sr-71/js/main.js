@@ -55,7 +55,11 @@ views.chase = (c, s, dt, snap) => {
   c.position.set(-Math.sin(yaw) * Math.cos(el) * d, s.y + Math.sin(el) * d + 1.5, Math.cos(yaw) * Math.cos(el) * d);
   c.position.y = Math.max(c.position.y, surfaceAt(s.x + c.position.x, s.z + c.position.z) + 2.2);
   if (s.afterburnerLevel && !still) c.position.y += Math.sin(s.time * 47) * 0.025 * s.afterburnerLevel;
-  tmp.set(Math.sin(cam.yaw) * 5, s.y + 3.2, -Math.cos(cam.yaw) * 5); c.lookAt(tmp); c.fov = 50; c.near = 6;
+  tmp.set(Math.sin(cam.yaw) * 5, s.y + 3.2, -Math.cos(cam.yaw) * 5); c.lookAt(tmp); c.near = 6;
+  // Speed you can feel: the view widens in fast thick air, and past the jet's limit the airframe shakes.
+  const rush = still ? 0 : Math.min(1, Math.max(0, (s.keas - 380) / 700)), t = s.time;
+  cam.rush = snap ? rush : (cam.rush || 0) + (rush - (cam.rush || 0)) * Math.min(1, dt * 1.5); c.fov = 50 + 16 * cam.rush;
+  const q = still ? 0 : Math.min(1, Math.max(0, (s.keas - 520) / 700)) * 0.0045; if (q) { c.rotateX(Math.sin(t * 61) * q); c.rotateY(Math.sin(t * 47 + 1) * q); }
 };
 views.cockpit = (c, s) => {
   const e = new THREE.Euler(s.pitchRad, -s.headingRad, -s.rollRad, 'YXZ'); c.quaternion.setFromEuler(e);
@@ -85,7 +89,7 @@ const gearBtn = controls.addButton({ id: 'gear', label: 'Gear', onPress: gear })
 const brakeBtn = controls.addButton({ id: 'brake', label: 'Brakes', onPress: () => controls.setBrake(true), onRelease: () => controls.setBrake(false) });
 const viewBtn = controls.addButton({ id: 'view', label: 'Behind', onPress: nextView }), timeBtn = controls.addButton({ id: 'time', label: 'Time 1×', onPress: nextTime });
 controls.addButton({ id: 'menu', label: 'Pause', onPress: () => openMenu() });
-function gear() { const down = !state.gearDown; if (!flight.setGear(down)) hud.message(down ? 'Too fast for the landing gear. Slow below 330 knots.' : 'The gear stays down on the ground.', 3); }
+function gear() { const down = !state.gearDown; if (!flight.setGear(down)) hud.message(down ? 'Too fast for the landing gear. Pull the power back and slow down first.' : 'The gear stays down on the ground.', 3); }
 function nextView() { game.setView(order[(order.indexOf(game.view) + 1) % order.length]); }
 function nextTime() { game.timeScale = game.timeScale >= 8 ? 1 : game.timeScale === 1 ? 4 : 8; timeBtn.setLabel(`Time ${game.timeScale}×`); timeBtn.setActive(game.timeScale > 1); }
 function normalTime() { game.timeScale = 1; }
@@ -112,7 +116,7 @@ $('leave-yes').onclick = () => { const go = leaving; askLeave(null); sure = true
 $('go-runway').onclick = () => begin('runway'); $('go-cruise').onclick = () => begin('cruise'); $('go-resume').onclick = resume;
 $('opt-tilt').onclick = async () => { const r = await controls.setTilt(!controls.opts.tilt); $('opt-tilt').textContent = 'Tilt to steer: ' + (r.on ? 'on' : 'off'); $('menu-note').textContent = r.why || ''; };
 $('opt-invert').onclick = () => { const v = controls.opts.invert = !controls.opts.invert; $('opt-invert').textContent = v ? 'Slide up to climb' : 'Slide down to climb'; $('climb-help').textContent = v ? 'Slide up to climb, down to dive.' : 'Slide down to climb, up to dive.'; };
-$('opt-sound').onclick = () => { $('opt-sound').textContent = 'Sound: ' + (sound.toggle() ? 'on' : 'off'); };
+$('opt-sound').onclick = () => { $('opt-sound').textContent = 'Sound: ' + (sound.toggle() ? 'on' : 'off'); $('menu-note').textContent = sound.on ? 'You should hear two notes. If not, turn up the volume and check that silent mode is off.' : ''; if (sound.on) sound.chime(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !game.paused) openMenu(); });
 
 // ---------- short coaching ----------
@@ -128,7 +132,8 @@ const tips = [
 flight.on('reset', () => { cam.yaw = state.headingRad; cam.pitch = state.pitchRad; cam.fly = null; snap = true; });
 flight.on('landing', d => { normalTime(); if (!guided()) hud.message(d.sinkFpm < 240 ? 'Beautiful landing! Tap Chute, then hold Brakes' : 'You are down. Tap Chute, then hold Brakes', 6); });
 flight.on('lowfuel', () => hud.message('Fuel is getting low', 5));
-flight.on('overspeed', () => hud.message('That is as fast as she goes. Climb or ease the power back', 4));
+flight.on('overspeed', () => hud.message(state.mach > 3.25 ? 'That is as fast as she goes. Ease the power back' : 'Too fast for this thick air! Pull up or ease the power back', 4));
+flight.on('pullup', () => { if (!state.crashed) hud.message('Pull up! Slide the stick {climb}', 4); });
 flight.on('crash', d => { normalTime(); setTimeout(function wait() { if (game.crashing?.()) return setTimeout(wait, 150); if (state.crashed && !guided()) openMenu(d.reason + '. Every pilot gets another try.'); }, 900); });
 
 // ---------- size, speed, frame ----------

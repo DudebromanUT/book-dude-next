@@ -43,7 +43,7 @@ export function createFlight(groundAt = () => 0) {
 
   const engine = () => ({ rpm: 3975, egtC: 400, nozzle: 0, nozzlePct: 0, spikeIn: 0, thrustN: 0, unstarted: false, fire: false });
   const s = { engines: [engine(), engine()], velocity: { x: 0, y: 0, z: 0 }, nav: null };
-  let gamma, heading, bank, alpha, spool, gammaCmd, gearTarget, chuteTarget, pitchGround, airborneFor, lowFuelSent, overspeedSent;
+  let gamma, heading, bank, alpha, spool, gammaCmd, gearTarget, chuteTarget, pitchGround, airborneFor, lowFuelSent, overspeedSent, pullUp;
 
   function reset(where = 'runway') {
     const base = { x: 0, z: 0, headingDeg: 0, speed: 0, fuelLb: 45000, throttle: 0 };
@@ -59,7 +59,7 @@ export function createFlight(groundAt = () => 0) {
     alpha = air ? 0.08 : 0; spool = o.throttle; airborneFor = air ? 99 : 0;
     s.gear = gearTarget = air && !o.gearDown ? 0 : 1; s.chute = chuteTarget = 0; s.brakes = 0;
     s.onGround = !air; s.crashed = false; s.crashReason = ''; s.time = 0; s.g = 1; s.skinC = null;
-    lowFuelSent = overspeedSent = false;
+    lowFuelSent = overspeedSent = pullUp = s.pullUp = false;
     publish(0, 0, 0);
     emit('reset', {});
   }
@@ -78,7 +78,7 @@ export function createFlight(groundAt = () => 0) {
     spool = approach(spool, want, dt * 0.35);
     const ab = clamp((spool - 0.8) / 0.2, 0, 1), dry = Math.min(spool / 0.8, 1);
     const level = 0.02 + 0.62 * dry * dry + 0.36 * ab;
-    const thrust = s.fuelLb > 0 ? THRUST_SL * Math.pow(air.rho / 1.225, 0.7) * ram(M) * level : 0;
+    const thrust = s.fuelLb > 0 ? THRUST_SL * Math.pow(air.rho / 1.225, 0.7) * ram(M) * level * lerp(1, 0.25, smooth(KEAS_LIMIT, KEAS_LIMIT + 300, Math.sqrt(2 * q / 1.225) / KT)) : 0; // the inlets are throttled back in air this thick
     // [pub] about 1.9 lb/lbf/h in afterburner, 0.8 dry
     const flow = thrust / 4.448 * lerp(0.8, 1.9, ab) + (s.fuelLb > 0 ? 3000 : 0);
     const before = s.fuelLb;
@@ -113,14 +113,15 @@ export function createFlight(groundAt = () => 0) {
       const rate = (stickX ? 1.6 : 1.0) * control;
       bank += clamp((bankWant - bank) * rate, -0.9, 0.9) * dt;
       // Climb-angle change is limited by g, so the same stick feels right at 200 knots and at Mach 3.
-      const gammaRate = 1.25 * G / Math.max(s.speed, 90);
+      const strong = smooth(400, 650, keas);                               // thick fast air lets the wing pull harder
+      const gammaRate = lerp(1.25, stickY > 0 ? 2.3 : 1.25, strong) * G / Math.max(s.speed, 90);
       gammaCmd += stickY * gammaRate * dt * control;
       if (!stickY && Math.abs(gammaCmd) < 0.9 * D2R) gammaCmd = approach(gammaCmd, 0, 0.004 * dt); // settles level
       gammaCmd = clamp(gammaCmd, Math.max(-50 * D2R, gamma - 0.12), Math.min(50 * D2R, gamma + 0.12));
       // Landing help: with the gear down near the ground, ease the descent so a gentle approach flares itself.
       const agl = s.y - GEAR_H - groundAt(s.x, s.z);
       if (gearTarget && agl < 30) gammaCmd = Math.max(gammaCmd, -(1.2 + agl * 0.13) / s.speed);
-      const nLimit = M > 1.2 ? 2.2 : 3;
+      const nLimit = M > 1.2 ? lerp(2.2, 3.3, strong) : 3;
       let n = (Math.cos(gamma) + (gammaCmd - gamma) * s.speed * 1.1 / G) / Math.max(0.45, Math.cos(bank));
       n = clamp(n, -0.3, nLimit);
       const alphaWant = clamp((n * W) / Math.max(1, q * S * cla + thrust), -4 * D2R, ALPHA_MAX);
@@ -130,11 +131,20 @@ export function createFlight(groundAt = () => 0) {
     const cl = cla * alpha;
     const L = q * S * cl + thrust * Math.sin(alpha);
     let cd = drag0(M) + dragK(M) * cl * cl * (1 - 0.35 * nearGround) + 0.022 * s.gear + 0.16 * s.chute;
-    if (keas > KEAS_LIMIT) cd += (keas - KEAS_LIMIT) * 0.0006;           // pushes back instead of breaking the jet
+    cd += 0.008 * (1 - Math.min(1, spool / 0.5)) * smooth(0.9, 1.4, M);   // engines pulled back spill air at the inlets
+    // No drag wall above KEAS_LIMIT: a real one would shake and then break up. Here it only warns, so a steep dive runs at its natural speed.
     if (M > MACH_LIMIT) cd += (M - MACH_LIMIT) * 0.3;
     const over = M > MACH_LIMIT || keas > KEAS_LIMIT + 15;
     if (over && !overspeedSent) emit('overspeed');
     overspeedSent = over;
+    // Will a firm pull-up still clear the ground? Warn while there is time to do it.
+    if (!s.onGround && gamma < -0.09) {
+      const room = s.y - GEAR_H - groundAt(s.x, s.z), pull = (M > 1.2 ? 1.7 : 1.5) * G;
+      const need = s.speed * s.speed * (1 - Math.cos(gamma)) / pull - s.speed * Math.sin(gamma) * 4;
+      const low = room < need && !(gearTarget && s.speed < 140);
+      if (low && !pullUp) emit('pullup'); if (low || room > need * 1.3) pullUp = low;
+    } else pullUp = false;
+    s.pullUp = pullUp;
     const D = q * S * cd;
     let vdot = (thrust * Math.cos(alpha) - D) / mass - G * Math.sin(gamma);
 
