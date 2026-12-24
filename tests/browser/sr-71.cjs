@@ -79,12 +79,14 @@ const server = http.createServer((req, res) => {
     // An app update: the app is downloaded again, the game isn't.
     asked.length = 0;
     release = 'next-';
-    await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
-    await p.waitForFunction(async () => { const k = await caches.keys(); return k.some(n => n.includes(':next-')) && k.filter(n => n.startsWith('reading-room:')).length === 1; }, null, { timeout: 30000 }).catch(async () => {
-      await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); if (r.waiting) r.waiting.postMessage('ACTIVATE'); });
-      await p.waitForFunction(async () => (await caches.keys()).filter(n => n.startsWith('reading-room:')).length === 1);
-    });
-    await p.waitForTimeout(1500);
+    // The app switches over and loads itself again, on its own soon after opening or else when she taps the banner. The next
+    // steps wait for that load, however slow the machine is: the mark goes away with the old page.
+    await p.evaluate(async () => { window.beforeUpdate = true; const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
+    await p.waitForFunction(() => !window.beforeUpdate || !document.querySelector('#update').hidden);
+    await p.evaluate(() => { if (window.beforeUpdate) document.querySelector('#update [data-act="update-app"]').click(); });
+    await p.waitForFunction(() => !window.beforeUpdate && document.readyState === 'complete');
+    await p.waitForFunction(async () => { const k = await caches.keys(); return k.some(n => n.includes(':next-')) && k.filter(n => n.startsWith('reading-room:')).length === 1; });
+    await play();
     assert.ok(asked.includes('styles.css'), 'the app was downloaded again');
     assert.deepEqual(asked.filter(a => a.startsWith('games/sr-71/')), [], 'the game was not');
 
@@ -98,7 +100,12 @@ const server = http.createServer((req, res) => {
     await p.goto(BASE + '#games'); await play();
     await p.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('book-dude-game:')) await caches.delete(k); });
     await p.reload(); await play();
-    await p.waitForSelector('#offline-sr-71 [data-act="save-game"]');
+    await p.waitForSelector('#offline-sr-71 [data-act="save-game"]').catch(async e => {
+      // Seen once in GitHub's checks and never since: say what was there instead.
+      console.error('No Save for offline button. The page:', await p.evaluate(async () => JSON.stringify({ at: location.hash, card: !!document.querySelector('#game-sr-71'),
+        line: (document.querySelector('#offline-sr-71') || {}).textContent, worker: !!navigator.serviceWorker.controller, caches: await caches.keys() })));
+      throw e;
+    });
     await p.click('#game-sr-71 [data-act="play-big"]');
     await p.waitForSelector('#confirm[open]');
     assert.match(await p.innerText('#confirm'), /isn’t saved yet/);
