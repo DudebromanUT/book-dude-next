@@ -1,20 +1,62 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0B0F14">
-<title>SR-71 Blackbird</title>
 <link rel="icon" href="../../icons/icon-192.png" type="image/png">
+<title>SR-71 Blackbird</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../back-bar.css">
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="book-dude.css">
 <script src="../arcade.js" defer></script>
-<script src="game.js" defer></script>
 </head>
-<body><nav class="bd-bar" aria-label="Book Dude"><a class="bd-back" href="../../#games" aria-label="Back to Book Dude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Book Dude</a></nav><main>
-<h1>SR-71 Blackbird</h1>
-<p id="status">The Blackbird is still in the hangar. Its first mission is being built.</p>
-</main></body>
+<body>
+<nav class="bd-bar" aria-label="Book Dude"><a class="bd-back" href="../../#games" aria-label="Back to Book Dude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Book Dude</a></nav>
+<canvas id="view" aria-label="3D view of the aircraft"></canvas>
+<div id="look"></div>
+<div id="hud" hidden>
+  <div id="dials" aria-live="off">
+    <div><b id="d-speed">0</b><span>knots</span></div>
+    <div><b id="d-mach">0.00</b><span>Mach</span></div>
+    <div><b id="d-alt">0</b><span>feet</span></div>
+    <div><b id="d-hdg">000</b><span>heading</span></div>
+    <div id="fuel"><i><u id="d-fuel"></u></i><span>fuel</span></div>
+  </div>
+  <p id="message" role="status"></p>
+</div>
+<div id="controls" hidden>
+  <div id="stick" aria-label="Control stick"><div id="knob"></div></div>
+  <div id="throttle" aria-label="Throttle" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div id="tfill"></div><div id="tburn">Burner</div><div id="thandle"></div><span>Power</span>
+  </div>
+  <div id="actions"></div>
+</div>
+<div id="fps" hidden></div>
+<div id="menu">
+  <div id="card">
+    <h1>SR-71 Blackbird</h1>
+    <p id="menu-text">The fastest jet ever to serve. It flew so high and so fast that no missile ever caught it.</p>
+    <div class="row">
+      <button id="go-resume" class="main" hidden>Keep flying</button>
+      <button id="go-runway" class="main">Take off</button>
+      <button id="go-cruise">Start at Mach 3</button>
+    </div>
+    <ul>
+      <li><b>Left thumb</b> steers. Slide down to climb, up to dive.</li>
+      <li><b>Right thumb</b> sets power. The orange part lights the afterburners.</li>
+      <li><b>Middle of the screen</b>: drag to look around the jet.</li>
+    </ul>
+    <div class="row small">
+      <button id="opt-tilt">Tilt to steer: off</button>
+      <button id="opt-invert">Slide down to climb</button>
+      <button id="opt-sound">Sound: on</button>
+    </div>
+    <p id="menu-note" role="status"></p>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
 </html>

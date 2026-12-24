@@ -1,0 +1,3 @@
+/* The back button sits over the game, and only the button itself takes taps. */
+.bd-bar { position: fixed; top: 0; left: 0; z-index: 1000; pointer-events: none; }
+.bd-back { pointer-events: auto; }

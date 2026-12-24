@@ -1,0 +1,185 @@
+import * as THREE from '../lib/three.module.min.js';
+import { patchThree, SUN_DIR } from './atmos.js';
+import { createFlight } from './flight.js';
+import { createTerrain, makeNoise, surfaceAt, heightAt, flatten } from './terrain.js';
+import { createSky } from './sky.js';
+import { createJet } from './jet.js';
+import { createAirfield } from './airfield.js';
+import { createControls } from './controls.js';
+import { createHud } from './hud.js';
+import { createSound } from './sound.js';
+import { plugins as pluginList } from './plugins.js';
+
+patchThree(THREE);
+const $ = id => document.getElementById(id);
+const canvas = $('view');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('menu-text').textContent = 'This browser cannot show 3D graphics, which the game needs.'; for (const b of document.querySelectorAll('#menu button')) b.hidden = true; throw e; }
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false;
+
+const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0xffffff, 1);   // switches on our own haze
+const camera = new THREE.PerspectiveCamera(50, 1, 5, 1.4e6); camera.rotation.order = 'YXZ';
+const world = new THREE.Group(); scene.add(world);
+const cockpitScene = new THREE.Scene(), cockpitCamera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
+
+const noise = makeNoise(THREE), terrain = createTerrain(THREE, noise), sky = createSky(THREE, noise);
+scene.add(terrain.group, sky.group);
+const airfield = createAirfield(THREE, terrain); world.add(airfield.group);
+const jet = createJet(THREE); scene.add(jet.root, jet.shadow);
+
+const sunV = new THREE.Vector3(...SUN_DIR).normalize();
+const sun = new THREE.DirectionalLight(0xfff0da, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04;
+Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 10, far: 90 }); scene.add(sun, sun.target);
+const fill = new THREE.HemisphereLight(0x9fc0ea, 0x5a5a48, 0.9); scene.add(fill);
+{ // soft sky picture for reflections on the jet
+  const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `varying vec3 d; void main(){ vec3 n=normalize(d); vec3 up=mix(vec3(0.62,0.74,0.90),vec3(0.10,0.22,0.48),smoothstep(0.0,0.6,n.y)); vec3 dn=mix(vec3(0.50,0.58,0.66),vec3(0.12,0.14,0.12),smoothstep(0.0,0.35,-n.y)); vec3 c=n.y>0.0?up:dn; c+=vec3(6.0,5.0,3.8)*pow(max(dot(n,normalize(vec3(${SUN_DIR.join(',')}))),0.0),90.0); gl_FragColor=vec4(c,1.0); }` })));
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.03).texture; scene.environmentIntensity = 0.75; cockpitScene.environment = scene.environment; pm.dispose(); }
+
+const flight = createFlight(surfaceAt), state = flight.state, controls = createControls(), hud = createHud(), sound = createSound();
+
+// ---------- cameras ----------
+const views = {}, tmp = new THREE.Vector3(), cam = { yaw: 0, pitch: 0, dist: 46, shake: 0, fly: null };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+views.chase = (c, s, dt, snap) => {
+  const k = snap ? 1 : 1 - Math.exp(-dt * 2.4);
+  cam.yaw += angle(s.headingRad - cam.yaw) * k; cam.pitch += (s.pitchRad * 0.75 - cam.pitch) * k;
+  const portrait = c.aspect < 1 ? 1.45 : 1, look = controls.look, yaw = cam.yaw + look.yaw, el = 0.17 - cam.pitch + look.pitch, d = cam.dist * portrait;
+  c.position.set(-Math.sin(yaw) * Math.cos(el) * d, s.y + Math.sin(el) * d + 1.5, Math.cos(yaw) * Math.cos(el) * d);
+  c.position.y = Math.max(c.position.y, surfaceAt(s.x + c.position.x, s.z + c.position.z) + 2.2);
+  if (s.afterburnerLevel && !still) c.position.y += Math.sin(s.time * 47) * 0.025 * s.afterburnerLevel;
+  tmp.set(Math.sin(cam.yaw) * 5, s.y + 3.2, -Math.cos(cam.yaw) * 5); c.lookAt(tmp); c.fov = 50; c.near = 6;
+};
+views.cockpit = (c, s) => {
+  const e = new THREE.Euler(s.pitchRad, -s.headingRad, -s.rollRad, 'YXZ'); c.quaternion.setFromEuler(e);
+  c.position.set(0, 1.15, -12.6).applyQuaternion(c.quaternion).add(tmp.set(0, s.y, 0));
+  c.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-controls.look.pitch, controls.look.yaw, 0, 'YXZ'))); c.fov = 62; c.near = 1.5;
+};
+views.flyby = (c, s, dt, snap) => {
+  const f = cam.fly, far = f && Math.hypot(f.x - s.x, f.y - s.y, f.z - s.z);
+  if (!f || snap || far > cam.flyMax) { const lead = Math.max(60, s.speed * 1.6), h = s.headingRad, side = 34; cam.fly = { x: s.x + Math.sin(h) * lead + Math.cos(h) * side, y: s.y + s.velocity.y * 1.6 + (s.onGround ? 1 : -7), z: s.z - Math.cos(h) * lead + Math.sin(h) * side }; cam.fly.y = Math.max(cam.fly.y, surfaceAt(cam.fly.x, cam.fly.z) + 2); cam.flyMax = lead * 1.5 + 60; }
+  c.position.set(cam.fly.x - s.x, cam.fly.y, cam.fly.z - s.z); c.lookAt(0, s.y, 0); const d = c.position.distanceTo(tmp.set(0, s.y, 0)); c.fov = Math.max(6, Math.min(55, 2 * Math.atan(26 / d) * 57.3)); c.near = 3;
+};
+views.belly = (c, s) => { c.position.set(0, s.y - 3, 0); c.rotation.set(-Math.PI / 2 + controls.look.pitch * 0.6, -s.headingRad + controls.look.yaw, 0); c.fov = 24; c.near = 5; };
+const order = ['chase', 'cockpit', 'flyby', 'belly'], names = { chase: 'Behind', cockpit: 'Cockpit', flyby: 'Fly-by', belly: 'Look down' };
+
+const game = {
+  THREE, renderer, scene, camera, world, jet, cockpitScene, cockpitCamera, state, flight, controls, input: controls.input, hud, views, view: 'chase',
+  terrain: { heightAt, surfaceAt, flatten }, timeScale: 1, paused: true, guided: false, begin: w => begin(w), resume: () => resume(), normalTime: () => normalTime(), on: flight.on, emit: flight.emit,
+  registerView(name, fn, label = name) { views[name] = fn; names[name] = label; if (!order.includes(name)) order.push(name); },
+  setView(name) { if (!views[name]) return; game.view = name; snap = true; jet.root.visible = name !== 'cockpit' && name !== 'belly'; viewBtn.setLabel(names[name]); flight.emit('view', { name }); },
+};
+// A mission in progress does its own talking and has its own retry screen.
+const guided = () => game.guided || !!game.mission && game.mission.state.phase !== 'briefing';
+let snap = true, panelOn = false; const shown = {};
+
+// ---------- buttons ----------
+const gearBtn = controls.addButton({ id: 'gear', label: 'Gear', onPress: gear }), chuteBtn = controls.addButton({ id: 'chute', label: 'Chute', onPress: () => flight.setChute(!state.chuteOut) });
+const brakeBtn = controls.addButton({ id: 'brake', label: 'Brakes', onPress: () => controls.setBrake(true), onRelease: () => controls.setBrake(false) });
+const viewBtn = controls.addButton({ id: 'view', label: 'Behind', onPress: nextView }), timeBtn = controls.addButton({ id: 'time', label: 'Time 1×', onPress: nextTime });
+controls.addButton({ id: 'menu', label: 'Pause', onPress: () => openMenu() });
+function gear() { const down = !state.gearDown; if (!flight.setGear(down)) hud.message(down ? 'Too fast for the landing gear. Slow below 330 knots.' : 'The gear stays down on the ground.', 3); }
+function nextView() { game.setView(order[(order.indexOf(game.view) + 1) % order.length]); }
+function nextTime() { game.timeScale = game.timeScale >= 8 ? 1 : game.timeScale === 1 ? 4 : 8; timeBtn.setLabel(`Time ${game.timeScale}×`); timeBtn.setActive(game.timeScale > 1); }
+function normalTime() { game.timeScale = 1; }
+controls.onKey('g', gear); controls.onKey('v', nextView); controls.onKey('t', nextTime); controls.onKey('c', () => flight.setChute(!state.chuteOut));
+for (const k of ['p', 'escape']) controls.onKey(k, () => (game.paused ? state.time > 0 && !state.crashed && resume() : openMenu()));
+
+// ---------- menu ----------
+let started = false;
+function openMenu(text) { game.paused = true; $('menu').hidden = false; $('go-resume').hidden = !started || state.crashed; $('menu-text').textContent = text || 'Paused.'; }
+function resume() { game.paused = false; $('menu').hidden = true; $('fps').hidden = false; sound.start(); }
+// A start choice added by an add-on. onPress takes over: it calls flight.reset and sets game.paused = false when ready.
+game.menu = { open: openMenu, addChoice({ label, onPress, first = true }) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (first) { b.className = 'main'; $('go-runway').className = ''; }
+  b.onclick = () => { started = true; coach = 99; hud.clear(); normalTime(); $('menu').hidden = true; $('fps').hidden = false; sound.start(); onPress(); }; $('go-resume').after(b); return b; } };
+function begin(where) { started = true; coach = 0; hud.clear(); flight.reset(where); controls.setThrottle(state.throttle); normalTime(); game.setView('chase'); resume(); }
+$('go-runway').onclick = () => begin('runway'); $('go-cruise').onclick = () => begin('cruise'); $('go-resume').onclick = resume;
+$('opt-tilt').onclick = async () => { const r = await controls.setTilt(!controls.opts.tilt); $('opt-tilt').textContent = 'Tilt to steer: ' + (r.on ? 'on' : 'off'); $('menu-note').textContent = r.why || ''; };
+$('opt-invert').onclick = () => { const v = controls.opts.invert = !controls.opts.invert; $('opt-invert').textContent = v ? 'Slide up to climb' : 'Slide down to climb'; };
+$('opt-sound').onclick = () => { $('opt-sound').textContent = 'Sound: ' + (sound.toggle() ? 'on' : 'off'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && !game.paused) openMenu(); });
+
+// ---------- short coaching ----------
+let coach = 0;
+const tips = [
+  [s => s.onGround && s.speed < 5, 'Slide the power up to full to start rolling', 0],
+  [s => s.onGround && s.keas > 165, 'Now slide the stick down to lift off', 0],
+  [s => !s.onGround && s.aglFt > 120, 'You are flying! Tap Gear to fold the wheels away', 5],
+  [s => s.altFt > 4000, 'Keep full power and climb. Tap Time to speed up the trip', 5],
+  [s => s.mach > 1.02, 'Faster than sound', 3],
+  [s => s.mach > 3, 'Mach 3: about 33 miles every minute', 5],
+];
+flight.on('reset', () => { cam.yaw = state.headingRad; cam.pitch = state.pitchRad; cam.fly = null; snap = true; });
+flight.on('landing', d => { normalTime(); if (!guided()) hud.message(d.sinkFpm < 240 ? 'Beautiful landing! Tap Chute, then hold Brakes' : 'You are down. Tap Chute, then hold Brakes', 6); });
+flight.on('lowfuel', () => hud.message('Fuel is getting low', 5));
+flight.on('overspeed', () => hud.message('That is as fast as she goes. Climb or ease the power back', 4));
+flight.on('crash', d => { normalTime(); setTimeout(() => { if (state.crashed && !guided()) openMenu(d.reason + '. Every pilot gets another try.'); }, 900); });
+
+// ---------- size, speed, frame ----------
+const maxRatio = Math.min(window.devicePixelRatio || 1, 2); let ratio = Math.min(maxRatio, 1.6), acc = 0, last = 0, fpsT = 0, frames = 0, slow = 0, quick = 0;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); for (const c of [camera, cockpitCamera]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
+addEventListener('resize', resize); resize();
+function tune(fps) {                                  // trade sharpness for smoothness
+  if (fps < 48) { quick = 0; if (++slow >= 2 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); slow = 0; resize(); } } else { slow = 0; if (fps > 57 && ++quick >= 12 && ratio < Math.min(maxRatio, 1.6)) { ratio = Math.min(maxRatio, 1.6, ratio * 1.08); quick = 0; resize(); } }
+}
+const active = [];
+const safely = (p, method, ...a) => { if (!p[method]) return; try { p[method](...a); } catch (e) { console.error(`Add-on ${p.id} stopped in ${method}:`, e); active.splice(active.indexOf(p), 1); } };
+flight.on('reset', () => [...active].forEach(p => safely(p, 'reset', state, game)));
+const STEP = 1 / 60;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const real = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  frames++; fpsT += real; if (fpsT >= 1) { const f = Math.round(frames / fpsT); $('fps').textContent = f + ' fps'; if (!game.paused && !document.hidden) tune(f); frames = 0; fpsT = 0; }
+  controls.update(real);
+  let dt = 0;
+  if (!game.paused) { acc += real * game.timeScale; let n = 0; while (acc >= STEP && n < 60) { flight.step(STEP, controls.input); for (const p of [...active]) safely(p, 'step', STEP, state, game); acc -= STEP; dt += STEP; n++; } if (n === 60) acc = 0; }
+  draw(dt, real);
+}
+function draw(dt, real) {
+  world.position.set(-state.x, 0, -state.z);
+  terrain.update(state, dt); sky.update(state); jet.update(state, dt);
+  const ground = surfaceAt(state.x, state.z), agl = state.y - ground;
+  jet.shadow.visible = agl < 900 && jet.root.visible; if (jet.shadow.visible) { jet.shadow.position.set(-sunV.x / sunV.y * agl, ground + 0.12, -sunV.z / sunV.y * agl); jet.shadow.rotation.y = -state.headingRad; jet.shadow.material.opacity = 0.62 * (1 - agl / 900); }
+  sun.position.set(0, state.y, 0).addScaledVector(sunV, 50); sun.target.position.set(0, state.y, 0);
+  airfield.setNear(Math.hypot(state.x, state.z) < 26000 && state.y < 9000); airfield.group.visible = Math.hypot(state.x, state.z) < 90000;
+  if (game.paused && !started) { cam.yaw = -2.5 + performance.now() * (still ? 0 : 0.00003); showcase(); } else views[game.view](camera, state, real, snap);
+  // with the instrument panel up, put the horizon in the middle of the windshield
+  const pane = game.view === 'cockpit' && !game.paused && game.cockpit?.windshield?.();
+  if (pane && pane.height > 40) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight / 2 - (pane.top ?? pane.y) - pane.height / 2, innerWidth, innerHeight); else if (camera.view) camera.clearViewOffset();
+  snap = false; camera.updateProjectionMatrix();
+  const menuOpen = !$('menu').hidden; if (shown.c !== !game.paused) controls.setVisible(shown.c = !game.paused); if (shown.h !== !menuOpen) hud.setVisible(shown.h = !menuOpen);
+  if (!game.paused) {
+    hud.update(state);
+    gearBtn.setLabel(state.gearDown ? 'Gear up' : 'Gear down'); const panel = game.view === 'cockpit' && !!game.cockpit; if (panel !== panelOn) { panelOn = panel; hud.setDialsVisible(!panel); document.body.classList.toggle('panel', panel); controls.setThrottle(controls.input.throttle); }
+    timeBtn.setLabel(`Time ${game.timeScale}×`); timeBtn.setActive(game.timeScale > 1);
+    gearBtn.setVisible(!panel && !state.onGround); chuteBtn.setVisible(!panel && (state.onGround && state.speed > 15 || state.chuteOut)); chuteBtn.setActive(state.chuteOut); brakeBtn.setVisible(state.onGround);
+    while (!guided() && coach < tips.length && coachStep()) coach++;
+  }
+  for (const p of [...active]) safely(p, 'update', dt, state, game);
+  // Skip drawing sites too far away to see. Visibility is put back at once, so add-ons never notice.
+  const far = world.children.filter(o => o.visible && o !== airfield.group && Math.hypot(o.position.x - state.x, o.position.z - state.z) > 160000);
+  for (const o of far) o.visible = false;
+  renderer.clear(); renderer.render(scene, camera);
+  for (const o of far) o.visible = true;
+  if (game.view === 'cockpit' && cockpitScene.children.length) { cockpitCamera.rotation.set(-controls.look.pitch, controls.look.yaw, 0, 'YXZ'); renderer.clearDepth(); renderer.render(cockpitScene, cockpitCamera); }
+  sound.update(state, !game.paused);
+}
+function coachStep() {
+  const [when, text, secs] = tips[coach];
+  if (coach < 2 && !state.onGround) return true;
+  if (coach < 4 && state.altFt > 20000) return true;
+  if (!when(state)) return false; hud.message(text, secs); return true;
+}
+function showcase() { const y = cam.yaw, d = camera.aspect < 1 ? 52 : 34; camera.position.set(-Math.sin(y) * d, state.y + 5.5, Math.cos(y) * d); camera.lookAt(0, state.y + (camera.aspect < 1 ? -4 : -1.5), 0); camera.fov = 42; camera.near = 4; }
+
+window.sr71 = { game, draw };                          // for tests and tuning
+(async () => {
+  game.arcade = window.BookDudeArcade?.open ? window.BookDudeArcade.open('sr-71') : null;   // saving and scores inside Book Dude
+  for (const load of pluginList) { try { const p = (await load()).default; await p.init?.(game); active.push(p); } catch (e) { console.error('Add-on did not load:', e); } }
+  if (!started) flight.reset('runway');
+})();
+requestAnimationFrame(frame);

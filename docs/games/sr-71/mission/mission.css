@@ -1,0 +1,28 @@
+/* The mission's own panels. The top left corner stays clear for Book Dude's back button. */
+.mx { position: absolute; inset: 0; pointer-events: none; font: 16px/1.5 system-ui, -apple-system, sans-serif; color: #f3efe2; z-index: 3; }
+.mx-over { position: fixed; z-index: 50; }
+.mx [hidden] { display: none !important; }
+.mx-panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 64px 20px 20px; background: rgba(8, 12, 18, .78); pointer-events: auto; overflow: auto; }
+.mx-card { width: min(680px, 100%); max-height: 100%; overflow: auto; background: #151a20; border: 1px solid #4a4f4a; border-radius: 6px; padding: 26px 30px; box-sizing: border-box; }
+.mx-card h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.2; color: #f0b545; }
+.mx-card p { margin: 0 0 12px; font-size: 18px; }
+.mx-card .mx-small { font-size: 15px; color: #b9bcb4; }
+.mx-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; flex-wrap: wrap; }
+.mx button { pointer-events: auto; min-height: 48px; padding: 10px 22px; font: 600 17px system-ui, sans-serif; border-radius: 6px; border: 1px solid #f0b545; background: #f0b545; color: #17130a; }
+.mx button.mx-quiet { background: transparent; color: #f3efe2; border-color: #7d817a; }
+.mx button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.mx-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+.mx-photos figure { margin: 0; } .mx-photos canvas, .mx-none { width: 100%; aspect-ratio: 1; display: block; background: #0b0d0f; border: 5px solid #e9e6da; box-sizing: border-box; }
+.mx-one { grid-template-columns: min(340px, 100%); }
+.mx-none { display: flex; align-items: center; justify-content: center; color: #8f938c; font-size: 15px; text-align: center; }
+.mx-photos figcaption { font-size: 15px; line-height: 1.35; margin-top: 6px; }
+.mx-skip { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); }
+.mx-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+.mx-mark i { position: absolute; width: 22px; height: 22px; left: -12px; top: -12px; border: 2px solid #f0b545; transform: rotate(45deg); box-sizing: border-box; }
+.mx-mark span { position: absolute; left: 20px; top: -11px; }
+.mx-mark.mx-danger i { border-color: #ff5747; border-radius: 50%; } .mx-mark.mx-danger span { color: #ffb3aa; }
+.mx-finder { position: absolute; right: 16px; top: 84px; width: 148px; background: rgba(8, 12, 18, .72); border: 1px solid #7d817a; border-radius: 6px; padding: 8px; box-sizing: border-box; font-size: 13px; text-align: center; }
+.mx-glass { position: relative; height: 118px; border: 1px solid #7d817a; margin-bottom: 6px; overflow: hidden; }
+.mx-glass::before, .mx-glass::after { content: ''; position: absolute; background: #7d817a; } .mx-glass::before { left: 50%; top: 0; bottom: 0; width: 1px; } .mx-glass::after { top: 50%; left: 0; right: 0; height: 1px; }
+.mx-dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #f0b545; z-index: 1; } .mx-finder.mx-ready .mx-glass { border-color: #58e08a; box-shadow: inset 0 0 0 2px #58e08a; } .mx-finder.mx-ready .mx-dot { background: #58e08a; }
+@media (max-width: 620px) { .mx-card { padding: 20px; } .mx-card h2 { font-size: 23px; } .mx-card p { font-size: 16px; } .mx-finder { width: 116px; top: 206px; } .mx-skip { top: 206px; } .mx-glass { height: 88px; } }
