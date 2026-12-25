@@ -1,6 +1,7 @@
 // The mission's 3D objects: the three places to photograph, the radar sites, and missiles with smoke.
 // Each builder takes THREE and returns a Group with its own origin. Nose and north point along -z.
 import { LIBYA_PLACES } from './models-libya.js';
+import { BOMB_PLACES } from '../b52/places.js';
 export { buildTanker } from './models-tanker.js';
 const mat = (T, color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05, ...o });
 function box(T, g, m, w, h, d, x, y, z, ry = 0) { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); return b; }
@@ -86,7 +87,7 @@ function silos(T) {
 }
 // What other missions' model files build with.
 export const kit = { mat, box, tube, plate, pad, lift, shade, shadow };
-export const buildSite = (T, id) => merge(T, { harbor, airfield, silos, ...LIBYA_PLACES }[id](T));
+export const buildSite = (T, id) => merge(T, { harbor, airfield, silos, ...LIBYA_PLACES, ...BOMB_PLACES }[id](T));
 
 export function buildRadar(T) {
   const g = new T.Group(), dirt = mat(T, 0x94866a), green = mat(T, 0x4c5a3a), white = mat(T, 0xe6e6e0);

@@ -8,7 +8,7 @@ import { crashKind } from './kind.js';
 const LAST = { blast: 6, sea: 5.5, slide: 7, air: 6.5 };       // seconds before the retry screen
 const rnd = (a, b) => a + Math.random() * (b - a), ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const SOOT = { r: 0.035, g: 0.032, b: 0.03 }, GREY = { r: 0.16, g: 0.155, b: 0.15 }, WHITE = { r: 0.62, g: 0.66, b: 0.7 }, SOIL = { r: 0.17, g: 0.125, b: 0.085 };
-let T, P, mark, pieces, shards, chutes, boom, ground, show = null, last = 0, spare, spare2;
+let T, P, mark, pieces, wrecks, shards, chutes, boom, ground, show = null, last = 0, spare, spare2;
 const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const glowAt = (x, y, z, size, life, heat = 1, v = [0, 0, 0]) => P.add({ x, y, z, vx: v[0], vy: v[1], vz: v[2], drag: 1.2, s0: size, s1: size * 1.25, life, tile: -1, heat, r: 1, g: 0.62, b: 0.28, occ: 0, alpha: 0.9 });
@@ -67,8 +67,10 @@ function drawPieces(s, state) {
   if (shards.mesh.visible) { shards.list.forEach((b, i) => { s.tmpM.compose(spare.set(b.pos.x - state.x, b.pos.y, b.pos.z - state.z), s.tmpQ.setFromEuler(b.rot), spare2.setScalar(b.size)); shards.mesh.setMatrixAt(i, s.tmpM); }); shards.mesh.instanceMatrix.needsUpdate = true; }
 }
 
+/** Each aircraft is cut up the first time it is flown, so its wreck looks like itself. */
+function useWreck(game) { const id = game.craft; if (!wrecks[id]) { wrecks[id] = cutJet(T, game.jet); game.scene.add(...wrecks[id].map(p => p.group)); } pieces = wrecks[id]; }
 function crash(state, game, d) {
-  if (show) return; const g = game.terrain.surfaceAt, v = { ...state.velocity }, k = crashKind(state, g, d.cause, game.terrain.waterAt), sp = Math.hypot(v.x, v.z) || 1;
+  if (show) return; useWreck(game); const g = game.terrain.surfaceAt, v = { ...state.velocity }, k = crashKind(state, g, d.cause, game.terrain.waterAt), sp = Math.hypot(v.x, v.z) || 1;
   ground.at = g; ground.y = g(state.x, state.z); P.setGround(k.kind === 'air' ? -1e6 : ground.y);
   const dirX = sp > 3 ? v.x / sp : Math.sin(state.headingRad), dirZ = sp > 3 ? v.z / sp : -Math.cos(state.headingRad);
   const s = show = { ...k, t: 0, wall: performance.now(), over: false, v, dirX, dirZ, at: new T.Vector3(state.x, state.y, state.z), from: { x: state.x, y: state.y, z: state.z }, size: Math.min(1.3, 0.8 + state.fuelLb / 160000), view: game.view, camera: new T.Vector3(state.x + game.camera.position.x, game.camera.position.y, state.z + game.camera.position.z), next: 0, shake: 0,
@@ -164,7 +166,7 @@ function clear(game) {
 export default {
   id: 'effects',
   init(game) {
-    T = game.THREE; spare = new T.Vector3(); spare2 = new T.Vector3(); ground = { y: 0, at: game.terrain.surfaceAt }; P = createParticles(T); mark = createMark(T); pieces = cutJet(T, game.jet); shards = makeShards(T); chutes = [makeParachute(T), makeParachute(T)]; boom = createBoom(() => game.sound);
+    T = game.THREE; spare = new T.Vector3(); spare2 = new T.Vector3(); ground = { y: 0, at: game.terrain.surfaceAt }; P = createParticles(T); mark = createMark(T); wrecks = { 'sr-71': cutJet(T, game.jet) }; pieces = wrecks['sr-71']; shards = makeShards(T); chutes = [makeParachute(T), makeParachute(T)]; boom = createBoom(() => game.sound);
     game.scene.add(P.mesh, mark.mesh, shards.mesh, ...pieces.map(p => p.group), ...chutes);
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./effects.css', import.meta.url).href; document.head.append(css);
     game.views.crash = (c, s, dt) => film(c, s, dt);

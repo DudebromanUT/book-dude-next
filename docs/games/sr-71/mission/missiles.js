@@ -6,7 +6,7 @@ const LEVELS = {
   cadet: { burst: 60, look: 3, g: 3.5, perSite: 1, ecmSecs: 45, outrun: true },
   pilot: { burst: 150, look: 1.5, g: 5, perSite: 2, ecmSecs: 20 }
 };
-const SEARCH = 150000, TRACK = 105000, FIRE = 80000, TOP = 1250, BURN = 22, LIFE = 85, RECHARGE = 25;
+const TOP = 1250, BURN = 22, LIFE = 85, RECHARGE = 25;
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), len = v => Math.hypot(v.x, v.y, v.z);
 
 /** Seconds until something at `from` moving at `speed` can meet a target at p with velocity v. */
@@ -16,8 +16,9 @@ function meet(from, speed, p, v) {
   return Math.min(t, LIFE);
 }
 
-export function createDefences(level, sites) {
-  const L = LEVELS[level] || LEVELS.cadet, left = new Map(sites.map(s => [s.id, L.perSite])), wait = new Map();
+/** `tune` changes the distances and the missiles for another aircraft: { search, track, fire, level }. */
+export function createDefences(level, sites, tune = {}) {
+  const { search: SEARCH = 150000, track: TRACK = 105000, fire: FIRE = 80000 } = tune, L = tune.level || LEVELS[level] || LEVELS.cadet, left = new Map(sites.map(s => [s.id, L.perSite])), wait = new Map();
   const threat = { level: 'none', bearingDeg: 0, timeToImpactS: null, ecmOn: false, ecmCharge: 1 };
   const d = { threat, missiles: [], step, clear() { d.missiles.length = 0; Object.assign(threat, { level: 'none', timeToImpactS: null }); } };
   let flat = false, count = 0;

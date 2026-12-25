@@ -2,18 +2,18 @@
 const PARTS = ['nose', 'middle', 'tail', 'podL', 'podR', 'tipL', 'tipR'];
 
 export function cutJet(THREE, jet) {
-  const { NOSE, NAC_X } = jet.dimensions, root = jet.root, bins = Object.fromEntries(PARTS.map(p => [p, { skin: [], plain: [] }]));
+  const { NOSE, NAC_X } = jet.dimensions, cut = jet.cuts || { tip: NAC_X + 1.25, pod: 2.15, nose: 9.6, middle: 19.5 }, root = jet.root, bins = Object.fromEntries(PARTS.map(p => [p, { skin: [], plain: [] }]));
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = [0, 1, 2].map(() => new THREE.Vector3()), nn = new THREE.Vector3();
   const skip = o => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return true; return false; };
   const jag = (a, b) => Math.sin(a * 1.3) * 0.3 + Math.sin(a * 3.1 + b * 4) * 0.13;        // torn edges, not saw cuts
   root.traverse(o => {
-    const g = o.geometry; if (!o.isMesh || !g?.attributes.normal || o.material.isShaderMaterial || o.material.transparent || skip(o)) return;
+    const g = o.geometry; if (!o.isMesh || o.isInstancedMesh || !g?.attributes.normal || o.material.isShaderMaterial || o.material.transparent || skip(o)) return;
     M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
     const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, ix = g.index, count = ix ? ix.count : p.count, skin = o.material === jet.materials.paint;
     for (let i = 0; i < count; i += 3) {
       const k = [0, 1, 2].map(j => ix ? ix.getX(i + j) : i + j); k.forEach((q, j) => v[j].fromBufferAttribute(p, q).applyMatrix4(M));
       const x = (v[0].x + v[1].x + v[2].x) / 3, y = (v[0].y + v[1].y + v[2].y) / 3, s = (v[0].z + v[1].z + v[2].z) / 3 + NOSE, ax = Math.abs(x) + jag(s, y);
-      const part = ax > NAC_X + 1.25 ? (x < 0 ? 'tipL' : 'tipR') : ax > 2.15 ? (x < 0 ? 'podL' : 'podR') : s + jag(x, y) < 9.6 ? 'nose' : s + jag(x, y) < 19.5 ? 'middle' : 'tail';
+      const part = ax > cut.tip ? (x < 0 ? 'tipL' : 'tipR') : ax > cut.pod ? (x < 0 ? 'podL' : 'podR') : s + jag(x, y) < cut.nose ? 'nose' : s + jag(x, y) < cut.middle ? 'middle' : 'tail';
       const bin = bins[part][skin ? 'skin' : 'plain'];
       k.forEach((q, j) => { nn.fromBufferAttribute(n, q).applyMatrix3(N).normalize(); bin.push(v[j].x, v[j].y, v[j].z, nn.x, nn.y, nn.z, uv ? uv.getX(q) : 0, uv ? uv.getY(q) : 0); });
     }
