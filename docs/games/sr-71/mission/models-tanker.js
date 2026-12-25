@@ -36,7 +36,7 @@ const hullSkin = () => canvas(2048, 1024, (c, W, H) => {
   side((x, s) => {
     const y = d => d / 360 * H, dir = s ? 1 : -1; c.fillStyle = '#0c1115'; // flight deck windows
     for (const [z0, z1, a, b, sl] of [[-18.05, -17.35, 8, 40, .25], [-17.25, -16.6, 44, 62, .1], [-16.5, -15.95, 46, 62, .05]]) { c.beginPath(); c.moveTo(x(z0 + sl), y(a)); c.lineTo(x(z1), y(a)); c.lineTo(x(z1), y(b)); c.lineTo(x(z0), y(b)); c.closePath(); c.fill(); c.strokeStyle = '#5b6264'; c.lineWidth = 3; c.stroke(); }
-    c.strokeStyle = '#a8432c'; c.lineWidth = 3; for (const [z, h] of [[-13.4, 30], [-2.6, 22], [8.4, 24]]) c.strokeRect(x(z) - .46 * m, y(66), .92 * m, y(h)); // doors and hatches, outlined in red
+    c.strokeStyle = '#a8432c'; c.lineWidth = 3; for (const [z, h] of [[-13.4, 30], [-0.9, 22], [8.4, 24]]) c.strokeRect(x(z) - .46 * m, y(66), .92 * m, y(h)); // doors and hatches, outlined in red
     if (!s) { c.strokeStyle = 'rgba(35,40,42,.7)'; } // the big cargo door is on the left side only
     else { c.strokeStyle = 'rgba(35,40,42,.7)'; c.lineWidth = 2.5; c.strokeRect(x(-11.6), y(28), 3 * m, y(52)); }
     c.fillStyle = '#31383c'; c.font = `700 ${1.02 * m}px Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.translate(x(-6.4), y(70)); c.scale(1, .95); c.fillText('U.S. AIR FORCE', 0, 0, 10 * m); c.restore();
@@ -53,8 +53,11 @@ const wingSkin = () => canvas(1024, 1024, (c, W, H) => {
 });
 const decals = () => canvas(512, 256, c => {
   star(c, 128, 64, 56); c.save(); c.translate(270, 14); for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#e9e6df' : '#a5262b'; c.fillRect(0, i * 8, 200, 8.2); } c.fillStyle = '#26345e'; c.fillRect(0, 0, 84, 56); c.fillStyle = '#e9e6df'; for (let r = 0; r < 5; r++) for (let k = 0; k < 6; k++) c.fillRect(6 + k * 13, 6 + r * 10, 4, 4); c.restore();
-  c.fillStyle = '#2b3236'; c.font = '700 62px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('80095', 128, 212); c.font = '700 52px Arial, sans-serif'; c.fillText('SAC', 384, 212);
+  c.fillStyle = '#2b3236'; c.font = '700 62px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('71510', 128, 212);
 });
+
+// The Utah Air National Guard's tail stripe: red block letters on black.
+const stripe = () => canvas(512, 256, (c, w, h) => { c.fillStyle = '#0b0c0d'; c.fillRect(0, 0, w, h); c.fillStyle = '#d3222a'; c.font = '700 186px "Arial Narrow", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('UTAH', w / 2, h / 2 + 10, 282); });
 
 /** Collects shapes that share a material into one mesh, keeping their picture coordinates. */
 function joiner(T) {
@@ -98,7 +101,9 @@ export function buildTanker(T) {
   J.dark.add(new T.PlaneGeometry(1.0, .55), shift(T, 0, -1.94, 11.2, .62)); for (const q of [-1, 1]) J.dark.add(new T.PlaneGeometry(.34, .4), shift(T, q * .64, -1.86, 10.95, .5, q * .8));
   const decal = (u, v, w, h, m) => { const p = new T.PlaneGeometry(w, h), a = p.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, u + a.getX(i) * .5, v + a.getY(i) * .5); J.mark.add(p, m); };
   decal(0, .5, 5, 2.5, shift(T, -13.4, wingY(13.4) + .42, 4.6, -Math.PI / 2, 0, -.12)); decal(0, .5, 5, 2.5, shift(T, 13.4, wingY(13.4) - .42, 4.6, Math.PI / 2, 0, .12)); // left wing on top, right wing below
-  for (const s of [1, -1]) { decal(.5, .5, 1.9, .95, shift(T, s * .3, 6.35, 17.7, 0, s * Math.PI / 2)); decal(.5, 0, 1.9, .95, shift(T, s * .32, 5.3, 17.3, 0, s * Math.PI / 2)); decal(0, 0, 1.9, .95, shift(T, s * .33, 4.55, 17.0, 0, s * Math.PI / 2)); }
+  for (const s of [1, -1]) { decal(.5, .5, 1.9, .95, shift(T, s * .3, 5.95, 18.0, 0, s * Math.PI / 2)); decal(0, 0, 2.1, 1.05, shift(T, s * .32, 5.0, 17.7, 0, s * Math.PI / 2)); }
+  const tail = joiner(T); for (const s of [1, -1]) tail.add(sheet(T, 3, 12, (i, j) => { const q = .74 + i * .2, u = (1 - Math.cos(j * Math.PI)) / 2, l = 12.4 + (q - .1) * 7.1, t = 19.1 + q * 2.1, z = l + u * (t - l), a = (z - 17.45) / 4.2; return [s * ((.24 - .15 * q) * foil(u) + .015), 1.25 + q * 7.35, z, s > 0 ? 1 - a : a, i]; }, s > 0));
+  g.add(tail.mesh(std({ map: texture(T, stripe()), color: stripe() ? 0xffffff : 0x0b0c0d, roughness: .6, metalness: .1 })));
   for (const k of Object.keys(M)) { const o = J[k].mesh(M[k]); if (k === 'mark') o.renderOrder = 2; g.add(o); }
 
   // Two rows of lights under the nose tell the pilot where to go: left row up or down, right row forward or back.
