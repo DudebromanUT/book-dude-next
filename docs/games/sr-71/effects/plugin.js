@@ -75,7 +75,7 @@ function crash(state, game, d) {
     jetRot: new T.Quaternion().setFromEuler(new T.Euler(state.pitchRad, -state.headingRad, -state.rollRad, 'YXZ')), tmpQ: new T.Quaternion(), tmpE: new T.Euler(), tmpM: new T.Matrix4(), roll: state.rollRad, pitch: state.pitchRad, side: Math.sin(state.headingRad * 3) >= 0 ? 1 : -1 };
   s.last = LAST[s.kind]; document.body.classList.add('crashing');
   s.cut = still || game.view !== 'chase';
-  game.view = 'crash'; game.emit('view', { name: 'crash' }); game.hud.clear?.(); game.hud.message('The crew is safe', 6);
+  game.view = 'crash'; game.emit('view', { name: 'crash' }); game.hud.clear?.(); game.hud.message(d.cause === 'overspeed' ? 'Too fast for thick air, so the jet broke apart. The crew is safe' : 'The crew is safe', 6);
   if (s.kind === 'blast') {
     const w = [v.x * 0.16, 0, v.z * 0.16], y = ground.y; s.at.y = y + 2; fireball(s.at.x, y + 2, s.at.z, s.size, w, { count: 40 }); dirt(s.at.x, y, s.at.z, s.size, [v.x, 0, v.z]);
     fireball(s.at.x + v.x * 0.12, y + 3, s.at.z + v.z * 0.12, s.size * 0.7, w, { count: 18 }); breakUp(s, [v.x * 0.3, 0, v.z * 0.3], 22, true); mark.place(s.at.x, s.at.z, 95 * s.size, false, g); s.shake = 3; boom.blast(1); boom.burn(9);
@@ -83,7 +83,7 @@ function crash(state, game, d) {
     const big = Math.min(1.35, 0.75 + s.speed / 420); splash(s.at.x, s.at.z, big, [v.x, 0, v.z]); if (s.speed > 110) fireball(s.at.x, ground.y + 4, s.at.z, 0.45 * s.size, [v.x * 0.15, 0, v.z * 0.15], { count: 14 });
     breakUp(s, [v.x * 0.2, 0, v.z * 0.2], 12, true); mark.place(s.at.x, s.at.z, 130 * big, true, g); s.shake = 1.6; boom.splash(); if (s.speed > 110) boom.blast(0.5);
   } else if (s.kind === 'air') {
-    const a = Math.random() * 6.283; warhead(s.at.x + v.x * 0.03 + Math.cos(a) * 22, s.at.y - 14, s.at.z + v.z * 0.03 + Math.sin(a) * 22, 1, [v.x * 0.92, v.y, v.z * 0.92]); s.shake = 2; s.broken = false; boom.blast(0.7);
+    const a = Math.random() * 6.283; if (d.cause === 'overspeed') { for (let i = 0; i < 8; i++) P.add({ x: s.at.x + rnd(-6, 6), y: s.at.y + rnd(-1, 2), z: s.at.z + rnd(-6, 6), vx: v.x * 0.9, vy: v.y, vz: v.z * 0.9, drag: 1.2, s0: 2, s1: rnd(8, 14), grow: 0.4, life: rnd(0.8, 1.6), alpha: 0.5, ...WHITE }); boom.scrape(0.8); } else warhead(s.at.x + v.x * 0.03 + Math.cos(a) * 22, s.at.y - 14, s.at.z + v.z * 0.03 + Math.sin(a) * 22, 1, [v.x * 0.92, v.y, v.z * 0.92]); s.shake = 2; s.broken = false; if (d.cause !== 'overspeed') boom.blast(0.7);
   } else { mark.place(s.at.x, s.at.z, 10, false, g); mark.mesh.visible = false; s.speedNow = Math.max(12, Math.hypot(v.x, v.z)); s.slow = Math.max(9, s.speedNow / 4.2); s.shake = 0.8; s.gearUp = d.reason === 'Off the runway' ? 1 : 0; boom.scrape(s.speedNow / s.slow); }
   if (s.kind === 'blast' || s.kind === 'sea') for (const [i, c] of chutes.entries()) { c.on = true; c.visible = false; c.at = null; c.wait = 0.15 + i * 0.1; }
 }
@@ -91,7 +91,7 @@ function crash(state, game, d) {
 function step(s, dt, state, game) {
   s.t += dt; const t = s.t; ground.at ||= game.terrain.surfaceAt; ground.wet = game.terrain.waterAt;
   if (s.kind === 'air') {
-    const tau = 2.3, m = tau * (1 - Math.exp(-t / tau)); s.at.set(s.from.x + s.v.x * m, s.from.y + s.v.y * m - (t > 0.6 ? 2.2 * (t - 0.6) ** 2 : 0), s.from.z + s.v.z * m); const q = Math.exp(-t / tau), v = [s.v.x * q, s.v.y * q, s.v.z * q]; [P.frame.x, P.frame.y, P.frame.z] = v;
+    const tau = 2.3, m = tau * (1 - Math.exp(-t / tau)); s.at.set(s.from.x + s.v.x * m, s.from.y + s.v.y * m - (t > 0.6 ? 2.2 * (t - 0.6) ** 2 : 0), s.from.z + s.v.z * m); s.at.y = Math.max(s.at.y, ground.at(s.at.x, s.at.z) + 3); const q = Math.exp(-t / tau), v = [s.v.x * q, s.v.y * q, s.v.z * q]; [P.frame.x, P.frame.y, P.frame.z] = v;
     if (!s.broken) {
       s.jetRot.multiply(s.tmpQ.setFromEuler(s.tmpE.set(-0.25 * dt, 0.5 * dt * s.side, (0.6 + t * 4) * s.side * dt)));
       spare.set(4.75 * s.side, 0, 9).applyQuaternion(s.jetRot).add(s.at); for (let i = 0; i < 2; i++) trail(spare, v, 1.1, 1.3);
@@ -136,7 +136,7 @@ function stepChutes(s, dt) {
     c.age += dt;
     if (s.kind === 'air') { const open = ease((c.age - 0.9) / 0.8), q = Math.exp(-s.t / 2.3); c.userData.open(c.age > 0.9 ? open : 0); c.vel.x = s.v.x * q + -s.dirZ * -s.side * (8 + i * 18) * Math.exp(-c.age * 0.5); c.vel.z = s.v.z * q + s.dirX * -s.side * (8 + i * 18) * Math.exp(-c.age * 0.5); c.vel.y += (-7 - c.vel.y) * (1 - Math.exp(-dt * (0.5 + open)));
       if (c.age < 0.5) P.add({ x: c.at.x, y: c.at.y - 1.5, z: c.at.z, vx: c.vel.x * 0.9, vy: c.vel.y - 25, vz: c.vel.z * 0.9, drag: 1.5, s0: 0.5, s1: 3, life: 1.2, heat: 1.3, cool: 5, ...WHITE }); }
-    c.at.addScaledVector(c.vel, dt); if (s.kind !== 'air') { c.at.x += 2.5 * dt; const f = ground.at(c.at.x, c.at.z) + 1; if (c.at.y < f) c.at.y = f; }
+    c.at.addScaledVector(c.vel, dt); if (s.kind === 'air') c.at.y = Math.max(c.at.y, ground.at(c.at.x, c.at.z) + 1); if (s.kind !== 'air') { c.at.x += 2.5 * dt; const f = ground.at(c.at.x, c.at.z) + 1; if (c.at.y < f) c.at.y = f; }
     c.rotation.set(Math.sin(c.age * 1.3 + i) * 0.13, i, Math.cos(c.age * 1.1 + i) * 0.13);
   });
 }
@@ -151,7 +151,7 @@ function film(c, state, dt) {
   if (s.kind !== 'air') for (let i = 1; i <= 6; i++) { const q = i / 6, need = g(x + (goal.x - x) * q, z + (goal.z - z) * q) + 7; if (ground.y + (goal.y - ground.y) * q < need) goal.y = ground.y + (need - ground.y) / q; }   // never behind a hill
   // Start from the player's own camera, carried along with the wreck so that the move is smooth at any speed.
   const sx = s.camera.x - s.from.x + x, sy = s.camera.y - s.from.y + s.at.y, sz = s.camera.z - s.from.z + z; c.position.set(sx + (goal.x - sx) * f.d - state.x, sy + (goal.y - sy) * f.d, sz + (goal.z - sz) * f.d - state.z);
-  if (s.kind !== 'air') c.position.y = Math.max(c.position.y, g(c.position.x + state.x, c.position.z + state.z) + 2.5);
+  c.position.y = Math.max(c.position.y, g(c.position.x + state.x, c.position.z + state.z) + 2.5);
   c.lookAt(x - state.x, (s.kind === 'air' || s.kind === 'slide' ? s.at.y : ground.y) + lookUp, z - state.z); const q = still ? 0 : s.shake * 0.011;
   if (q > 0.0003) { c.rotateX(Math.sin(t * 61) * q); c.rotateY(Math.sin(t * 47 + 1) * q); c.rotateZ(Math.sin(t * 38 + 2) * q * 0.7); } c.fov = 50; c.near = 3;
 }

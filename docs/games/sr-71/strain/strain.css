@@ -1,0 +1,11 @@
+/* Red edges and a meter above the stick, shown only while the jet is too fast for the air it is in. */
+.st-edge{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 56%,rgba(196,30,12,.62) 100%)}
+.st-meter{position:absolute;left:calc(26px + var(--safe-l));bottom:calc(204px + var(--safe-b));width:164px;padding:7px 10px 10px;box-sizing:border-box;background:var(--panel);border:2px solid var(--line);border-radius:6px;font-size:15px;font-weight:600;pointer-events:none}
+.st-meter i{display:block;height:12px;margin-top:5px;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.st-meter u{display:block;height:100%;background:#f0b545;transform:scaleX(0);transform-origin:left}
+.st-meter.st-bad{background:#b3160c;border-color:#fff}
+.st-meter.st-bad u{background:#fff}
+/* The cockpit panel fills the lower half, so the meter moves up beside the windshield. */
+body.panel .st-meter{top:calc(104px + var(--safe-t));bottom:auto}
+#actions button.st-use{background:#f0b545;border-color:#fff;color:#17130a}
+@media(max-width:760px),(max-height:480px){.st-meter{width:136px;bottom:calc(174px + var(--safe-b))}}

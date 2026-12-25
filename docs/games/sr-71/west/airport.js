@@ -26,6 +26,18 @@ export function buildPaving(THREE, polygons, y) {
   const m = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1).rotateX(-Math.PI / 2), flat(new THREE.MeshStandardMaterial({ color: 0x7d7c78, roughness: 0.95 }), 1)); m.position.y = y + 0.02; m.renderOrder = 13; return m;
 }
 
+/** Airliners parked at the real gates: [x, z, heading in degrees] each. */
+export function buildAirliners(THREE, gates, y) {
+  const parts = [], add = (g, hex, x, yy, z) => { const c = new THREE.Color(hex), n = (g = g.index ? g.toNonIndexed() : g).translate(x, yy, z).attributes.position.count; g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3)); parts.push(g); };
+  const slab = pts => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }); };
+  add(new THREE.CylinderGeometry(1.95, 1.95, 27, 10).rotateX(Math.PI / 2), 0xf1f2f0, 0, 3.7, 0); add(new THREE.SphereGeometry(1.95, 10, 5).scale(1, 1, 1.7), 0xf1f2f0, 0, 3.7, -13.5); add(new THREE.CylinderGeometry(0.4, 1.95, 8, 10).rotateX(Math.PI / 2), 0xf1f2f0, 0, 4.1, 17.5);
+  add(slab([[0, 5], [17.5, -5], [17.5, -7], [0, -3.5], [-17.5, -7], [-17.5, -5]]).rotateX(-Math.PI / 2), 0xb9bdc1, 0, 3, 0); add(slab([[0, 2], [6.5, -2], [6.5, -3.4], [0, -2], [-6.5, -3.4], [-6.5, -2]]).rotateX(-Math.PI / 2), 0xb9bdc1, 0, 4.7, 17);
+  add(slab([[0, 0], [5.5, 0], [6.6, 7], [4.2, 7]]).rotateY(-Math.PI / 2), 0x1d3461, 0.17, 5, 14.5); for (const q of [-5.8, 5.8]) add(new THREE.CylinderGeometry(1.05, 0.85, 4, 8).rotateX(-Math.PI / 2), 0x2a3c5c, q, 2, -2.5);
+  add(new THREE.BoxGeometry(3, 0.55, 0.9), 0x1b2028, 0, 4.7, -14.6); for (const [x, z] of [[0, -11], [-3, 2], [3, 2]]) add(new THREE.BoxGeometry(0.6, 2, 1), 0x222222, x, 0.9, z);
+  const geo = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(p => Array.from(p.attributes[k].array)), 3));
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), gates.length), M = new THREE.Matrix4(); gates.forEach(([x, z, deg], i) => m.setMatrixAt(i, M.makeRotationY(-deg * Math.PI / 180).setPosition(x, y, z))); m.computeBoundingSphere(); return m;
+}
+
 /** Boxes for the real buildings: [x, z, width, depth, turn in degrees, height] each, joined into one shape. */
 export function buildCity(THREE, list, groundAt, marks) {
   const pos = [], uv = [], col = [], nor = [], walls = [], roofs = [], rnd = random(11), c = new THREE.Color();

@@ -8,7 +8,7 @@ const LANDING = { x: 0, y: 1500, z: 26000, headingDeg: 0, speed: 140, fuelLb: 14
 const HIGH = { y: 24400, speed: 900, throttle: 0.9 };
 const SAY = {
   takeoff: 'Slide the power to full. When you are rolling fast, slide the stick {climb} to take off.',
-  refuel: 'The tanker is ahead at 25,000 feet. Catch up to it slowly.',
+  refuel: 'The tanker is waiting for you. Tap Refuel to join it.',
   exit: 'Pictures are done. Time to go home!',
   landing: 'The runway is straight ahead. Tap Gear to put the wheels down, then come down gently.'
 };

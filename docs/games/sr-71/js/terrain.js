@@ -145,7 +145,7 @@ export function createTerrain(THREE, noise) {
   const attr = new THREE.Float32BufferAttribute(pos, 3);
   const geo = hole => { const g = new THREE.BufferGeometry(); g.setAttribute('position', attr); g.setIndex(idx(hole)); return g; };
   return { H, full: geo(null), rings: [[0, 0], [1, 0], [0, 1], [1, 1]].map(geo) }; };
-  const coarse = grid(64), H = coarse.H; let mesh = coarse, fine = null;   // real mountains need twice the points across
+  const coarse = grid(64), H = coarse.H; let mesh = coarse, fine = null, cell0 = BASE;   // real mountains need twice the points across
 
   const v2 = () => ({ value: new THREE.Vector2() });
   const shared = {
@@ -249,8 +249,8 @@ export function createTerrain(THREE, noise) {
   }
   /** Swaps the whole ground: { heightAt, waterAt, base, material(shared, uCell) }, or null for the made-up country. */
   function setGround(g) {
-    other = g; base = g ? g.base : 0; mesh = g ? fine ||= grid(128) : coarse;
-    if (!looks.has(g)) looks.set(g, levels.map((m, l) => g ? g.material(shared, { uCell: { value: BASE * 2 ** l }, uCenter: v2(), uRel: v2() }, mesh.H) : m.material));
+    other = g; base = g ? g.base : 0; mesh = g ? fine ||= grid(128) : coarse; cell0 = g?.cell || BASE;
+    if (!looks.has(g)) looks.set(g, levels.map((m, l) => g ? g.material(shared, { uCell: { value: cell0 * 2 ** l }, uCenter: v2(), uRel: v2() }, mesh.H) : m.material));
     levels.forEach((m, l) => { m.material = looks.get(g)[l]; });
   }
   function update(state, dt) {
@@ -260,10 +260,10 @@ export function createTerrain(THREE, noise) {
     shared.uSiteCount.value = sites.length;
     sites.forEach((s, i) => shared.uSites.value[i].set(s.x, s.z, s.radius, s.height));
     // From high up the finest rings are smaller than a pixel, so skip them.
-    const h = state.y - base, first = h > 16000 ? 3 : h > 7000 ? 2 : h > 2500 ? 1 : 0;
+    const h = state.y - base, first = (h > 16000 ? 3 : h > 7000 ? 2 : h > 2500 ? 1 : 0) + (cell0 < BASE && h > 900 ? 1 : 0);
     levels.forEach((part, l) => {
-      part.visible = l >= first && (mesh === coarse || l < LEVELS - 1); if (!part.visible) return;
-      const c = BASE * 2 ** l, cx = fl(x / (2 * c)) * 2 * c, cz = fl(z / (2 * c)) * 2 * c, u = part.material.uniforms;
+      part.visible = l >= first; if (!part.visible) return;
+      const c = cell0 * 2 ** l, cx = fl(x / (2 * c)) * 2 * c, cz = fl(z / (2 * c)) * 2 * c, u = part.material.uniforms;
       u.uCenter.value.set(cx, cz); u.uRel.value.set(cx - x, cz - z);
       if (l === first) part.geometry = mesh.full;
       else part.geometry = mesh.rings[(fl(x / c) * c - cx) / c + 2 * ((fl(z / c) * c - cz) / c)];

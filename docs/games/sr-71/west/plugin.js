@@ -1,19 +1,21 @@
 // Free flight over the real American West: takes off from Salt Lake City airport, with a map, places to visit and a pointer to each.
 import { loadGround, CLOUDS, CLOUD_ALT } from './ground.js';
-import { buildField, buildPaving, buildCity } from './airport.js';
+import { buildField, buildPaving, buildCity, buildAirliners } from './airport.js';
+import { createStreets } from './streets.js';
 import { travel, turnText, timeToStartDown, cruiseSpot, runwaySpot, EDGE } from './guide.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const button = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const ZOOMS = [['Salt Lake valley', 48000, 1], ['Utah', 210000, 2], ['The West', 1100000, 3]];
-let game, ground, loading, ui, mapBtn, V, goal = null, picked = null, zoom = 0, fields = [], labels = [], told = {}, open = false, resumeAfter = false;
+let game, ground, streets, loading, ui, mapBtn, V, goal = null, picked = null, zoom = 0, fields = [], labels = [], told = {}, open = false, resumeAfter = false;
 
 const active = () => game.place === 'west' && !!ground;
 const here = p => ({ name: p.name, x: p.x, y: ground.heightAt(p.x, p.z), z: p.z, kind: p.kind, note: p.note });
 
 async function load() {
   const T = game.THREE, g = await loadGround(T), m = g.meta, spot = game.places.west;
-  const city = new T.Group(); city.add(buildPaving(T, m.paving, m.fields[0].y), buildCity(T, m.buildings, g.heightAt, m)); city.userData.place = 'west'; game.world.add(city);
+  const city = new T.Group(); city.add(buildPaving(T, m.paving, m.fields[0].y), buildCity(T, m.buildings, g.heightAt, m), buildAirliners(T, m.gates, m.fields[0].y)); city.userData.place = 'west'; game.world.add(city);
+  streets = createStreets(T, g.homes, m.homes, m.trees, g.heightAt); streets.group.userData.place = 'west'; streets.group.userData.around = true; game.world.add(streets.group); spot.streets = streets; g.homes = null;
   fields = m.fields.map(f => ({ f, group: null })); ground = g; spot.runway = runwaySpot(m.fields[0], '34R'); spot.cruise = cruiseSpot; spot.places = m.places.map(here);
   labels = spot.places.map(p => { const e = el('span', 'we-label', p.name); e.hidden = true; ui.root.prepend(e); return { p, e }; });
   spot.ground = g; return g;
@@ -76,6 +78,7 @@ export default {
     const on = active(); mapBtn.setVisible(on); if (!on) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; return; }
     for (const [i, a] of fields.entries()) { const near = Math.hypot(a.f.x - state.x, a.f.z - state.z) < 70000; if (near && !a.group) { a.group = buildField(game.THREE, a.f, i); a.group.userData.place = 'west'; game.world.add(a.group); } if (a.group) a.group.visible = near; }
     if (!state.crashed) ground.follow(state.x, state.z, state.aglFt > 9000);
+    streets.update(state);
     state.nav = null;
     if (goal) {
       const t = travel(state, goal); state.nav = { bearingDeg: t.bearing, distanceNm: t.miles / 1.15078, label: goal.name };
