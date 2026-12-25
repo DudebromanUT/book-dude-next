@@ -22,7 +22,7 @@ async function load() {
 }
 
 // ---------- the map ----------
-function openMap() { if (!active() || open) return; open = true; resumeAfter = !game.paused; game.paused = true; picked = goal; zoom = Math.hypot(game.state.x, game.state.z) < 45000 ? zoom : Math.hypot(game.state.x, game.state.z) < 190000 ? Math.max(1, zoom) : 2; ui.map.hidden = false; drawMap(); ui.close.focus({ preventScroll: true }); }
+function openMap() { if (!active() || open || game.mission && game.mission.state.phase !== 'briefing') return; open = true; resumeAfter = !game.paused; game.paused = true; picked = goal; zoom = Math.hypot(game.state.x, game.state.z) < 45000 ? zoom : Math.hypot(game.state.x, game.state.z) < 190000 ? Math.max(1, zoom) : 2; ui.map.hidden = false; drawMap(); ui.close.focus({ preventScroll: true }); }
 function closeMap() { open = false; ui.map.hidden = true; if (resumeAfter) { game.paused = false; } }
 function drawMap() {
   const [, half, level] = ZOOMS[zoom], c = ui.canvas, k = c.getContext('2d'), n = c.width, img = ground.colours[level].image, full = ground.meta.levels['abcd'[level]].half, w = img.width * half / full, s = game.state, at = (x, z) => [(x / half + 1) / 2 * 100, (z / half + 1) / 2 * 100];
@@ -75,10 +75,10 @@ export default {
   },
   reset() { told = {}; },
   update(dt, state) {
-    const on = active(); mapBtn.setVisible(on); if (!on) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; return; }
+    const on = active(), duty = !!game.mission && game.mission.state.phase !== 'briefing'; mapBtn.setVisible(on && !duty); if (!on || duty) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; if (!on) return; }
     for (const [i, a] of fields.entries()) { const near = Math.hypot(a.f.x - state.x, a.f.z - state.z) < 70000; if (near && !a.group) { a.group = buildField(game.THREE, a.f, i); a.group.userData.place = 'west'; game.world.add(a.group); } if (a.group) a.group.visible = near; }
     if (!state.crashed) ground.follow(state.x, state.z, state.aglFt > 9000);
-    streets.update(state);
+    streets.update(state); if (duty) return;          // a mission over real ground does its own pointing
     state.nav = null;
     if (goal) {
       const t = travel(state, goal); state.nav = { bearingDeg: t.bearing, distanceNm: t.miles / 1.15078, label: goal.name };

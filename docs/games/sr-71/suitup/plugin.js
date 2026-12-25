@@ -39,14 +39,14 @@ export default {
     game = g; try { paintNose(g.THREE, g.jet.root); } catch (e) { console.warn('nose art', e); }
     const css = el('link'); css.rel = 'stylesheet'; css.href = new URL('./suitup.css', import.meta.url).href; document.head.append(css);
     const root = el('div', 'su'), card = el('section', 'su-card'), fade = el('div', 'su-fade'); root.hidden = true; card.setAttribute('aria-live', 'polite'); root.append(card, fade); document.body.append(root); ui = { root, card, fade };
-    g.registerView(VIEW, g.views.chase, 'Instructor'); g.on('view', e => visit(e.name === VIEW));
+    g.registerView(VIEW, g.views.chase, 'Instructor', () => game.craft === 'sr-71'); g.on('view', e => visit(e.name === VIEW));
     // Leaving before takeoff needs no question. When looked at again mid-mission, the scene closes so the question in the menu can be seen.
     window.addEventListener('click', e => { if (open && !fly && e.target.closest?.('.bd-back')) finish(); }, true);
     const row = document.querySelector('#menu .row.small'); if (row) { const b = el('button', '', 'See the flight suit'); b.type = 'button'; b.id = 'opt-suit'; b.addEventListener('click', () => show(false)); row.append(b); }
   },
   update(dt, state) {
-    if (!jet && state.gear > 0.99 && state.onGround) { jet = game.jet.root.clone(true); jet.userData = { stand: state.y - game.terrain.surfaceAt(state.x, state.z) }; }
-    if (!seen && !game.paused) { if (!jet) { jet = game.jet.root.clone(true); jet.userData = { stand: 0 }; } show(true); }
+    if (!jet && game.craft === 'sr-71' && state.gear > 0.99 && state.onGround) { jet = game.jet.root.clone(true); jet.userData = { stand: state.y - game.terrain.surfaceAt(state.x, state.z) }; }
+    if (!seen && !game.paused && game.craft === 'sr-71') { if (!jet) { jet = game.jet.root.clone(true); jet.userData = { stand: 0 }; } show(true); }
     const now = performance.now(), real = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     if (!open && game.stage && game.view === VIEW) { stage.frame(real); stage.view(Math.min(1, Math.max(0, state.altFt / 70000)), state.rollRad, state.pitchRad); stage.fit(innerWidth, innerHeight, { x: innerWidth * 0.12, y: 60, w: innerWidth * 0.76, h: innerHeight - 90 }); return; }
     if (!open) { if (!stage && game.paused) build(7); return; }

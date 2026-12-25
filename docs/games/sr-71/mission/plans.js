@@ -3,6 +3,8 @@
 // x is east and z is SOUTH, in metres from the home runway.
 import { OPENING, BRIEFING, SITE_NOTES, DEBRIEF, THINK } from './story.js';
 import { LIBYA_PAGES, LIBYA_NOTES, LIBYA_DEBRIEF, LIBYA_THINK } from './story-libya.js';
+import { RANGE_PAGES, RANGE_NOTES, RANGE_THINK, HANOI_PAGES, HANOI_NOTES, HANOI_DEBRIEF, HANOI_THINK } from './story-hanoi.js';
+import { place } from '../b52/bombs.js';
 
 const LANDING = { x: 0, y: 1500, z: 26000, headingDeg: 0, speed: 140, fuelLb: 14000, throttle: 0.3 };
 const HIGH = { y: 24400, speed: 900, throttle: 0.9 };
@@ -71,4 +73,37 @@ export const FIRST_RECON = {
   pages: [OPENING, ...BRIEFING], notes: SITE_NOTES, debrief: DEBRIEF, think: THINK
 };
 
-export const PLANS = [LIBYA, FIRST_RECON];
+// ---------- the B-52 (rules in b52/raid.js, not mission.js) ----------
+// headingDeg is the way the target is approached, and long and wide its size seen that way. homes: [along, across, long, wide].
+// run: where a bomb run starts when skipping or trying again, `from` metres before the target.
+const at = o => ({ y: 0, ...o });
+export const RANGE = {
+  id: 'bomb-range', name: 'Bomb school in Utah', kind: 'A practice flight in a B-52', raid: true, school: true, craft: 'b-52', place: 'west',
+  blurb: 'Learn the bombsight with dummy bombs, on three targets in the desert.',
+  sites: [
+    at({ id: 'ring', name: 'Big circle', x: -102000, z: 30000, headingDeg: 270, long: 640, wide: 640, frame: { x: 0, z: 0, wide: 1100 }, then: 'Keep going straight for the next one. Follow the {goal}.' }),
+    at({ id: 'runway', name: 'Practice runway', x: -132000, z: 30000, headingDeg: 270, long: 1200, wide: 260, frame: { x: 0, z: 0, wide: 1500 }, then: 'One more: the old trucks. They are small, so be exact.' }),
+    at({ id: 'convoy', name: 'Old trucks', x: -162000, z: 30000, headingDeg: 270, long: 620, wide: 150, frame: { x: 0, z: 0, wide: 900 } })
+  ],
+  radars: [], bombs: 12, gap: 0.16, loadLb: 18000, scatter: { cadet: 0.7, pilot: 1.6 },
+  crossed: jet => jet.x < -56000, run: { from: 24000, y: 7400, speed: 205, throttle: 0.62, fuelLb: 110000 },
+  places: { takeoff: 'runway', climb: { x: -20000, y: 4200, z: 8000, headingDeg: 250, speed: 170, fuelLb: 118000, throttle: 1 }, cruise: 'run', exit: 'run', landing: 'run' },
+  say: { takeoff: 'Slide the power to full. She is heavy, so she needs a long roll. She lifts off flat.', climb: 'Tap Gear, then climb and turn left. Follow the {goal} into the desert.', recon: 'Point her at the {goal} and hold her steady.' },
+  minute: 'One minute to go. Steer until the target runs into the cross.', missed: 'You passed it without dropping. That is fine: better no drop than a bad one.',
+  skipLabel: 'Skip ahead to the desert', pages: RANGE_PAGES, notes: RANGE_NOTES, debrief: [], think: RANGE_THINK
+};
+const KINHNO = at({ id: 'kinhno', name: 'Kinh No rail yard', x: 140000, z: -310000, headingDeg: 24, long: 1760, wide: 440, flat: 15000, homes: [[-60, 560, 2000, 480], [-150, -600, 1700, 520], [1400, 60, 620, 700]], frame: { x: 0, z: 0, wide: 2500 } });
+const sam = (id, along, across) => at({ id, ...place(KINHNO, along, across) });
+export const HANOI = {
+  id: 'hanoi-1972', name: 'Hanoi, December 1972', kind: 'A real raid in a B-52', raid: true, night: true, craft: 'b-52',
+  blurb: 'A night raid through missiles, on a rail yard with homes all around it.',
+  sites: [KINHNO], radars: [sam('s75-1', -36000, 13000), sam('s75-2', -11000, -11000), sam('s75-3', 9000, 12500)],
+  bombs: 108, gap: 0.04, loadLb: 54000, scatter: { cadet: 1.6, pilot: 3.4 },
+  crossed: jet => Math.hypot(jet.x - KINHNO.x, jet.z - KINHNO.z) < 78000, run: { from: 76000, y: 10515, speed: 238, throttle: 0.9, fuelLb: 105000 },
+  places: { takeoff: 'runway', climb: { x: 9000, y: 3400, z: -22000, headingDeg: 24, speed: 175, fuelLb: 150000, throttle: 1 }, cruise: 'run', exit: { ...place(KINHNO, 30000, 0), y: 10515, headingDeg: 100, speed: 240, fuelLb: 80000, throttle: 0.9 }, landing: { x: 0, y: 1100, z: 19000, headingDeg: 0, speed: 98, fuelLb: 45000, throttle: 0.45 } },
+  say: { takeoff: 'Slide the power to full. 108 bombs are heavy, so she needs a long roll. She lifts off flat.', climb: 'Fold the wheels with Gear, then climb. Hanoi is to the north-east. Follow the {goal}.', recon: 'Hanoi is ahead, and they know you are coming. Hold her on the {goal}. Jammer when a missile comes up.', exit: 'Turn right for the sea, and home.', landing: 'The runway is straight ahead. Tap Gear, and come down gently.' },
+  minute: 'One minute. Hold her steady now: no dodging. Steer until the target runs into the cross.', missed: 'You passed it and kept your bombs. When you are not sure, that is the order.',
+  dodge: 'Hold her steady.', skipLabel: 'Skip ahead to Hanoi', pages: HANOI_PAGES, notes: HANOI_NOTES, debrief: HANOI_DEBRIEF, think: HANOI_THINK
+};
+
+export const PLANS = [LIBYA, FIRST_RECON, RANGE, HANOI];

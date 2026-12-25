@@ -1,6 +1,6 @@
 // Fire, smoke, dust, spray and sparks: soft pictures that always face the camera, drawn in one go.
 // Positions are true world coordinates; they are moved close to the camera just before drawing.
-import { HAZE_GLSL } from '../js/atmos.js';
+import { HAZE_GLSL, NIGHT } from '../js/atmos.js';
 export const MAX = 460;
 const STRIDE = 15;                                         // numbers sent to the graphics chip for each puff
 
@@ -31,7 +31,7 @@ export function createParticles(THREE) {
   at('iPos', 3, 0); at('iA', 4, 3); at('iB', 4, 7); at('iC', 4, 11); geo.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uSheet: { value: puffSheet(THREE) }, uGround: { value: -1e6 } },
+    uniforms: { uSheet: { value: puffSheet(THREE) }, uGround: { value: -1e6 }, uNight: NIGHT },
     // iA: size, turn, see-through, picture (-1 = plain glow). iB: heat, worn-away, stretch, blocks light. iC: colour, streak angle in view
     vertexShader: /* glsl */`
       attribute vec3 iPos; attribute vec4 iA, iB, iC; varying vec2 vUv, vQ; varying vec4 vA, vB; varying vec3 vC, vW;
@@ -58,7 +58,7 @@ export function createParticles(THREE) {
           float h = vB.x * (0.35 + 0.95*t.a) * (0.62 + 0.5*t.r), hot = smoothstep(0.08, 0.5, h), c = cos(vA.y), s = sin(vA.y);
           vec2 n2 = t.gb*2.0 - 1.0; n2 = vec2(c*n2.x - s*n2.y, s*n2.x + c*n2.y); vec3 n = vec3(n2, sqrt(max(0.0, 1.0 - dot(n2,n2))));
           float sun = clamp(dot(n, mat3(viewMatrix)*SUN_DIR)*0.62 + 0.38, 0.0, 1.0);
-          vec3 smoke = vC * (vec3(0.30,0.36,0.45) + vec3(1.75,1.55,1.28)*sun) * (0.55 + 0.6*t.a);
+          vec3 smoke = vC * (vec3(0.30,0.36,0.45) + vec3(1.75,1.55,1.28)*sun) * (0.55 + 0.6*t.a) * mix(1.0, 0.07, uNight);
           col = mix(smoke, glow(h), hot); occ *= mix(1.0, 0.62, hot);
         }
         a *= soft; if (a < 0.004) discard;
@@ -103,7 +103,7 @@ export function createParticles(THREE) {
 // ---------- the mark left on the ground (scorched earth) or the sea (foam), draped over the hills ----------
 export function createMark(THREE) {
   const n = 28, geo = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), pos = geo.attributes.position, flat = pos.array.slice();
-  const u = { uGlow: { value: 0 }, uAge: { value: 0 }, uSea: { value: 0 }, uSize: { value: 1 } };
+  const u = { uGlow: { value: 0 }, uAge: { value: 0 }, uSea: { value: 0 }, uSize: { value: 1 }, uNight: NIGHT };
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60,
     vertexShader: 'varying vec2 vP; varying vec3 vW; uniform float uSize; void main(){ vP = position.xz/uSize; vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',

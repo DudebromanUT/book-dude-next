@@ -1,5 +1,6 @@
 // Add-ons. Each thread adds one entry. A failed add-on is reported and skipped.
 export const plugins = [
+  () => import('../b52/plugin.js'),           // before the mission, which flies it
   () => import('../mission/plugin.js'),
   () => import('../west/plugin.js'),       // after the mission and before the cockpit: it fills in state.nav for free flight
   () => import('../cockpit/plugin.js'),

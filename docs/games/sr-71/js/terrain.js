@@ -1,5 +1,5 @@
 // The ground. heightAt() here and heightW() in the shader are the same function, so wheels meet what you see.
-import { HAZE_GLSL, BEND_GLSL } from './atmos.js';
+import { HAZE_GLSL, BEND_GLSL, NIGHT } from './atmos.js';
 
 export const HOME = { x: 0, z: 0, radius: 5200, height: 30 };
 const MAX_SITES = 13;
@@ -150,7 +150,7 @@ export function createTerrain(THREE, noise) {
   const v2 = () => ({ value: new THREE.Vector2() });
   const shared = {
     uNoise: { value: noise }, uSites: { value: Array.from({ length: MAX_SITES }, () => new THREE.Vector4()) }, uSiteCount: { value: 1 },
-    uO1: v2(), uO2: v2(), uO3: v2(), uO4: v2(), uOA: v2(), uOB: v2(), uJet: v2(), uField: v2(), uFieldId: v2(), uTime: { value: 0 },
+    uO1: v2(), uO2: v2(), uO3: v2(), uO4: v2(), uOA: v2(), uOB: v2(), uJet: v2(), uField: v2(), uFieldId: v2(), uTime: { value: 0 }, uNight: NIGHT,
   };
   const vertexShader = /* glsl */`
     ${BEND_GLSL}${HEIGHT_GLSL}
@@ -235,6 +235,7 @@ export function createTerrain(THREE, noise) {
       }
       float cs = cloudCover(uNoise, vRel + vec2(2600.0,2950.0), uOA, uOB, home)*(1.0-0.92*dry);
       col *= 1.0 - 0.52*cs;
+      col *= mix(vec3(1.0), vec3(0.052,0.072,0.110), uNight);
       gl_FragColor = vec4(applyHaze(col, vPos, cameraPosition), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
