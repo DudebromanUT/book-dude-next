@@ -29,21 +29,21 @@ void main(){ vec3 n=normalize(vN), v=normalize(vP-cameraPosition), r=reflect(v,n
 }
 
 const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-// Camera: from and to, each [position, look at], with seconds taken. The head is seen from behind until the helmet is on.
+// Camera: from and to, each [position, look at], with seconds taken. 
 const SHOTS = {
-  suit: { from: [[0.75, 0.55, 1.9], [0, 0.35, 0]], to: [[0.62, 1.22, 1.55], [0, 1.12, 0]], secs: 7, fov: 30 },
-  gloves: { from: [[0.62, 1.22, 1.55], [0, 1.12, 0]], to: [[0.78, 1.02, 0.92], [0.25, 0.98, 0.06]], secs: 2.4, fov: 30 },
-  helmet: { from: [[-1.25, 1.80, -1.05], [0, 1.66, 0]], to: [[0.62, 1.68, 1.28], [0, 1.60, 0]], secs: 6.5, fov: 30, around: true },
+  suit: { from: [[0.85, 0.75, 2.2], [0, 0.55, 0]], to: [[0.42, 1.58, 1.95], [0, 1.45, 0]], secs: 7, fov: 30 },
+  gloves: { from: [[0.42, 1.58, 1.95], [0, 1.45, 0]], to: [[0.60, 1.42, 2.15], [0.03, 1.34, 0]], secs: 2.4, fov: 30 },
+  helmet: { from: [[-0.40, 1.72, 1.05], [0, 1.72, 0]], to: [[0.50, 1.68, 1.10], [0, 1.66, 0]], secs: 7.5, fov: 30, around: true },
   dog: { from: [[-0.95, 0.72, 1.35], [-0.60, 0.40, 0.2]], to: [[-0.36, 0.66, 1.62], [-0.60, 0.43, 0.2]], secs: 7, fov: 32 },
   test: { from: [[0.10, 1.05, 2.6], [-0.3, 0.95, 0]], to: [[0.30, 1.15, 3.35], [-0.24, 1.02, 0]], secs: 3, fov: 34 },
-  walk: { from: [[0.30, 1.15, 3.35], [-0.24, 1.02, 0]], to: [[1.35, 1.0, 4.0], [-0.18, 0.96, 0]], secs: 4.5, fov: 38 },
+  walk: { from: [[0.30, 1.15, 3.35], [-0.24, 1.02, 0]], to: [[0.95, 1.25, 4.3], [-0.62, 1.12, 0]], secs: 4.5, fov: 38 },
   crew: { from: [[0.16, 1.60, 1.02], [0, 1.47, 0.08]], to: [[0, 1.62, 1.32], [0, 1.50, 0.08]], secs: 7, fov: 36 },
   high: { from: [[0.12, 1.66, 1.02], [0, 1.60, 0]], to: [[0, 1.63, 1.18], [0, 1.575, 0]], secs: 9, fov: 40 },
 };
 
 export function* buildStage(T, renderer, jet) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.05, 120), visor = createVisor(T);
-  const pilot = yield* buildPilot(T, visor); scene.add(pilot.root); const bubble = createVisor(T, true), dog = yield* buildTerrier(T, pilot.mats, bubble); scene.add(dog.root);
+  const bubble = createVisor(T, true), pilot = yield* buildPilot(T, visor, bubble); scene.add(pilot.root); const dog = yield* buildTerrier(T, pilot.mats, bubble); scene.add(dog.root);
   const hangar = new T.Group(), cockpit = new T.Group(); scene.add(hangar, cockpit); const junk = [], keep = x => (junk.push(x), x);
 
   // ---------- light ----------
@@ -66,7 +66,7 @@ export function* buildStage(T, renderer, jet) {
   add(new T.PlaneGeometry(60, 14), wallM, hangar, 0, 7, -34); for (const k of [-1, 1]) { const f = add(new T.PlaneGeometry(9, 14), wallM, hangar, 17.5 * k, 7, 12); f.rotation.y = Math.PI; } const over = add(new T.PlaneGeometry(26, 4), wallM, hangar, 0, 10, 12); over.rotation.y = Math.PI;
   const dawn = add(new T.PlaneGeometry(160, 60), new T.ShaderMaterial({ vertexShader: 'varying float y; void main(){ vec4 w=modelMatrix*vec4(position,1.0); y=w.y; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying float y; void main(){ vec3 c=mix(vec3(1.0,0.72,0.46),vec3(0.30,0.48,0.78),smoothstep(0.0,20.0,y)); gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }), hangar, 0, 30, 34); dawn.rotation.y = Math.PI; for (const k of [-1, 1]) { const w = add(new T.PlaneGeometry(60, 14), wallM, hangar, 22 * k, 7, -8); w.rotation.y = -k * Math.PI / 2; } const roof = add(new T.PlaneGeometry(60, 60), ribM, hangar, 0, 12, -8); roof.rotation.x = Math.PI / 2;
   const ribG = keep(new T.BoxGeometry(44, 0.5, 0.35)), lampG = keep(new T.BoxGeometry(0.35, 0.08, 3.2)), postG = keep(new T.BoxGeometry(0.35, 12, 0.5)); for (let i = 0; i < 7; i++) { const z = 0 - i * 5.4; add(ribG, ribM, hangar, 0, 11.2, z); for (const x of [-12, -4, 4, 12]) add(lampG, lampM, hangar, x, 10.8, z - 2.7); for (const x of [-21.8, 21.8]) add(postG, ribM, hangar, x, 6, z); }
-  const plane = jet; plane.rotation.set(0, Math.PI - 0.42, 0); plane.position.set(-3.6, plane.userData.stand, -25); plane.visible = true; hangar.add(plane);
+  const plane = jet; plane.rotation.set(0, Math.PI - 0.42, 0); plane.position.set(-0.9, plane.userData.stand, -25); plane.visible = true; hangar.add(plane);
   const jetLight = new T.PointLight(0xdfe9ff, 260, 60, 1.7); jetLight.position.set(5, 9.5, -12); hangar.add(jetLight); yield;
 
   // ---------- cockpit, looking back at the pilot ----------
@@ -99,18 +99,18 @@ void main(){ vec3 c=highSky(vec3(u.x*0.13,u.y*0.24-0.012,1.0)); if(u.y<0.02){ fl
     t += dt; const s = SHOTS[shot], k = still ? 1 : ease(t / s.secs), order = ['suit', 'gloves', 'helmet', 'dog', 'test', 'walk', 'crew', 'high'], n = order.indexOf(shot), clicks = [], click = (id, when) => { if (t >= when && !quietWas[id]) { quietWas[id] = true; clicks.push(id); } };
     const run = (from, secs) => still ? 1 : ease((t - from) / secs);
     pilot.gloves.forEach((g, i) => { const w = 1.2 + (1 - i) * 1.6, on = n > 1 ? 1 : n < 1 ? 0 : run(w, 1.3), turn = n > 1 ? 1 : n < 1 ? 0 : run(w + 1.25, 0.45); g.group.position.y = -0.24 * (1 - on); g.group.visible = n > 0 && on > 0.001; g.ring.rotation.y = 0.9 * (1 - turn); g.bare.visible = on < 0.98; if (n === 1) click('glove' + i, still ? 0 : w + 1.6); });
-    const down = n > 2 ? 1 : n < 2 ? 0 : run(0.5, 2.3), locked = n > 2 ? 1 : n < 2 ? 0 : run(2.7, 0.5); pilot.helm.visible = n >= 2; pilot.helm.position.y = 0.42 * (1 - down); pilot.lock.rotation.y = -0.6 * (1 - locked); pilot.skull.visible = down < 1; if (n === 2) click('helmet', still ? 0 : 3.1);
+    const down = n > 2 ? 1 : n < 2 ? 0 : run(0.5, 2.3), locked = n > 2 ? 1 : n < 2 ? 0 : run(2.7, 0.5); pilot.helm.visible = n >= 2; pilot.helm.position.y = 0.42 * (1 - down); pilot.lock.rotation.y = -0.6 * (1 - locked); const plate = n > 2 ? 1 : n < 2 ? 0 : run(3.6, 1.1), shade = n < 7 ? 0 : run(3.0, 1.6); pilot.plate.rotation.x = -1.62 * (1 - plate); pilot.shade.rotation.x = -1.60 * (1 - shade); if (n === 2) click('plate', still ? 0 : 4.6); if (n === 7) click('shade', still ? 0 : 4.5); if (n === 2) click('helmet', still ? 0 : 3.1);
     const puff = n === 4 ? (still ? 1 : ease((t - 1.6) / 2.2) - ease((t - 7) / 2) + ease((t - 10.5) / 2.2)) : 0; pilot.puff(puff); dog.puff(puff); if (n === 4) click('air', still ? 0 : 1.6);
     const lid = n > 3 ? 1 : n < 3 ? 0 : run(2.6, 2), shut = n > 3 ? 1 : n < 3 ? 0 : run(4.5, 0.5); dog.helm.visible = n > 3 || n === 3 && lid > 0.001; dog.helm.position.y = 0.45 * (1 - lid); dog.rim.rotation.y = -0.5 * (1 - shut); if (n === 3) click('helmet', still ? 0 : 4.9); dog.live(t, lean, still);
     at(s, 'from', a, la); at(s, 'to', b, lb);
-    if (s.around) { const r0 = Math.hypot(a.x, a.z), r1 = Math.hypot(b.x, b.z), a0 = Math.atan2(a.x, a.z), a1 = Math.atan2(b.x, b.z), kk = still ? 1 : ease((t - 2.9) / (s.secs - 2.9)), an = a0 + (a1 - a0) * kk, r = r0 + (r1 - r0) * kk; camera.position.set(Math.sin(an) * r, a.y + (b.y - a.y) * kk, Math.cos(an) * r); la.lerp(lb, kk); }
+    if (s.around) { const r0 = Math.hypot(a.x, a.z), r1 = Math.hypot(b.x, b.z), a0 = Math.atan2(a.x, a.z), a1 = Math.atan2(b.x, b.z), kk = still ? 1 : ease(t / s.secs), an = a0 + (a1 - a0) * kk, r = r0 + (r1 - r0) * kk; camera.position.set(Math.sin(an) * r, a.y + (b.y - a.y) * kk, Math.cos(an) * r); la.lerp(lb, kk); }
     else { camera.position.lerpVectors(a, b, k); la.lerp(lb, k); }
     if (!still) { camera.position.x += Math.sin(t * 0.31) * 0.012; camera.position.y += Math.sin(t * 0.23) * 0.008; }
-    camera.fov = s.fov; camera.lookAt(la); return clicks;
+    camera.fov = s.fov; camera.lookAt(la); if (pilot.root.visible) pilot.head.live(t, camera.position, still); return clicks;
   }
   /** What shows outside the cockpit: `up` 0 near the ground to 1 at 70,000 feet and above, with the jet's bank and pitch in radians. */
   function view(up, bank, pitch) { lean = Math.max(-0.35, Math.min(0.35, bank * 0.25)); outside.material.uniforms.up.value = up; outside.rotation.z = -bank; outside.position.y = 1.66 + Math.max(-1.6, Math.min(1.6, pitch * 2.6)); }
   /** Keeps the pilot in the part of the screen the words leave free: `free` is { x, y, w, h } in the page. */
   function fit(w, h, free) { const s = SHOTS[shot]; camera.aspect = w / h; const half = Math.tan(s.fov * Math.PI / 360), need = Math.max(h / free.h, h / free.w * 0.80); camera.fov = 2 * Math.atan(half * need) * 180 / Math.PI; camera.setViewOffset(w, h, w / 2 - (free.x + free.w / 2), h / 2 - (free.y + free.h / 2), w, h); }
-  return { scene, camera, set, frame, fit, view, setStill(v) { still = v; }, dispose() { pilot.dispose(); dog.dispose(); visor.dispose(); bubble.dispose(); key.dispose(); hangar.remove(plane); for (const j of junk) j.dispose?.(); } };
+  return { look(p) { pilot.head.live(3, p, true); }, scene, camera, set, frame, fit, view, setStill(v) { still = v; }, dispose() { pilot.dispose(); dog.dispose(); visor.dispose(); bubble.dispose(); key.dispose(); hangar.remove(plane); for (const j of junk) j.dispose?.(); } };
 }

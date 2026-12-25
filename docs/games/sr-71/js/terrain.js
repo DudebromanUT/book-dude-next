@@ -22,7 +22,7 @@ const ridge = n => { const r = 1 - Math.abs(n); return r * r; };
 
 // Far to the south (z above 360 km) the land is Libya: sea, a coast that dips into the Gulf of Sidra, then dry, low desert.
 export const coastAt = x => { const t = Math.min(1, Math.max(0, (x + 690000) / 320000)), s = Math.sin(Math.PI * t); return 535000 + 0.1026 * x + 90000 * s * s; };
-export function heightAt(x, z) {
+export function baseHeightAt(x, z) {
   const d2 = x * x + z * z;
   let c = vn(x / 390000 + 3.3, z / 390000 + 7.7) * 0.75 + vn(x / 130000 + 11.2, z / 130000 + 4.1) * 0.32
         + vn(x / 31000, z / 31000) * 0.10 + vn(x / 8200 + 5, z / 8200) * 0.035
@@ -41,12 +41,16 @@ export function heightAt(x, z) {
   }
   return h;
 }
+// Another ground can stand in for the made-up one: the real American West (west/ground.js). null = the made-up one.
+let other = null;
+export const heightAt = (x, z) => other ? other.heightAt(x, z) : baseHeightAt(x, z);
 // The surface you can hit: ground, or sea level.
-export const surfaceAt = (x, z) => Math.max(0, heightAt(x, z));
+export const surfaceAt = (x, z) => other ? other.heightAt(x, z) : Math.max(0, baseHeightAt(x, z));
+export const waterAt = (x, z) => other ? other.waterAt(x, z) : baseHeightAt(x, z) <= 0;
 
 export function flatten({ x, z, radius = 1500, height }) {
   if (sites.length >= MAX_SITES) throw new Error('terrain.flatten: only ' + (MAX_SITES - 1) + ' extra sites');
-  const site = { x, z, radius, height: height ?? Math.max(12, heightAt(x, z)) };
+  const site = { x, z, radius, height: height ?? Math.max(12, baseHeightAt(x, z)) };
   sites.push(site); return site;
 }
 
@@ -128,8 +132,8 @@ export const wrapOffsets = (u, x, z) => {
 };
 
 export function createTerrain(THREE, noise) {
-  const N = 64, H = N / 2, LEVELS = 10, BASE = 60;
-  const pos = [], idx = (hole) => {
+  const LEVELS = 10, BASE = 60;
+  const grid = N => { const H = N / 2, pos = [], idx = (hole) => {
     const out = [];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       if (hole) { const a = i - H - hole[0], b = j - H - hole[1]; if (a >= -H / 2 && a < H / 2 && b >= -H / 2 && b < H / 2) continue; }
@@ -140,7 +144,8 @@ export function createTerrain(THREE, noise) {
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) pos.push(i - H, 0, j - H);
   const attr = new THREE.Float32BufferAttribute(pos, 3);
   const geo = hole => { const g = new THREE.BufferGeometry(); g.setAttribute('position', attr); g.setIndex(idx(hole)); return g; };
-  const full = geo(null), rings = [[0, 0], [1, 0], [0, 1], [1, 1]].map(geo);
+  return { H, full: geo(null), rings: [[0, 0], [1, 0], [0, 1], [1, 1]].map(geo) }; };
+  const coarse = grid(64), H = coarse.H; let mesh = coarse, fine = null;   // real mountains need twice the points across
 
   const v2 = () => ({ value: new THREE.Vector2() });
   const shared = {
@@ -235,12 +240,18 @@ export function createTerrain(THREE, noise) {
       #include <colorspace_fragment>
     }`;
 
-  const group = new THREE.Group(), levels = [];
+  const group = new THREE.Group(), levels = [], looks = new Map(); let base = 0;
   for (let l = 0; l < LEVELS; l++) {
     const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader,
       uniforms: { ...shared, uCell: { value: BASE * 2 ** l }, uCenter: v2(), uRel: v2() } });
-    const mesh = new THREE.Mesh(full, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = LEVELS - l;
-    levels.push(mesh); group.add(mesh);
+    const part = new THREE.Mesh(coarse.full, m); part.frustumCulled = false; part.matrixAutoUpdate = false; part.renderOrder = LEVELS - l;
+    levels.push(part); group.add(part);
+  }
+  /** Swaps the whole ground: { heightAt, waterAt, base, material(shared, uCell) }, or null for the made-up country. */
+  function setGround(g) {
+    other = g; base = g ? g.base : 0; mesh = g ? fine ||= grid(128) : coarse;
+    if (!looks.has(g)) looks.set(g, levels.map((m, l) => g ? g.material(shared, { uCell: { value: BASE * 2 ** l }, uCenter: v2(), uRel: v2() }, mesh.H) : m.material));
+    levels.forEach((m, l) => { m.material = looks.get(g)[l]; });
   }
   function update(state, dt) {
     const { x, z } = state;
@@ -249,14 +260,15 @@ export function createTerrain(THREE, noise) {
     shared.uSiteCount.value = sites.length;
     sites.forEach((s, i) => shared.uSites.value[i].set(s.x, s.z, s.radius, s.height));
     // From high up the finest rings are smaller than a pixel, so skip them.
-    const h = state.y, first = h > 16000 ? 3 : h > 7000 ? 2 : h > 2500 ? 1 : 0;
-    levels.forEach((mesh, l) => {
-      mesh.visible = l >= first; if (!mesh.visible) return;
-      const c = BASE * 2 ** l, cx = fl(x / (2 * c)) * 2 * c, cz = fl(z / (2 * c)) * 2 * c, u = mesh.material.uniforms;
+    const h = state.y - base, first = h > 16000 ? 3 : h > 7000 ? 2 : h > 2500 ? 1 : 0;
+    levels.forEach((part, l) => {
+      part.visible = l >= first && (mesh === coarse || l < LEVELS - 1); if (!part.visible) return;
+      const c = BASE * 2 ** l, cx = fl(x / (2 * c)) * 2 * c, cz = fl(z / (2 * c)) * 2 * c, u = part.material.uniforms;
       u.uCenter.value.set(cx, cz); u.uRel.value.set(cx - x, cz - z);
-      if (l === first) mesh.geometry = full;
-      else mesh.geometry = rings[(fl(x / c) * c - cx) / c + 2 * ((fl(z / c) * c - cz) / c)];
+      if (l === first) part.geometry = mesh.full;
+      else part.geometry = mesh.rings[(fl(x / c) * c - cx) / c + 2 * ((fl(z / c) * c - cz) / c)];
     });
   }
-  return { group, update, heightAt, surfaceAt, flatten };
+  looks.set(null, levels.map(m => m.material));
+  return { group, update, heightAt, surfaceAt, flatten, setGround };
 }

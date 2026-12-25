@@ -1,8 +1,9 @@
 // The pilot in the pressure suit, drawn in code. The shape is estimated by eye from photographs. No photograph is used in the game.
 // Metres, y up, facing +z, feet at y = 0. Left and right match, so shapes are worked out for one side and mirrored.
 import { surface, smin, limb, noise, settle, gradient } from './mesher.js';
+import { buildHead, face, hair } from './face.js';
 
-const SHO = [0.185, 1.425, -0.01], ELB = [0.315, 1.165, -0.02], WRI = [0.345, 0.925, 0.09], HIP = [0.092, 0.93, 0], KNE = [0.118, 0.51, 0.015], ANK = [0.13, 0.14, -0.015];
+const SHO = [0.166, 1.425, -0.01], ELB = [0.303, 1.165, -0.02], WRI = [0.345, 0.925, 0.09], HIP = [0.096, 0.93, 0], KNE = [0.118, 0.51, 0.015], ANK = [0.13, 0.14, -0.015];
 const HEAD = [0, 1.715, 0.012], SHELL = [0.139, 0.166, 0.163];
 const bump = (v, at, w) => { const t = (v - at) / w; return Math.exp(-t * t); };
 const crease = v => { const s = 0.5 + 0.5 * Math.cos(2 * v); return s * s; };        // soft ridges with wider valleys between
@@ -10,11 +11,11 @@ const crease = v => { const s = 0.5 + 0.5 * Math.cos(2 * v); return s * s; };   
 function body(x, y, z, puff) {
   const ax = Math.abs(x), g = puff ? 0.013 * Math.min(1, Math.max(0, (y - 0.335) / 0.05)) : 0;
   // torso: wider than it is deep, so it is measured in squashed space
-  let d = smin(limb(ax * 0.80, y, z, [0, 1.31, 0], [0, 1.10, 0], 0.142, 0.126), limb(ax * 0.80, y, z, [0, 1.10, 0], [0, 0.97, -0.01], 0.126, 0.137), 0.05);
-  d = smin(d, limb(ax, y, z, [0.04, 1.435, -0.015], [0.15, 1.425, -0.015], 0.078, 0.076), 0.09);
+  let d = smin(limb(ax * 0.80, y, z, [0, 1.32, 0], [0, 1.12, 0], 0.135, 0.111), limb(ax * 0.80, y, z, [0, 1.12, 0], [0, 0.955, -0.012], 0.111, 0.146), 0.04);
+  d = smin(d, limb(ax, y, z, [0.04, 1.435, -0.015], [0.135, 1.425, -0.015], 0.076, 0.070), 0.09);
   d = smin(d, limb(ax, y, z, [0, 1.44, 0], [0, 1.56, 0.005], 0.112, 0.108), 0.05);
-  const up = limb(ax, y, z, SHO, ELB, 0.083, 0.066), fore = limb(ax, y, z, ELB, WRI, 0.066, 0.049), arm = smin(up, fore, 0.03);
-  const th = limb(ax, y, z, HIP, KNE, 0.104, 0.080), sh = limb(ax, y, z, KNE, ANK, 0.080, 0.054); let leg = smin(th, sh, 0.03);
+  const up = limb(ax, y, z, SHO, ELB, 0.075, 0.060), fore = limb(ax, y, z, ELB, WRI, 0.060, 0.049), arm = smin(up, fore, 0.03);
+  const th = limb(ax, y, z, HIP, KNE, 0.108, 0.075), sh = limb(ax, y, z, KNE, ANK, 0.075, 0.054); let leg = smin(th, sh, 0.03);
   if (y < 0.345) leg += Math.min(0.018, (0.345 - y) * 0.7);                               // tucked into the boot
   d = smin(d, arm, 0.045); d = smin(d, leg, 0.05);
   if (d - g > 0.035 || d < -0.05) return d - g;
@@ -51,14 +52,11 @@ function boot(x, y, z) {
   const w = 0.040 + 0.010 * Math.min(1, Math.max(0, (z + 0.02) / 0.1)), q = [Math.abs(x) - w, 0, z < 0.055 ? -0.052 - z : z - 0.155], sole = Math.max(Math.hypot(Math.max(q[0], 0), Math.max(q[2], 0)) + Math.min(Math.max(q[0], q[2]), 0) - 0.012 + (z < -0.01 || z > 0.03 || y > 0.022 ? 0 : 0.01), y - 0.026, -y + 0.001);
   return Math.min(Math.max(d, 0.02 - y, y - 0.325), sole);
 }
-function head(x, y, z) {
-  const e = (cx, cy, cz, a, b, c) => { const k = Math.hypot((x - cx) / a, (y - cy) / b, (z - cz) / c); return (k - 1) * Math.min(a, b, c); };
-  return smin(smin(e(0, 1.725, -0.002, 0.080, 0.103, 0.099), e(0, 1.665, 0.030, 0.056, 0.062, 0.062), 0.05), limb(x, y, z, [0, 1.66, -0.01], [0, 1.5, -0.01], 0.056, 0.060), 0.04);
-}
-function helmet(x, y, z) {
-  const k = Math.hypot(x / SHELL[0], (y - HEAD[1]) / SHELL[1], (z - HEAD[2]) / SHELL[2]);
-  return Math.max(smin((k - 1) * 0.15, limb(x, y, z, [0, 1.66, 0.006], [0, 1.57, 0.006], 0.119, 0.121), 0.05), 1.575 - y);
-}
+// The helmet is hollow, with an opening for the face. `outline` is the edge of the opening at 1.
+const LON = 1.36, LAT = 0.70, MID = 0.13;
+const inOpening = (x, y, z) => { const dx = x / SHELL[0], dy = (y - HEAD[1]) / SHELL[1], dz = (z - HEAD[2]) / SHELL[2], u = Math.atan2(dx, dz) / LON, v = (Math.atan2(dy, Math.hypot(dx, dz)) - MID) / LAT / (1 - 0.10 * Math.min(1, u * u)); return (Math.abs(u) ** 2.7 + Math.abs(v) ** 2.7) ** (1 / 2.7); };
+const outer = (x, y, z) => { const k = Math.hypot(x / SHELL[0], (y - HEAD[1]) / SHELL[1], (z - HEAD[2]) / SHELL[2]); return smin((k - 1) * 0.15, limb(x, y, z, [0, 1.66, 0.006], [0, 1.57, 0.006], 0.119, 0.121), 0.05); };
+const helmet = (x, y, z) => { const d = outer(x, y, z); return Math.max(d, -d - 0.018, (1.0 - inOpening(x, y, z)) * 0.10, 1.575 - y); };
 
 /** Fine weave and small wrinkles, worked out per pixel, so no picture files are needed. */
 export function cloth(mat, scale, strength) {
@@ -106,10 +104,10 @@ export function tailor(T, root, mats, f, full) {
 }
 
 /** Builds the figure a slice at a time: run it to the end with `next()`. Returns the parts the scene moves. */
-export function* buildPilot(T, visorMaterial) {
+export function* buildPilot(T, visorMaterial, plateMaterial) {
   const root = new T.Group(), helm = new T.Group(), std = o => new T.MeshStandardMaterial(o), mats = {
     suit: cloth(std({ color: 0x86c9a6, roughness: 0.78, vertexColors: true }), 1, 0.0016), glove: cloth(std({ color: 0x5b4a33, roughness: 0.62, vertexColors: true }), 1.6, 0.0009),
-    boot: cloth(std({ color: 0x1c1917, roughness: 0.42, vertexColors: true }), 1.2, 0.0005), skin: std({ color: 0xb98a6c, roughness: 0.6, vertexColors: true }), cap: cloth(std({ color: 0xe5e0d2, roughness: 0.9, vertexColors: true }), 1.5, 0.0009),
+    boot: cloth(std({ color: 0x1c1917, roughness: 0.42, vertexColors: true }), 1.2, 0.0005), skin: std({ color: 0xd9a583, roughness: 0.6, vertexColors: true }), 
     shell: new T.MeshPhysicalMaterial({ color: 0xe9e9e4, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.12, vertexColors: true }), metal: std({ color: 0xb9bec4, roughness: 0.3, metalness: 1 }), steel: std({ color: 0x6f757b, roughness: 0.38, metalness: 1 }),
     web: cloth(std({ color: 0x5d6358, roughness: 0.85, side: T.DoubleSide }), 2.2, 0.0010), dark: cloth(std({ color: 0x272b2b, roughness: 0.8, side: T.DoubleSide }), 1.5, 0.0010), hose: std({ color: 0x4c5150, roughness: 0.55 }), box: std({ color: 0xd9dad3, roughness: 0.42 }), black: std({ color: 0x15171a, roughness: 0.5 }), red: std({ color: 0xa32018, roughness: 0.5 }) };
   mats.glove2 = std({ color: 0x4a3c2a, roughness: 0.8 });
@@ -117,7 +115,7 @@ export function* buildPilot(T, visorMaterial) {
 
   mesh(yield* surface(suit, [-0.46, 0.18, -0.21], [0.46, 1.58, 0.21], 0.0095, suitFull), mats.suit);
   const handGeo = geo(yield* surface(hand, [-0.09, -0.18, -0.07], [0.06, 0.08, 0.09], 0.0042)), bootGeo = geo(yield* surface(boot, [-0.10, -0.01, -0.12], [0.10, 0.34, 0.23], 0.0075));
-  const headGeo = geo(yield* surface(head, [-0.10, 1.48, -0.12], [0.10, 1.85, 0.12], 0.008)), shellGeo = geo(yield* surface(helmet, [-0.17, 1.56, -0.18], [0.17, 1.90, 0.20], 0.009));
+  const shellGeo = geo(yield* surface(helmet, [-0.17, 1.56, -0.18], [0.17, 1.90, 0.20], 0.0075));
 
   // ---------- hands, boots ----------
   const gloves = [], down = new T.Vector3(0, -1, 0), ax = new T.Vector3();
@@ -161,13 +159,16 @@ export function* buildPilot(T, visorMaterial) {
   yield;
 
   // ---------- head and helmet ----------
-  const skull = mesh(headGeo, mats.cap); { const col = headGeo.attributes.color, p = headGeo.attributes.position, sk = new T.Color(0xb98a6c), cp = new T.Color(0xe5e0d2); for (let i = 0; i < p.count; i++) { const face = p.getZ(i) > 0.045 && p.getY(i) < 1.765 || p.getY(i) < 1.625; const v = col.getX(i); if (face) col.setXYZ(i, v * sk.r / cp.r, v * sk.g / cp.g, v * sk.b / cp.b); } }
+  const head = yield* buildHead(T, mesh, root), collar = mesh(new T.CircleGeometry(0.112, 48), mats.dark); collar.rotation.x = -Math.PI / 2; collar.position.set(0, 1.5562, 0.006);
+  { const p = shellGeo.attributes.position, col = shellGeo.attributes.color; for (let i = 0; i < p.count; i++) if (outer(p.getX(i), p.getY(i), p.getZ(i)) < -0.003 || p.getZ(i) > 0 && inOpening(p.getX(i), p.getY(i), p.getZ(i)) < 1.05) col.setXYZ(i, 0.10, 0.105, 0.11); }   // dark lining
   root.add(helm); mesh(shellGeo, mats.shell, helm);
   const on = (lon, lat, grow) => [HEAD[0] + (SHELL[0] + grow) * Math.sin(lon) * Math.cos(lat), HEAD[1] + (SHELL[1] + grow) * Math.sin(lat), HEAD[2] + (SHELL[2] + grow) * Math.cos(lon) * Math.cos(lat)];
-  const LON = 1.36, LAT = 0.70, MID = 0.13, outline = (a, r) => { const c0 = Math.cos(a), s0 = Math.sin(a), k = (Math.abs(c0) ** 2.7 + Math.abs(s0) ** 2.7) ** (-1 / 2.7) * r; return [c0 * k * LON, MID + s0 * k * LAT * (1 - 0.10 * (c0 * k) ** 2)]; };
-  { const R = 26, A = 96, P = [], I = []; for (let r = 0; r <= R; r++) for (let a = 0; a <= A; a++) P.push(...on(...outline(a / A * Math.PI * 2, r / R), 0.010)); for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const q = r * (A + 1) + a; I.push(q, q + A + 1, q + 1, q + 1, q + A + 1, q + A + 2); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const Nn = []; for (let i = 0; i < P.length; i += 3) { const v = new T.Vector3((P[i] - HEAD[0]) / (SHELL[0] + 0.01) ** 2, (P[i + 1] - HEAD[1]) / (SHELL[1] + 0.01) ** 2, (P[i + 2] - HEAD[2]) / (SHELL[2] + 0.01) ** 2).normalize(); Nn.push(v.x, v.y, v.z); } g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setIndex(I); mesh(g, visorMaterial, helm);
+  const plate = new T.Group(), shade = new T.Group(), outline = (a, r) => { const c0 = Math.cos(a), s0 = Math.sin(a), k = (Math.abs(c0) ** 2.7 + Math.abs(s0) ** 2.7) ** (-1 / 2.7) * r; return [c0 * k * LON, MID + s0 * k * LAT * (1 - 0.10 * (c0 * k) ** 2)]; };
+  { const R = 26, A = 96, P = [], I = []; for (let r = 0; r <= R; r++) for (let a = 0; a <= A; a++) P.push(...on(...outline(a / A * Math.PI * 2, r / R), 0)); for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const q = r * (A + 1) + a; I.push(q, q + A + 1, q + 1, q + 1, q + A + 1, q + A + 2); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const Nn = []; for (let i = 0; i < P.length; i += 3) { const v = new T.Vector3((P[i] - HEAD[0]) / SHELL[0] ** 2, (P[i + 1] - HEAD[1]) / SHELL[1] ** 2, (P[i + 2] - HEAD[2]) / SHELL[2] ** 2).normalize(); Nn.push(v.x, v.y, v.z); } g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setIndex(I); g.translate(-HEAD[0], -HEAD[1], -HEAD[2]); for (const [to, m, grow] of [[plate, plateMaterial, 1.05], [shade, visorMaterial, 1.115]]) { to.position.set(...HEAD); helm.add(to); const o = mesh(g, m, to); o.scale.setScalar(grow); o.castShadow = m === visorMaterial; }
     const rim = (r, thick, m, grow) => { const pts = []; for (let a = 0; a < 90; a++) pts.push(new T.Vector3(...on(...outline(a / 90 * Math.PI * 2, r), grow))); mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 160, thick, 8, true), m, helm); };
+    { const P2 = [], I2 = [], prof = [[0.99, 0.004], [0.972, 0.001], [0.965, -0.005], [0.970, -0.014], [1.0, -0.020]], w = prof.length; for (let i = 0; i <= 120; i++) for (const [r, grow] of prof) P2.push(...on(...outline(i / 120 * Math.PI * 2, r), grow)); for (let i = 0; i < 120; i++) for (let j = 0; j < w - 1; j++) { const q = i * w + j; I2.push(q, q + 1, q + w, q + 1, q + w + 1, q + w); }
+      const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(P2, 3)); e.setIndex(I2); e.computeVertexNormals(); mats.seal = std({ color: 0x24272a, roughness: 0.7, side: T.DoubleSide }); mesh(e, mats.seal, helm); }   // rubber seal around the opening
     rim(1.0, 0.0048, mats.metal, 0.009); rim(1.055, 0.0062, mats.black, 0.003); }
   for (const k of [-1, 1]) { const h = mesh(new T.CylinderGeometry(0.023, 0.026, 0.016, 32), mats.metal, helm); h.rotation.z = Math.PI / 2; h.position.set((SHELL[0] + 0.009) * k, 1.705, -0.004); const b = mesh(new T.CylinderGeometry(0.010, 0.010, 0.022, 20), mats.steel, helm); b.rotation.z = Math.PI / 2; b.position.set((SHELL[0] + 0.012) * k, 1.705, -0.004); }
   { const pts = []; for (let i = 0; i <= 40; i++) { const a = (i / 40 * 2 - 1) * Math.PI / 2, e = Math.cos(a); pts.push(new T.Vector3(Math.sin(a) * 0.157, 1.703 - 0.100 * Math.min(1, e * 1.35) ** 0.9, -0.004 + e * 0.176)); } mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 90, 0.0068, 10), mats.metal, helm);   // the bar that clamps the visor shut
@@ -181,8 +182,8 @@ export function* buildPilot(T, visorMaterial) {
   const crate = mesh(slab(0.30, 0.25, 0.17), mats.box, cooler); crate.rotation.y = Math.PI / 2; crate.position.y = -0.185; const lid = mesh(slab(0.306, 0.016, 0.176), mats.steel, cooler); lid.rotation.y = Math.PI / 2; lid.position.y = -0.098; const vent = mesh(slab(0.10, 0.07, 0.006), mats.black, cooler); vent.position.set(0, -0.20, 0.156); const dial = mesh(new T.CylinderGeometry(0.018, 0.018, 0.012, 24), mats.metal, cooler); dial.rotation.x = Math.PI / 2; dial.position.set(0, -0.135, 0.152);
   { const a = air, b = grip.clone().add(new T.Vector3(0, -0.10, 0.11)), path = new T.CatmullRomCurve3([a, a.clone().add(new T.Vector3(0.01, -0.02, 0.07)), new T.Vector3(0.13, 0.93, 0.30), new T.Vector3(0.24, 0.78, 0.30), b.clone().add(new T.Vector3(-0.02, 0.05, 0.05)), b]), g = new T.TubeGeometry(path, 260, 0.0135, 12), p = g.attributes.position, nn = g.attributes.normal; for (let i = 0; i <= 260; i++) for (let j = 0; j <= 12; j++) { const q = i * 13 + j, o = i % 4 < 2 ? 0.0018 : -0.0008; p.setXYZ(q, p.getX(q) + nn.getX(q) * o, p.getY(q) + nn.getY(q) * o, p.getZ(q) + nn.getZ(q) * o); } g.computeVertexNormals(); const h = mesh(g, mats.hose); cooler.userData.hose = h; }
 
-  return { root, mats, helm, lock, gloves, cooler, skull, showCooler(v) { cooler.visible = cooler.userData.hose.visible = v; },
+  return { root, mats, helm, plate, shade, lock, gloves, cooler, head, showCooler(v) { cooler.visible = cooler.userData.hose.visible = v; },
     puff(v) { for (const o of puffers) o.morphTargetInfluences[0] = v; for (const g of gloves) g.group.scale.setScalar(1 + 0.05 * v); },
-    dispose() { root.traverse(o => { o.geometry?.dispose(); }); for (const m of Object.values(mats)) m.dispose(); flagTex.dispose(); } };
+    dispose() { root.traverse(o => { o.geometry?.dispose(); }); for (const m of [...Object.values(mats), ...Object.values(head.mats)]) m.dispose(); flagTex.dispose(); } };
 }
-export const shapes = { suit, suitFull, hand, boot, head, helmet };
+export const shapes = { suit, suitFull, hand, boot, face, hair, helmet };

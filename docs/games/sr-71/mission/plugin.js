@@ -25,8 +25,8 @@ function normalTime(game) { game.timeScale = 1; const b = document.getElementByI
 function choose(game, p) {
   const T = game.THREE, spots = [...p.sites.map(s => [s, 3200]), ...p.radars.map(s => [s, 600])]; plan = p; SITES = p.sites;
   for (const l of levels) Object.assign(l, { x: 0, z: 5e6, radius: 1 });
-  spots.forEach(([s, radius], i) => { const at = { x: s.x, z: s.z, radius, height: Math.max(15, game.terrain.heightAt(s.x, s.z)) }; s.y = at.height; if (levels[i]) Object.assign(levels[i], at); else levels[i] = game.terrain.flatten(at); });
-  if (!built.has(p)) built.set(p, spots.map(([s]) => { const g = p.radars.includes(s) ? buildRadar(T) : buildSite(T, s.id); g.position.set(s.x, s.y, s.z); game.world.add(g); return g; }));
+  spots.forEach(([s, radius], i) => { const at = { x: s.x, z: s.z, radius, height: Math.max(15, game.terrain.baseHeightAt(s.x, s.z)) }; s.y = at.height; if (levels[i]) Object.assign(levels[i], at); else levels[i] = game.terrain.flatten(at); });
+  if (!built.has(p)) built.set(p, spots.map(([s]) => { const g = p.radars.includes(s) ? buildRadar(T) : buildSite(T, s.id); g.position.set(s.x, s.y, s.z); g.userData.place = 'base'; game.world.add(g); return g; }));
   for (const [q, groups] of built) for (const g of groups) g.visible = q === p;
 }
 function pick(game) {
@@ -45,7 +45,7 @@ function briefing(game, i = 0) {
       : row(button('Next', () => briefing(game, i + 1)), i ? button('Back', () => briefing(game, i - 1), true) : button('Skip to the flight', () => briefing(game, pages.length - 1), true), ...(i ? [] : [button('Back', () => pick(game), true)])));
 }
 function start(game) { m = createMission({ difficulty, plan }); game.mission = m; prints = {}; wanted = false; }
-function begin(game) { start(game); hide(); moving = true; press('go-runway'); moving = false; flying = true; m.action({ type: 'start' }); }
+function begin(game) { start(game); hide(); moving = true; game.begin('runway', 'base'); moving = false; flying = true; m.action({ type: 'start' }); }
 
 function failed(game) {
   game.paused = true;

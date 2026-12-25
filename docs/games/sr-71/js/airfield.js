@@ -1,11 +1,7 @@
-// Home base: a made-up forward airfield with a north-south runway centred on (0, 0).
-export function createAirfield(THREE, terrain) {
-  const g = new THREE.Group(), Y = 30, LENGTH = 3600, WIDTH = 60;
-  const flat = (m, o) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o * 20 });
-  let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-
+/** Paints one runway, top edge = its first end. Used for home base and for the real airfields. */
+export function paintRunway(THREE, { length: LENGTH, width: WIDTH, ends, rnd }) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 4096; const c = cv.getContext('2d'); c.scale(2, 1);
-  const X = x => (x / WIDTH + 0.5) * 256, S = m => m / LENGTH * 4096;
+  const X = x => (x / 60 + 0.5) * 256, S = m => m / LENGTH * 4096;
   c.fillStyle = '#57585a'; c.fillRect(0, 0, 256, 4096);
   for (let i = 0; i < 2600; i++) { const v = 70 + rnd() * 40 | 0; c.fillStyle = `rgba(${v},${v},${v},.16)`; c.fillRect(rnd() * 256, rnd() * 4096, 6 + rnd() * 40, 4 + rnd() * 30); }
   // poured in slabs, with tar in the joints, then years of thin, fading tyre streaks where the wheels touch down
@@ -16,8 +12,17 @@ export function createAirfield(THREE, terrain) {
   for (const end of [0, 1]) { c.save(); if (end) { c.translate(256, 4096); c.rotate(Math.PI); }
     for (let i = 0; i < 8; i++) for (const q of [-1, 1]) c.fillRect(X(q * (3.4 + i * 2.9) - 0.9), S(8), 8, S(42));
     for (const q of [-1, 1]) c.fillRect(X(q * 11 - 4), S(320), 34, S(45));
-    c.save(); c.translate(128, S(100)); c.scale(1, 1); c.font = '700 74px Arial, sans-serif'; c.textAlign = 'center'; c.rotate(Math.PI); c.scale(1, 0.5); c.fillText(end ? '36' : '18', 0, 26); c.restore(); c.restore(); }
+    c.save(); c.translate(128, S(100)); c.scale(1, 1); c.font = '700 74px Arial, sans-serif'; c.textAlign = 'center'; c.rotate(Math.PI); c.scale(1, 0.5); const name = ends[end], side = name.slice(2); c.fillText(name.slice(0, 2), 0, side ? -34 : 26); if (side) c.fillText(side, 0, 92); c.restore(); c.restore(); }
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 16;
+  return tx;
+}
+
+// Home base: a made-up forward airfield with a north-south runway centred on (0, 0).
+export function createAirfield(THREE, terrain) {
+  const g = new THREE.Group(), Y = 30, LENGTH = 3600, WIDTH = 60;
+  const flat = (m, o) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o * 20 });
+  let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const tx = paintRunway(THREE, { length: LENGTH, width: WIDTH, ends: ['18', '36'], rnd });
   const plane = (w, l, x, z, mat, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l, 1, Math.max(1, l / 200 | 0)).rotateX(-Math.PI / 2), flat(mat, o)); m.position.set(x, Y + 0.02 * o, z); m.renderOrder = 12 + o; g.add(m); return m; };
   const conc = () => new THREE.MeshStandardMaterial({ color: 0x7d7e7c, roughness: 0.95 });
   plane(26, 3300, 260, 0, conc(), 1); for (const z of [-1640, 0, 1640]) plane(260, 26, 145, z, conc(), 1);

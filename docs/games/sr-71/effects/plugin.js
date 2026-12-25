@@ -49,14 +49,14 @@ function breakUp(s, v, spread, onGround) {
   for (const b of shards.list) { b.pos.copy(s.at).add(spare.set(rnd(-6, 6), rnd(0, 3), rnd(-6, 6))); const a = rnd(0, 6.283), k = rnd(0.5, 2) * spread; b.vel.set(Math.cos(a) * k + v[0], onGround ? rnd(12, 55) : v[1] + rnd(-1, 1) * k, Math.sin(a) * k + v[2]); b.spin.set(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)); b.size = rnd(0.2, 0.95); b.rest = false; b.drag = rnd(0.3, 0.7); } shards.mesh.visible = true;
 }
 function stepPieces(s, dt) {
-  const floorAt = (x, z) => s.kind === 'sea' ? -60 : ground.at(x, z);
+  const floorAt = (x, z) => s.kind === 'sea' ? ground.y - 60 : ground.at(x, z);
   for (const p of pieces) { if (!p.live) continue;
     if (!p.rest) {
-      p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.vel.y -= 9.8 * dt; if (s.kind === 'sea' && p.pos.y < 0) p.vel.multiplyScalar(Math.exp(-3 * dt));
+      p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.vel.y -= 9.8 * dt; if (s.kind === 'sea' && p.pos.y < ground.y) p.vel.multiplyScalar(Math.exp(-3 * dt));
       p.pos.addScaledVector(p.vel, dt); spare2.set(p.spin.x * dt, p.spin.y * dt, p.spin.z * dt); p.group.quaternion.multiply(s.tmpQ.setFromEuler(s.tmpE.set(spare2.x, spare2.y, spare2.z)));
       const f = floorAt(p.pos.x, p.pos.z) + 0.9; if (p.pos.y < f) { p.pos.y = f; if (p.vel.length() < 7) { p.rest = true; p.group.rotation.set(rnd(-0.12, 0.12), p.group.rotation.y, rnd(-0.12, 0.12)); } else { p.vel.y = Math.abs(p.vel.y) * 0.3; p.vel.x *= 0.62; p.vel.z *= 0.62; p.spin.multiplyScalar(0.55); } }
     }
-    p.next -= dt; if (p.next <= 0 && p.fuel > 0 && p.pos.y > 0 && s.t < 14) { p.next = p.rest ? rnd(0.3, 0.55) : s.kind === 'air' ? 0.05 : 0.04; p.fuel -= p.rest ? 0.02 : 0.004;
+    p.next -= dt; if (p.next <= 0 && p.fuel > 0 && p.pos.y > (s.kind === 'sea' ? ground.y : -1e3) && s.t < 14) { p.next = p.rest ? rnd(0.3, 0.55) : s.kind === 'air' ? 0.05 : 0.04; p.fuel -= p.rest ? 0.02 : 0.004;
       if (s.kind === 'air') trail(p.pos, [p.vel.x, p.vel.y, p.vel.z], 1, 1.6);
       else if (p.rest) fire(p.pos.x, p.pos.y, p.pos.z, 0.7); else trail(p.pos, [p.vel.x * 0.55, p.vel.y * 0.55, p.vel.z * 0.55], 0.85, 1.9); }
   }
@@ -68,7 +68,7 @@ function drawPieces(s, state) {
 }
 
 function crash(state, game, d) {
-  if (show) return; const g = game.terrain.surfaceAt, v = { ...state.velocity }, k = crashKind(state, g, d.cause), sp = Math.hypot(v.x, v.z) || 1;
+  if (show) return; const g = game.terrain.surfaceAt, v = { ...state.velocity }, k = crashKind(state, g, d.cause, game.terrain.waterAt), sp = Math.hypot(v.x, v.z) || 1;
   ground.at = g; ground.y = g(state.x, state.z); P.setGround(k.kind === 'air' ? -1e6 : ground.y);
   const dirX = sp > 3 ? v.x / sp : Math.sin(state.headingRad), dirZ = sp > 3 ? v.z / sp : -Math.cos(state.headingRad);
   const s = show = { ...k, t: 0, wall: performance.now(), over: false, v, dirX, dirZ, at: new T.Vector3(state.x, state.y, state.z), from: { x: state.x, y: state.y, z: state.z }, size: Math.min(1.3, 0.8 + state.fuelLb / 160000), view: game.view, camera: new T.Vector3(state.x + game.camera.position.x, game.camera.position.y, state.z + game.camera.position.z), next: 0, shake: 0,
@@ -80,7 +80,7 @@ function crash(state, game, d) {
     const w = [v.x * 0.16, 0, v.z * 0.16], y = ground.y; s.at.y = y + 2; fireball(s.at.x, y + 2, s.at.z, s.size, w, { count: 40 }); dirt(s.at.x, y, s.at.z, s.size, [v.x, 0, v.z]);
     fireball(s.at.x + v.x * 0.12, y + 3, s.at.z + v.z * 0.12, s.size * 0.7, w, { count: 18 }); breakUp(s, [v.x * 0.3, 0, v.z * 0.3], 22, true); mark.place(s.at.x, s.at.z, 95 * s.size, false, g); s.shake = 3; boom.blast(1); boom.burn(9);
   } else if (s.kind === 'sea') {
-    const big = Math.min(1.35, 0.75 + s.speed / 420); splash(s.at.x, s.at.z, big, [v.x, 0, v.z]); if (s.speed > 110) fireball(s.at.x, 4, s.at.z, 0.45 * s.size, [v.x * 0.15, 0, v.z * 0.15], { count: 14 });
+    const big = Math.min(1.35, 0.75 + s.speed / 420); splash(s.at.x, s.at.z, big, [v.x, 0, v.z]); if (s.speed > 110) fireball(s.at.x, ground.y + 4, s.at.z, 0.45 * s.size, [v.x * 0.15, 0, v.z * 0.15], { count: 14 });
     breakUp(s, [v.x * 0.2, 0, v.z * 0.2], 12, true); mark.place(s.at.x, s.at.z, 130 * big, true, g); s.shake = 1.6; boom.splash(); if (s.speed > 110) boom.blast(0.5);
   } else if (s.kind === 'air') {
     const a = Math.random() * 6.283; warhead(s.at.x + v.x * 0.03 + Math.cos(a) * 22, s.at.y - 14, s.at.z + v.z * 0.03 + Math.sin(a) * 22, 1, [v.x * 0.92, v.y, v.z * 0.92]); s.shake = 2; s.broken = false; boom.blast(0.7);
@@ -89,7 +89,7 @@ function crash(state, game, d) {
 }
 
 function step(s, dt, state, game) {
-  s.t += dt; const t = s.t; ground.at ||= game.terrain.surfaceAt;
+  s.t += dt; const t = s.t; ground.at ||= game.terrain.surfaceAt; ground.wet = game.terrain.waterAt;
   if (s.kind === 'air') {
     const tau = 2.3, m = tau * (1 - Math.exp(-t / tau)); s.at.set(s.from.x + s.v.x * m, s.from.y + s.v.y * m - (t > 0.6 ? 2.2 * (t - 0.6) ** 2 : 0), s.from.z + s.v.z * m); const q = Math.exp(-t / tau), v = [s.v.x * q, s.v.y * q, s.v.z * q]; [P.frame.x, P.frame.y, P.frame.z] = v;
     if (!s.broken) {
@@ -111,8 +111,8 @@ function slide(s, dt, state) {
   const e = 8, up = (g(s.at.x + s.dirX * e, s.at.z + s.dirZ * e) - g(s.at.x - s.dirX * e, s.at.z - s.dirZ * e)) / (2 * e), rest = ground.y + (s.gearUp ? 2.55 - 1.4 * ease(s.t / 0.7) : 1.12 + Math.max(0, 1.43 * (1 - ease(s.t / 0.35)))), k = 1 - Math.exp(-dt * 5);
   s.at.y = rest; s.roll += (0.045 * s.side - s.roll) * k; s.pitch += (Math.atan(up) + 0.01 - s.pitch) * k; s.yaw = (s.yaw || 0) + s.side * 0.16 * dt * Math.min(1, s.speedNow / 30); s.jetRot.setFromEuler(s.tmpE.set(s.pitch, -(state.headingRad + s.yaw), -s.roll, 'YXZ'));
   state.gear = s.gearUp ? 1 - ease(s.t / 0.7) : 0; P.setGround(ground.y);
-  if (g(s.at.x, s.at.z) <= 0 && moving) { s.speedNow = 0; splash(s.at.x, s.at.z, 0.5, [0, 0, 0]); mark.place(s.at.x, s.at.z, 60, true, g); s.wet = true; boom.splash(); }
-  if (s.wet) { s.sink = (s.sink || 0) + dt; s.at.y = -0.35 * s.sink; return; }
+  if (ground.wet(s.at.x, s.at.z) && moving) { s.speedNow = 0; splash(s.at.x, s.at.z, 0.5, [0, 0, 0]); mark.place(s.at.x, s.at.z, 60, true, g); s.wet = true; boom.splash(); }
+  if (s.wet) { s.sink = (s.sink || 0) + dt; s.at.y = ground.y - 0.35 * s.sink; return; }
   const v = [s.dirX * s.speedNow, 0, s.dirZ * s.speedNow], n = Math.min(5, Math.ceil(s.speedNow / 22));
   for (let i = 0; i < n; i++) { spare.set(rnd(-1, 1) < 0 ? -4.75 : 4.75, -0.9, rnd(2, 10)).applyQuaternion(s.jetRot).add(s.at); const lag = Math.random() * dt; spare.x -= v[0] * lag; spare.z -= v[2] * lag;
     if (i < 3) P.add({ x: spare.x, y: ground.y + 0.3, z: spare.z, vx: v[0] * rnd(0.4, 0.8) + rnd(-7, 7), vy: rnd(1.5, 11), vz: v[2] * rnd(0.4, 0.8) + rnd(-7, 7), drag: 0.6, rise: -9.8, s0: 0.12, s1: 0.06, life: rnd(0.35, 1.1), heat: 1.7, tile: -1, r: 1, g: 0.68, b: 0.3, occ: 0, streak: 0.022, floor: true, lowest: ground.y + 0.15 });

@@ -36,7 +36,7 @@ const dragK = M => M < 1 ? 0.26 : lerp(0.30, 0.42, smooth(1, 3, M));
 // The inlets make the engines stronger with speed until the inlet temperature limit.
 const ram = M => (1 + 0.34 * M * M) * (1 - 0.85 * smooth(3.2, 3.45, M));
 
-export function createFlight(groundAt = () => 0) {
+export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x, z) <= 0) {
   const listeners = {};
   const on = (n, f) => { (listeners[n] ||= []).push(f); return () => { listeners[n] = listeners[n].filter(g => g !== f); }; };
   const emit = (n, d = {}) => (listeners[n] || []).forEach(f => f(d));
@@ -182,12 +182,12 @@ export function createFlight(groundAt = () => 0) {
   }
 
   // Is the ground flat enough here to roll on at speed?
-  function level4(x, z) { return Math.abs(groundAt(x + 25, z) - groundAt(x - 25, z)) < 2 && groundAt(x, z) > 0; }
+  function level4(x, z) { return Math.abs(groundAt(x + 25, z) - groundAt(x - 25, z)) < 2 && !waterAt(x, z); }
 
   function touch(floor) {
     const sink = -s.velocity.y;
     s.y = floor;
-    if (floor - GEAR_H <= 0) return crash('Into the sea');
+    if (waterAt(s.x, s.z)) return crash(floor - GEAR_H > 1 ? 'Into the lake' : 'Into the sea');
     if (s.gear < 0.95) return crash('Landing gear was up');
     if (sink > 6.5) return crash('Touched down too hard');
     if (Math.abs(bank) > 14 * D2R) return crash('A wingtip touched');
@@ -208,7 +208,7 @@ export function createFlight(groundAt = () => 0) {
     const qc = air.p * (Math.pow(1 + 0.2 * Math.min(M, 1) ** 2, 3.5) - 1) * (M > 1 ? M * M : 1);
     s.kias = Math.sqrt(5 * (Math.pow(qc / 101325 + 1, 2 / 7) - 1)) * 340.29 / KT;
     s.altFt = s.altitudeFt = (s.y - GEAR_H) / FT;
-    s.aglFt = (s.y - GEAR_H - Math.max(0, ground)) / FT;
+    s.aglFt = (s.y - GEAR_H - ground) / FT;
     s.vsFpm = s.verticalSpeedFpm = s.velocity.y / FT * 60;
     s.headingRad = heading; s.headingDeg = heading * R2D;
     s.pitchRad = gamma + alpha * Math.cos(bank); s.pitchDeg = s.pitchRad * R2D;

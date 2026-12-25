@@ -1,5 +1,6 @@
 // The pilot suits up before the first flight each time the game is opened. Skippable, and in the menu to see again.
 import { buildStage } from './stage.js';
+import { paintNose } from './noseart.js';
 import { STEPS, LADDER } from './story.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -35,7 +36,8 @@ function visit(on) { if (open) return; if (on) { build(Infinity); stage.setStill
 export default {
   id: 'suitup',
   init(g) {
-    game = g; const css = el('link'); css.rel = 'stylesheet'; css.href = new URL('./suitup.css', import.meta.url).href; document.head.append(css);
+    game = g; try { paintNose(g.THREE, g.jet.root); } catch (e) { console.warn('nose art', e); }
+    const css = el('link'); css.rel = 'stylesheet'; css.href = new URL('./suitup.css', import.meta.url).href; document.head.append(css);
     const root = el('div', 'su'), card = el('section', 'su-card'), fade = el('div', 'su-fade'); root.hidden = true; card.setAttribute('aria-live', 'polite'); root.append(card, fade); document.body.append(root); ui = { root, card, fade };
     g.registerView(VIEW, g.views.chase, 'Instructor'); g.on('view', e => visit(e.name === VIEW));
     // Leaving before takeoff needs no question. When looked at again mid-mission, the scene closes so the question in the menu can be seen.

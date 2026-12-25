@@ -1,0 +1,25 @@
+.we { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.we-label { position: absolute; left: 0; top: 0; font-size: 14px; font-weight: 600; white-space: nowrap; color: #fff; text-shadow: 0 0 3px #000, 0 1px 4px #000; }
+.we-label::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 8px; background: rgba(255, 255, 255, .8); }
+.we-label[hidden], .we-map[hidden], .we-map [hidden] { display: none; }
+.we-map { position: fixed; inset: 0; z-index: 30; display: flex; gap: 24px; align-items: center; justify-content: center; padding: calc(56px + var(--safe-t)) calc(20px + var(--safe-r)) calc(20px + var(--safe-b)) calc(20px + var(--safe-l)); background: #14161a; }
+.we-sheet { position: relative; flex: none; width: min(100vh - 90px, 64vw); aspect-ratio: 1; }
+.we-sheet canvas { width: 100%; height: 100%; display: block; border-radius: 6px; }
+.we-pins { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; }
+.we-pin { position: absolute; min-height: 44px; min-width: 44px; margin: -22px 0 0 -22px; padding: 0 0 0 15px; display: flex; align-items: center; gap: 6px; background: none; border: 0; color: #fff; font-size: 14px; text-shadow: 0 0 3px #000, 0 1px 4px #000; white-space: nowrap; }
+.we-pin i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #14161a; box-sizing: border-box; }
+.we-pin.we-field i { border-radius: 2px; background: #f26a21; }
+.we-pin.we-left { flex-direction: row-reverse; margin-left: 0; padding: 0 15px 0 0; transform: translateX(calc(-100% + 22px)); }
+.we-pin:active, .we-pin.on { background: none; color: #fff; }
+.we-pin[aria-pressed="true"] { color: #ffd27a; }
+.we-pin[aria-pressed="true"] i { background: #ffd27a; }
+.we-side { flex: 0 1 340px; display: flex; flex-direction: column; gap: 10px; max-height: 100%; overflow: auto; }
+.we-side h2 { margin: 8px 0 0; font-size: 28px; line-height: 1.1; }
+.we-side p { margin: 0; font-size: 17px; line-height: 1.45; }
+.we-side .we-far { font-weight: 600; margin-bottom: 6px; }
+.we-side .we-credit { font-size: 12px; line-height: 1.4; opacity: .75; margin-top: 8px; }
+.we-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.we-tabs button { flex: 1 1 auto; padding: 8px 10px; }
+.we-tabs button[aria-pressed="true"] { background: var(--ink); color: #14161a; }
+.we-side .we-go { background: var(--burn); border-color: var(--burn); color: #170b03; min-height: 54px; font-size: 19px; }
+@media (max-aspect-ratio: 1/1) { .we-map { flex-direction: column; justify-content: flex-start; gap: 14px; } .we-sheet { width: min(100%, 100vh - 420px); } .we-side { flex: 1 1 auto; width: 100%; max-width: 560px; } }
