@@ -1,7 +1,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { patchThree, SUN_DIR } from './atmos.js';
 import { createFlight } from './flight.js';
-import { createTerrain, makeNoise, surfaceAt, heightAt, flatten } from './terrain.js';
+import { createTerrain, makeNoise, surfaceAt, heightAt, baseHeightAt, waterAt, flatten } from './terrain.js';
 import { createSky } from './sky.js';
 import { createJet } from './jet.js';
 import { createAirfield } from './airfield.js';
@@ -39,7 +39,7 @@ const fill = new THREE.HemisphereLight(0x9fc0ea, 0x5a5a48, 0.9); scene.add(fill)
     fragmentShader: `varying vec3 d; void main(){ vec3 n=normalize(d); vec3 up=mix(vec3(0.62,0.74,0.90),vec3(0.10,0.22,0.48),smoothstep(0.0,0.6,n.y)); vec3 dn=mix(vec3(0.50,0.58,0.66),vec3(0.12,0.14,0.12),smoothstep(0.0,0.35,-n.y)); vec3 c=n.y>0.0?up:dn; c+=vec3(6.0,5.0,3.8)*pow(max(dot(n,normalize(vec3(${SUN_DIR.join(',')}))),0.0),90.0); gl_FragColor=vec4(c,1.0); }` })));
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.03).texture; scene.environmentIntensity = 0.75; cockpitScene.environment = scene.environment; pm.dispose(); }
 
-const flight = createFlight(surfaceAt), state = flight.state, controls = createControls(), hud = createHud(), sound = createSound();
+const flight = createFlight(surfaceAt, waterAt), state = flight.state, controls = createControls(), hud = createHud(), sound = createSound();
 
 // Messages can say {climb} (which way the stick slides to climb) and {goal} (what points to the target in this view).
 const say = hud.message; hud.message = (text, seconds) => say(text.replace('{climb}', () => controls.opts.invert ? 'up' : 'down').replace('{goal}', () => game.view === 'cockpit' ? 'orange compass arrow' : 'yellow diamond'), seconds);
@@ -76,7 +76,7 @@ const only = {}, order = ['chase', 'cockpit', 'flyby', 'belly'], names = { chase
 
 const game = {
   THREE, renderer, scene, camera, world, jet, cockpitScene, cockpitCamera, state, flight, controls, input: controls.input, hud, sound, views, view: 'chase',
-  terrain: { heightAt, surfaceAt, flatten }, timeScale: 1, paused: true, guided: false, begin: w => begin(w), resume: () => resume(), normalTime: () => normalTime(), on: flight.on, emit: flight.emit,
+  terrain: { heightAt, surfaceAt, baseHeightAt, waterAt, flatten }, place: 'base', free: 'base', places: { base: { runway: 'runway', cruise: 'cruise' } }, setPlace: p => setPlace(p), timeScale: 1, paused: true, guided: false, begin: (w, p) => begin(w, p), resume: () => resume(), normalTime: () => normalTime(), on: flight.on, emit: flight.emit,
   lookUp: 0, swing: 0,                                 // set by the mission near the tanker: 0..1 to look up from the cockpit, radians to swing the chase view aside
   registerView(name, fn, label = name, when) { views[name] = fn; names[name] = label; if (when) only[name] = when; if (!order.includes(name)) order.push(name); },
   setView(name) { if (!views[name]) return; game.view = name; snap = true; jet.root.visible = name !== 'cockpit' && name !== 'belly'; viewBtn.setLabel(names[name]); flight.emit('view', { name }); },
@@ -104,7 +104,14 @@ function resume() { game.paused = false; $('menu').hidden = true; $('fps').hidde
 // A start choice added by an add-on. onPress takes over: it calls flight.reset and sets game.paused = false when ready.
 game.menu = { open: openMenu, addChoice({ label, onPress, first = true }) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (first) { b.className = 'main'; $('go-runway').className = ''; }
   b.onclick = () => { started = true; coach = 99; hud.clear(); normalTime(); $('menu').hidden = true; $('fps').hidden = false; sound.start(); onPress(); }; $('go-resume').after(b); return b; } };
-function begin(where) { started = true; coach = 0; hud.clear(); flight.reset(where); controls.setThrottle(state.throttle); normalTime(); game.setView('chase'); resume(); }
+// Where in the world the game is: 'base' is the made-up country of the missions. An add-on can add a real one (west/).
+function setPlace(name) { const p = game.places[name]; if (!p || game.place === name) return; game.place = name; terrain.setGround(p.ground || null); sky.setClouds(p.cloudAlt, p.clouds); flight.emit('place', { name }); }
+let begun = null, addOnsIn = false;                  // a tap that came before the add-ons finished loading
+function begin(where, place = game.free) {
+  if (!addOnsIn) { begun = () => begin(where); $('menu-note').textContent = 'Almost ready...'; return; }
+  const p = game.places[place];
+  if (p.ready && !p.ground) { $('menu-note').textContent = 'Unrolling the map of Salt Lake City...'; p.ready().catch(() => { if (game.free === place) game.free = 'base'; }).then(() => { $('menu-note').textContent = ''; if (!$('menu').hidden) { begin(where); if (game.place === 'base') hud.message('The Salt Lake City map did not load, so this is the training base.', 6); } }); return; }
+  setPlace(place); started = true; coach = 0; hud.clear(); flight.reset(p[where] || where); controls.setThrottle(state.throttle); normalTime(); game.setView('chase'); resume(); }
 // Leaving a mission loses its photos, so every way out of one asks first.
 let leaving = null, sure = false;
 function askLeave(then) { leaving = then; $('leave').hidden = !then; $('go-resume').parentElement.hidden = !!then; if (then) $('leave-no').focus({ preventScroll: true }); }
@@ -126,7 +133,7 @@ const tips = [
   [s => s.onGround && s.speed < 5, 'Slide the power up to full to start rolling', 0],
   [s => s.onGround && s.keas > 165, 'Now slide the stick {climb} to lift off', 0],
   [s => !s.onGround && s.aglFt > 120, 'You are flying! Tap Gear to fold the wheels away', 5],
-  [s => s.altFt > 4000, 'Keep full power and climb. Tap Time to speed up the trip', 5],
+  [s => s.aglFt > 3500, 'Keep full power and climb. Tap Time to speed up the trip', 5],
   [s => s.mach > 1.02, 'Faster than sound', 3],
   [s => s.mach > 3, 'Mach 3: about 33 miles every minute', 5],
 ];
@@ -163,7 +170,7 @@ function draw(dt, real) {
   const ground = surfaceAt(state.x, state.z), agl = state.y - ground;
   jet.shadow.visible = agl < 900 && jet.root.visible; if (jet.shadow.visible) { jet.shadow.position.set(-sunV.x / sunV.y * agl, ground + 0.12, -sunV.z / sunV.y * agl); jet.shadow.rotation.y = -state.headingRad; jet.shadow.material.opacity = 0.62 * (1 - agl / 900); }
   sun.position.set(0, state.y, 0).addScaledVector(sunV, 50); sun.target.position.set(0, state.y, 0);
-  airfield.setNear(Math.hypot(state.x, state.z) < 26000 && state.y < 9000); airfield.group.visible = Math.hypot(state.x, state.z) < 90000;
+  const atBase = game.place === 'base'; airfield.setNear(Math.hypot(state.x, state.z) < 26000 && state.y < 9000); airfield.group.visible = atBase && Math.hypot(state.x, state.z) < 90000;
   if (game.paused && !started) { cam.yaw = -2.5 + performance.now() * (still ? 0 : 0.00003); showcase(); } else views[game.view](camera, state, real, snap);
   // with the instrument panel up, put the horizon in the middle of the windshield
   const pane = game.view === 'cockpit' && !game.paused && game.cockpit?.windshield?.();
@@ -180,7 +187,7 @@ function draw(dt, real) {
   for (const p of [...active]) safely(p, 'update', dt, state, game);
   if (game.stage) { sound.update(state, !game.paused); renderer.clear(); renderer.render(game.stage.scene, game.stage.camera); return; }   // an add-on is showing its own scene
   // Skip drawing sites too far away to see. Visibility is put back at once, so add-ons never notice.
-  const far = world.children.filter(o => o.visible && o !== airfield.group && Math.hypot(o.position.x - state.x, o.position.z - state.z) > 160000);
+  const far = world.children.filter(o => o.visible && o !== airfield.group && (o.userData.place && o.userData.place !== game.place || Math.hypot(o.position.x - state.x, o.position.z - state.z) > 160000));
   for (const o of far) o.visible = false;
   renderer.clear(); renderer.render(scene, camera);
   for (const o of far) o.visible = true;
@@ -190,7 +197,7 @@ function draw(dt, real) {
 function coachStep() {
   const [when, text, secs] = tips[coach];
   if (coach < 2 && !state.onGround) return true;
-  if (coach < 4 && state.altFt > 20000) return true;
+  if (coach < 4 && state.aglFt > 20000) return true;
   if (!when(state)) return false; hud.message(text, secs); return true;
 }
 function showcase() { const y = cam.yaw, d = camera.aspect < 1 ? 52 : 34; camera.position.set(-Math.sin(y) * d, state.y + 5.5, Math.cos(y) * d); camera.lookAt(0, state.y + (camera.aspect < 1 ? -4 : -1.5), 0); camera.fov = 42; camera.near = 4; }
@@ -200,5 +207,8 @@ window.sr71 = { game, draw };                          // for tests and tuning
   game.arcade = window.BookDudeArcade?.open ? window.BookDudeArcade.open('sr-71') : null;   // saving and scores inside Book Dude
   for (const load of pluginList) { try { const p = (await load()).default; await p.init?.(game); active.push(p); } catch (e) { console.error('Add-on did not load:', e); } }
   if (!started) flight.reset('runway');
+  addOnsIn = true; if (begun) { $('menu-note').textContent = ''; begun(); }
+  // Show Salt Lake City behind the menu as soon as its map has arrived.
+  const p = game.places[game.free]; if (p.ready) p.ready().then(() => { if (!started) { setPlace(game.free); flight.reset(p.runway); } }).catch(e => { console.error('The real map did not load:', e); });
 })();
 requestAnimationFrame(frame);

@@ -132,7 +132,7 @@ export function createMark(THREE) {
   mesh.renderOrder = 19; mesh.visible = false; mesh.frustumCulled = false; let ox = 0, oz = 0;
   return { mesh, u,
     place(x, z, size, sea, groundAt) {
-      ox = x; oz = z; for (let i = 0; i < pos.count; i++) { const px = flat[i * 3] * size, pz = flat[i * 3 + 2] * size; pos.setXYZ(i, px, sea ? 0.3 : groundAt(x + px, z + pz) + 0.25, pz); }
+      ox = x; oz = z; for (let i = 0; i < pos.count; i++) { const px = flat[i * 3] * size, pz = flat[i * 3 + 2] * size; pos.setXYZ(i, px, sea ? groundAt(x, z) + 0.3 : groundAt(x + px, z + pz) + 0.25, pz); }
       pos.needsUpdate = true; u.uSize.value = size; u.uSea.value = sea ? 1 : 0; u.uAge.value = 0; u.uGlow.value = 0; mesh.visible = true;
     },
     draw(state) { mesh.position.set(ox - state.x, 0, oz - state.z); } };
