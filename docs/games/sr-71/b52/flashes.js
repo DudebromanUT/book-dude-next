@@ -14,13 +14,8 @@ export function createFlashes(THREE) {
   const rnd = (a, b) => a + Math.random() * (b - a);
   return {
     points, add, clear() { live.length = 0; }, get count() { return live.length; },
-    /** A bomb reaching the ground. dummy: only a puff of sand. */
-    boom(x, y, z, dummy) {
-      if (dummy) { add({ x, y: y + 6, z, vy: 7, vx: 3, s0: 16, s1: 78, life: 9, rgb: [.62, .53, .4], solid: .85 }); add({ x, y: y + 3, z, s0: 26, s1: 60, life: 5, rgb: [.55, .46, .34], solid: .9 }); return; }
-      add({ x, y: y + 15, z, s0: 420, s1: 260, life: .3, rgb: [1.1, .66, .28] }); add({ x, y: y + 26, z, s0: 80, s1: 130, life: .45, rgb: [6, 4.4, 2.2] });
-      add({ x, y: y + 26, z, s0: 105, s1: 62, life: rnd(12, 26), rgb: [2.1, .72, .14], flick: 1, wait: .2 }); if (Math.random() < .3) add({ x, y: y + 26, z, s0: 60, s1: 34, life: rnd(70, 150), rgb: [1.6, .6, .12], flick: 1, wait: 2 });
-      add({ x, y: y + 20, z, vy: rnd(6, 12), vx: 4, s0: 50, s1: rnd(170, 260), life: rnd(22, 34), rgb: [.13, .115, .1], solid: .5, wait: .15 });
-    },
+    /** What goes on burning after a bomb. */
+    fire(x, y, z) { add({ x, y: y + 26, z, s0: 70, s1: 40, life: rnd(40, 110), rgb: [1.6, .6, .12], flick: 1, wait: 4 }); },
     flak(x, y, z) { add({ x, y, z, s0: 60, s1: 90, life: .16, rgb: [4, 3, 1.6] }); add({ x, y, z, s0: 260, s1: 200, life: .12, rgb: [.35, .26, .16] }); add({ x, y, z, s0: 26, s1: 110, life: 9, rgb: [.1, .1, .11], solid: .35, wait: .1 }); },
     update(dt, state, height) {
       ox = state.x; oz = state.z; uH.value = height; const night = NIGHT.value; let n = 0;

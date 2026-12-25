@@ -254,20 +254,21 @@ export function createTerrain(THREE, noise) {
     if (!looks.has(g)) looks.set(g, levels.map((m, l) => g ? g.material(shared, { uCell: { value: cell0 * 2 ** l }, uCenter: v2(), uRel: v2() }, mesh.H) : m.material));
     levels.forEach((m, l) => { m.material = looks.get(g)[l]; });
   }
-  function update(state, dt) {
-    const { x, z } = state;
+  /** focus: a far-off spot to draw in fine detail instead of the ground under the aircraft, while a camera is there. */
+  function update(state, dt, focus) {
+    const { x, z } = state, at = focus || state;
     shared.uTime.value += dt; shared.uJet.value.set(x, z); wrapOffsets(shared, x, z);
     const fx = x / 720, fz = z / 410; shared.uField.value.set(fx - fl(fx), fz - fl(fz)); shared.uFieldId.value.set(fl(fx) & 4095, fl(fz) & 4095);
     shared.uSiteCount.value = sites.length;
     sites.forEach((s, i) => shared.uSites.value[i].set(s.x, s.z, s.radius, s.height));
     // From high up the finest rings are smaller than a pixel, so skip them.
-    const h = state.y - base, first = (h > 16000 ? 3 : h > 7000 ? 2 : h > 2500 ? 1 : 0) + (cell0 < BASE && h > 900 ? 1 : 0);
+    const h = at.y - base, first = (h > 16000 ? 3 : h > 7000 ? 2 : h > 2500 ? 1 : 0) + (cell0 < BASE && h > 900 ? 1 : 0);
     levels.forEach((part, l) => {
       part.visible = l >= first; if (!part.visible) return;
-      const c = cell0 * 2 ** l, cx = fl(x / (2 * c)) * 2 * c, cz = fl(z / (2 * c)) * 2 * c, u = part.material.uniforms;
+      const c = cell0 * 2 ** l, cx = fl(at.x / (2 * c)) * 2 * c, cz = fl(at.z / (2 * c)) * 2 * c, u = part.material.uniforms;
       u.uCenter.value.set(cx, cz); u.uRel.value.set(cx - x, cz - z);
       if (l === first) part.geometry = mesh.full;
-      else part.geometry = mesh.rings[(fl(x / c) * c - cx) / c + 2 * ((fl(z / c) * c - cz) / c)];
+      else part.geometry = mesh.rings[(fl(at.x / c) * c - cx) / c + 2 * ((fl(at.z / c) * c - cz) / c)];
     });
   }
   looks.set(null, levels.map(m => m.material));

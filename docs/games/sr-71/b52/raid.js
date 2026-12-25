@@ -56,7 +56,7 @@ export function createRaid({ difficulty = 'cadet', plan, random = Math.random } 
     run = { site: SITES[next], total: 0, target: 0, homes: 0, field: 0, points: [], waiting: plan.bombs }; dropping = plan.bombs; gap = 0; say('Bombs away!', 3); queue.push({ type: 'away' });
   }
   function finishSite(r) {
-    const site = SITES[next]; if (r) { queue.push({ type: 'down', site }); delete r.waiting; const { site: _, ...rest } = r; bomb.runs[site.id] = rest; } next++; clearRun();
+    const site = SITES[next]; if (r) { queue.push({ type: 'down', site }); const { site: _, waiting, shown, over, ...rest } = r; bomb.runs[site.id] = rest; } next++; clearRun();
     if (next < SITES.length) { say(`${r ? `${r.target} of ${r.total} on the target.` : 'No drop on that one.'} ${site.then || 'Follow the {goal} to the next one.'}`, 8); state.target = SITES[next]; told = {}; bomb.along = Infinity; }
     else if (plan.school) finish(); else enter('exit', r ? 'The bombs have landed. ' : '');
   }
@@ -85,8 +85,10 @@ export function createRaid({ difficulty = 'cadet', plan, random = Math.random } 
       jet.loadLb = plan.loadLb * bomb.left / (plan.bombs * SITES.length); if (!dropping) bomb.stage = 'away';
     }
     const site = run?.site, floor = site?.y || 0;
-    for (const b of [...bomb.falling]) { fall(b, dt); if (b.y > floor) continue; bomb.falling.splice(bomb.falling.indexOf(b), 1); const on = landed(site, b); run.total++; run[on]++; bomb.landing = true; run.points.push([Math.round(b.x - site.x), Math.round(b.z - site.z), on]); queue.push({ type: 'boom', x: b.x, y: floor, z: b.z, on, n: run.total }); }
-    if (run && !dropping && !bomb.falling.length) { settle += dt; bomb.doors = false; if (settle > (plan.school ? 2.5 : 6)) { const r = run; queue.push({ type: 'unsight' }); finishSite(r); } }
+    for (const b of [...bomb.falling]) { fall(b, dt); if (b.y > floor) continue; bomb.falling.splice(bomb.falling.indexOf(b), 1); if (!bomb.landing) queue.push({ type: 'normalTime' }); const on = landed(site, b); run.total++; run[on]++; bomb.landing = true; run.points.push([Math.round(b.x - site.x), Math.round(b.z - site.z), on]); queue.push({ type: 'boom', x: b.x, y: floor, z: b.z, on, n: run.total }); }
+    if (run && !bomb.landing && !dropping && !run.shown && bomb.falling.length && bomb.falling[0].y - floor < -bomb.falling[0].vy * 2.6) { run.shown = true; queue.push({ type: 'normalTime' }, { type: 'strike', site }); }
+    if (run && run.total === plan.bombs && !run.over) { run.over = true; const hits = run.points.filter(p => p[2] === 'target'), mid = i => hits.reduce((n, p) => n + p[i], 0) / hits.length; if (hits.length >= plan.bombs * .4) queue.push({ type: 'finale', x: site.x + mid(0), y: floor, z: site.z + mid(1) }); }
+    if (run && !dropping && !bomb.falling.length) { settle += dt; bomb.doors = false; if (settle > 8.5) { const r = run; queue.push({ type: 'unsight' }); finishSite(r); } }
   }
 
   function step(dt, jet) {

@@ -3,8 +3,9 @@
 import { predict, place } from './bombs.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export function createSight(game, getMission, getPlan) {
-  const T = game.THREE, V = new T.Vector3(), root = el('div', 'bs'), glass = el('div', 'bs-glass'), card = el('div', 'bs-card'), big = el('b'), line = el('span'), bar = el('div', 'bs-pdi'), needle = el('i'), box = el('div', 'bs-box'); let fov = 30, before = 'chase', seen = '';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function createSight(game, getMission, getPlan, shake) {
+  const T = game.THREE, V = new T.Vector3(), root = el('div', 'bs'), glass = el('div', 'bs-glass'), card = el('div', 'bs-card'), big = el('b'), line = el('span'), bar = el('div', 'bs-pdi'), needle = el('i'), box = el('div', 'bs-box'); let fov = 30, before = 'chase', near = null, watched = 0;
   glass.innerHTML = '<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96"/><circle r="26"/><path d="M-96 0H-8M8 0H96M0 -96V-8M0 8V96"/><path d="M-26 -4V4M26 -4V4M-52 -3V3M52 -3V3M-4 -26H4M-4 26H4M-3 -52H3M-3 52H3"/></svg>'; box.append(el('span', '', 'Target')); glass.append(box); const NS = 'http://www.w3.org/2000/svg', homes = document.createElementNS(NS, 'svg'), blocks = [0, 1, 2].map(() => { const q = document.createElementNS(NS, 'polygon'); homes.append(q); return q; }), word = el('span', 'bs-word', 'Homes'); homes.classList.add('bs-homes'); glass.prepend(homes); glass.append(word); bar.append(el('u'), needle); card.append(big, line, bar); root.append(glass, card); root.hidden = true; card.hidden = glass.hidden = true;
   const target = () => { const m = getMission(), p = getPlan(); return p.raid ? p.sites.find(s => s.name === m.state.camera.targetName) : null; };
   const eyes = () => { const r = getMission().state.bomb; return getPlan().night && r?.landing; };   // at night the crew watches the flashes themselves
@@ -14,6 +15,12 @@ export function createSight(game, getMission, getPlan) {
     const aim = looking() ? site : predict(s, site.y || 0, getPlan().bombs * getPlan().gap); V.set(aim.x - s.x, site.y || 0, aim.z - s.z); const far = V.distanceTo(c.position), off = Math.hypot(site.x - aim.x, site.z - aim.z);
     c.up.set(Math.sin(h), 0, -Math.cos(h)); c.lookAt(V); c.up.set(0, 1, 0);
     const want = clamp(Math.max(2 * Math.atan(off * 1.25 / far), 2 * Math.atan(Math.max(site.long, site.wide, 700) * (eyes() ? 1.5 : .75) / far)) * 57.3 * (c.aspect < 1 ? 1.5 : 1), 4, 52); fov += (want - fov) * k; if (snap) fov = want; c.fov = fov;
+  }
+  /** Beside the far end of the target and close to the ground, looking back along it as the bombs come walking toward the camera. */
+  function strike(c, s, dt) {
+    const site = getPlan().sites.find(q => q === near) || target(); if (!site) return; const plan = getPlan(), p = place(site, plan.bombs * plan.gap * 110 + 560, 420), y = Math.max(site.y || 0, game.terrain.surfaceAt(p.x, p.z)) + 125; watched += dt; const tall = c.aspect < 1 ? 1.35 : 1, k = Math.min(1, watched / 9), look = place(site, -site.long * .1, 0);
+    c.position.set((p.x - look.x) * tall + look.x - s.x, y + 30 * k, (p.z - look.z) * tall + look.z - s.z); c.lookAt(look.x - s.x, (site.y || 0) + 60 + 150 * k, look.z - s.z); c.fov = 52; c.near = 4; const q = still ? 0 : shake() * .006, t = performance.now() / 1000; if (q > .0002) { c.rotateX(Math.sin(t * 61) * q); c.rotateY(Math.sin(t * 47) * q); c.rotateZ(Math.sin(t * 39) * q * .7); }
+    game.focus = { x: p.x, y: site.y || 0, z: p.z };
   }
   /** The four corners, in screen pixels, of a rectangle on the ground in the target's own measure. */
   function corners(s, site, along, across, long, wide) {
@@ -25,14 +32,15 @@ export function createSight(game, getMission, getPlan) {
   }
   const text = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   return {
-    root, view, eyes,
-    open() { if (game.view !== 'sight') { before = game.view; game.setView('sight'); } }, close() { if (game.view === 'sight') game.setView(before); }, toggle() { game.view === 'sight' ? this.close() : this.open(); },
+    root, view, eyes, strike, film(site) { near = site; watched = 0; if (game.view !== 'sight' && game.view !== 'strike') before = game.view; game.setView('strike'); },
+    open() { if (game.view !== 'sight') { before = game.view; game.setView('sight'); } }, close() { if (game.view === 'sight' || game.view === 'strike') game.setView(before); }, toggle() { game.view === 'sight' ? this.close() : this.open(); },
     update(s, active, panelUp) {
+      if (game.view !== 'strike') game.focus = null; document.body.classList.toggle('bs-strike', game.view === 'strike');
       const m = getMission(), p = getPlan(), b = m.state.bomb, site = target(), sight = active && game.view === 'sight', run = active && !!site && !b.ask && m.state.phase === 'recon' && (b.stage !== 'far' || b.secs != null && b.secs < 100 && b.secs > -8 || b.falling.length > 0), on = !panelUp && (run || sight && !b.ask);
       document.body.classList.toggle('bs-night', sight && !!p.night && !panelUp && !eyes()); document.body.classList.toggle('bs-on', sight && !panelUp); document.body.classList.toggle('bs-run', on); root.hidden = !on && !sight || panelUp; card.hidden = !on; glass.hidden = !sight; if (root.hidden || !site) return run;
       const falling = looking(), d = b.steerDeg, way = d > 0 ? 'right' : 'left', close = Math.abs(b.across) < site.wide * .2, secs = b.secs == null ? null : Math.max(0, Math.round(b.secs));
       let a = '', t = '', tone = '';
-      if (falling) { const n = b.falling[0], left = n ? Math.max(0, Math.ceil(predict({ x: n.x, y: n.y, z: n.z, velocity: { x: n.vx, y: n.vy, z: n.vz } }, site.y || 0).t)) : 0; a = b.landing ? 'Bombs landing' : `Bombs falling: ${left} ${left === 1 ? 'second' : 'seconds'}`; t = p.school ? 'Watch where they land.' : b.landing ? 'You can see it from six miles up.' : 'There is no calling them back now.'; }
+      if (falling) { const n = b.falling[0], left = n ? Math.max(0, Math.ceil(predict({ x: n.x, y: n.y, z: n.z, velocity: { x: n.vx, y: n.vy, z: n.vz } }, site.y || 0).t)) : 0; a = b.landing ? 'Bombs landing' : `Bombs falling: ${left} ${left === 1 ? 'second' : 'seconds'}`; t = b.landing || p.school ? 'Watch where they land.' : 'There is no calling them back now.'; }
       else if (secs == null || m.state.phase !== 'recon') { a = 'Bombsight'; t = 'The target is still far away.'; }
       else {
         const steer = close ? 'Lined up. Hold her there.' : Math.abs(d) < .35 ? `A touch ${way}.` : `Steer ${way}.`; t = steer;

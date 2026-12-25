@@ -79,24 +79,26 @@ export const FIRST_RECON = {
 const at = o => ({ y: 0, ...o });
 export const RANGE = {
   id: 'bomb-range', name: 'Bomb school in Utah', kind: 'A practice flight in a B-52', raid: true, school: true, craft: 'b-52', place: 'west',
-  blurb: 'Learn the bombsight with dummy bombs, on three targets in the desert.',
+  blurb: 'Learn the bombsight with live bombs, on three targets in the desert.',
   sites: [
     at({ id: 'ring', name: 'Big circle', x: -102000, z: 30000, headingDeg: 270, long: 640, wide: 640, frame: { x: 0, z: 0, wide: 1100 }, then: 'Keep going straight for the next one. Follow the {goal}.' }),
     at({ id: 'runway', name: 'Practice runway', x: -132000, z: 30000, headingDeg: 270, long: 1200, wide: 260, frame: { x: 0, z: 0, wide: 1500 }, then: 'One more: the old trucks. They are small, so be exact.' }),
     at({ id: 'convoy', name: 'Old trucks', x: -162000, z: 30000, headingDeg: 270, long: 620, wide: 150, frame: { x: 0, z: 0, wide: 900 } })
   ],
-  radars: [], bombs: 12, gap: 0.16, loadLb: 18000, scatter: { cadet: 0.7, pilot: 1.6 },
+  radars: [], bombs: 24, gap: 0.08, loadLb: 18000, scatter: { cadet: 0.7, pilot: 1.6 },
   crossed: jet => jet.x < -56000, run: { from: 24000, y: 7400, speed: 205, throttle: 0.62, fuelLb: 110000 },
   places: { takeoff: 'runway', climb: { x: -20000, y: 4200, z: 8000, headingDeg: 250, speed: 170, fuelLb: 118000, throttle: 1 }, cruise: 'run', exit: 'run', landing: 'run' },
-  say: { takeoff: 'Slide the power to full. She is heavy, so she needs a long roll. She lifts off flat.', climb: 'Tap Gear, then climb and turn left. Follow the {goal} into the desert.', recon: 'Point her at the {goal} and hold her steady.' },
+  say: { takeoff: 'Slide the power to full. She is heavy, so she needs a long roll. She lifts off flat.', climb: 'Tap Gear, then climb and turn left. Follow the {goal} into the desert.', recon: 'Clover Control says the range is clear, and it is all yours. Point her at the {goal} and hold her steady.' },
   minute: 'One minute to go. Steer until the target runs into the cross.', missed: 'You passed it without dropping. That is fine: better no drop than a bad one.',
   skipLabel: 'Skip ahead to the desert', pages: RANGE_PAGES, notes: RANGE_NOTES, debrief: [], think: RANGE_THINK
 };
 const KINHNO = at({ id: 'kinhno', name: 'Kinh No rail yard', x: 140000, z: -310000, headingDeg: 24, long: 1760, wide: 440, flat: 15000, homes: [[-60, 560, 2000, 480], [-150, -600, 1700, 520], [1400, 60, 620, 700]], frame: { x: 0, z: 0, wide: 2500 } });
+export const RED_RIVER = [[-27000, -9000], [-15000, -4200], [-10500, -900], [-6500, 4600], [-1200, 6600], [3400, 7000], [5600, 9600], [6200, 14500], [9500, 27000]];   // metres east and south of the yard; a sketch
 const sam = (id, along, across) => at({ id, ...place(KINHNO, along, across) });
 export const HANOI = {
   id: 'hanoi-1972', name: 'Hanoi, December 1972', kind: 'A real raid in a B-52', raid: true, night: true, craft: 'b-52',
   blurb: 'A night raid through missiles, on a rail yard with homes all around it.',
+  map: { river: RED_RIVER.map(([x, z]) => [x + KINHNO.x, z + KINHNO.z]), labels: [{ name: 'Hanoi', x: KINHNO.x + 2400, z: KINHNO.z + 12500 }, { name: 'Red River', x: KINHNO.x - 14000, z: KINHNO.z - 4000 }] },
   sites: [KINHNO], radars: [sam('s75-1', -36000, 13000), sam('s75-2', -11000, -11000), sam('s75-3', 9000, 12500)],
   bombs: 108, gap: 0.04, loadLb: 54000, scatter: { cadet: 1.6, pilot: 3.4 },
   crossed: jet => Math.hypot(jet.x - KINHNO.x, jet.z - KINHNO.z) < 78000, run: { from: 76000, y: 10515, speed: 238, throttle: 0.9, fuelLb: 105000 },

@@ -23,6 +23,8 @@ async function load() {
 
 // ---------- the map ----------
 function openMap() { if (!active() || open || game.mission && game.mission.state.phase !== 'briefing') return; open = true; resumeAfter = !game.paused; game.paused = true; picked = goal; zoom = Math.hypot(game.state.x, game.state.z) < 45000 ? zoom : Math.hypot(game.state.x, game.state.z) < 190000 ? Math.max(1, zoom) : 2; ui.map.hidden = false; drawMap(); ui.close.focus({ preventScroll: true }); }
+/** Paints a square of the satellite picture, for a mission's own map. */
+function paint(k, n, x, z, half) { const L = [['b', 1], ['c', 2], ['d', 3]].find(([q]) => Math.max(Math.abs(x), Math.abs(z)) + half < ground.meta.levels[q].half) || ['d', 3], full = ground.meta.levels[L[0]].half, img = ground.colours[L[1]].image, m = img.width / full / 2; k.filter = 'brightness(1.12) saturate(1.35)'; k.drawImage(img, (x - half + full) * m, (z - half + full) * m, half * 2 * m, half * 2 * m, 0, 0, n, n); k.filter = 'none'; }
 function closeMap() { open = false; ui.map.hidden = true; if (resumeAfter) { game.paused = false; } }
 function drawMap() {
   const [, half, level] = ZOOMS[zoom], c = ui.canvas, k = c.getContext('2d'), n = c.width, img = ground.colours[level].image, full = ground.meta.levels['abcd'[level]].half, w = img.width * half / full, s = game.state, at = (x, z) => [(x / half + 1) / 2 * 100, (z / half + 1) / 2 * 100];
@@ -69,8 +71,8 @@ export default {
     canvas.width = canvas.height = 1024; canvas.setAttribute('aria-hidden', 'true'); map.hidden = true; map.setAttribute('role', 'dialog'); map.setAttribute('aria-label', 'Map'); row.append(...tabs); sheet.append(canvas, pins);
     const go = button('Fly there', () => setGoal(picked), 'we-go'), stop = button('Stop pointing', () => { goal = picked = null; drawMap(); }), close = button('Close the map', closeMap), credit = el('p', 'we-credit', 'Satellite colour: ESA WorldCover 2021, contains modified Copernicus Sentinel data. Heights: Mapzen terrain tiles (USGS and others). Buildings and taxiways: © OpenStreetMap contributors, Overture Maps. Runways: OurAirports.');
     side.append(row, name, note, far, go, stop, close, credit); map.append(sheet, side); document.body.append(map); ui = { root, mark, map, canvas, pins, side, name, note, far, tabs, go, stop, close };
-    mapBtn = g.controls.addButton({ id: 'map', label: 'Map', onPress: openMap }); g.controls.onKey('m', () => open ? closeMap() : !g.paused && openMap()); mapBtn.setVisible(false);
-    g.places.west = { runway: 'runway', cruise: 'cruise', cloudAlt: CLOUD_ALT, clouds: CLOUDS, ready: () => loading ||= load().catch(e => { loading = null; throw e; }) }; g.free = 'west';
+    mapBtn = g.controls.addButton({ id: 'map', label: 'Map', onPress: openMap }); g.controls.onKey('m', () => g.missionMap?.ready() ? g.missionMap.toggle() : open ? closeMap() : !g.paused && openMap()); mapBtn.setVisible(false);
+    g.places.west = { runway: 'runway', cruise: 'cruise', cloudAlt: CLOUD_ALT, clouds: CLOUDS, paint, ready: () => loading ||= load().catch(e => { loading = null; throw e; }) }; g.free = 'west';
     g.on('landing', () => { if (!active()) return; const f = ground.meta.fields.find(f => Math.hypot(f.x - g.state.x, f.z - g.state.z) < f.radius); if (f) setTimeout(() => { if (!g.state.crashed && active()) { g.hud.message(`Welcome to ${f.name}`, 5); if (goal?.name === f.name) goal = null; } }, 6200); });
   },
   reset() { told = {}; },
