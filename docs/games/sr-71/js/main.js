@@ -133,14 +133,14 @@ const tips = [
   [s => s.onGround && s.speed < 5, 'Slide the power up to full to start rolling', 0],
   [s => s.onGround && s.keas > 165, 'Now slide the stick {climb} to lift off', 0],
   [s => !s.onGround && s.aglFt > 120, 'You are flying! Tap Gear to fold the wheels away', 5],
-  [s => s.aglFt > 3500, 'Keep full power and climb. Tap Time to speed up the trip', 5],
+  [s => s.aglFt > 3500, 'Keep full power and climb steeply: low, thick air is hard on a fast jet. Tap Time to speed up the trip', 5],
   [s => s.mach > 1.02, 'Faster than sound', 3],
   [s => s.mach > 3, 'Mach 3: about 33 miles every minute', 5],
 ];
 flight.on('reset', () => { cam.yaw = state.headingRad; cam.pitch = state.pitchRad; cam.fly = null; snap = true; });
 flight.on('landing', d => { normalTime(); if (!guided()) hud.message(d.sinkFpm < 240 ? 'Beautiful landing! Tap Chute, then hold Brakes' : 'You are down. Tap Chute, then hold Brakes', 6); });
 flight.on('lowfuel', () => hud.message('Fuel is getting low', 5));
-flight.on('overspeed', () => hud.message(state.mach > 3.25 ? 'That is as fast as she goes. Ease the power back' : 'Too fast for this thick air! Pull up or ease the power back', 4));
+flight.on('overspeed', () => hud.message(state.mach > 3.25 ? 'That is as fast as she goes. Ease the power back' : 'Too fast for this thick air! Ease the power back, climb, or tap Air brake', 4));
 flight.on('pullup', () => { if (!state.crashed) hud.message('Pull up! Slide the stick {climb}', 4); });
 flight.on('crash', d => { normalTime(); setTimeout(function wait() { if (game.crashing?.()) return setTimeout(wait, 150); if (state.crashed && !guided()) openMenu(d.reason + '. Every pilot gets another try.'); }, 900); });
 

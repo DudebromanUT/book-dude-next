@@ -177,8 +177,8 @@ export function createJet(THREE) {
     root.position.set(0, s.y, 0); root.rotation.set(s.pitchRad, -s.headingRad, -s.bankDeg * Math.PI / 180);
     const ab = s.afterburnerLevel || 0, thin = Math.min(1, s.y / 24000);
     flameMat.uniforms.uT.value += dt; flameMat.uniforms.uPow.value = ab;
-    flames.forEach(f => { f.visible = ab > 0.01; f.scale.set(1 + thin * 0.55, 1 + thin * 0.55, (0.35 + 0.65 * ab) * (1 + thin * 0.5)); });
-    glows.forEach(g => { g.visible = ab > 0.01; g.scale.setScalar(2.2 + 2.6 * ab); g.material.opacity = 0.55 * ab; });
+    flames.forEach((f, i) => { f.visible = ab > 0.01 && !s.engines[i].unstarted; f.scale.set(1 + thin * 0.55, 1 + thin * 0.55, (0.35 + 0.65 * ab) * (1 + thin * 0.5)); });
+    glows.forEach((g, i) => { g.visible = ab > 0.01 && !s.engines[i].unstarted; g.scale.setScalar(2.2 + 2.6 * ab); g.material.opacity = 0.55 * ab; });
     hot.color.setRGB(0.25 * s.throttle + 1.6 * ab, 0.05 * s.throttle + 0.75 * ab, 0.02 + 0.3 * ab);
     spikes.forEach((k, i) => { k.position.z = 20.9 - NOSE + s.engines[i].spikeIn * 0.0254; });
     legs.forEach(l => { l.g.visible = s.gear > 0.02; l.g.rotation[l.fold[0]] = l.fold[1] * (1 - s.gear); });

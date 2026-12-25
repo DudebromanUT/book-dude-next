@@ -35,3 +35,21 @@ body.mx-danger-on #message { top: calc(188px + env(safe-area-inset-top, 0px)); }
 .mx-glass::before, .mx-glass::after { content: ''; position: absolute; background: #7d817a; } .mx-glass::before { left: 50%; top: 0; bottom: 0; width: 1px; } .mx-glass::after { top: 50%; left: 0; right: 0; height: 1px; }
 .mx-dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #f0b545; z-index: 1; } .mx-finder.mx-ready .mx-glass { border-color: #58e08a; box-shadow: inset 0 0 0 2px #58e08a; } .mx-finder.mx-ready .mx-dot { background: #58e08a; }
 @media (max-width: 620px) { .mx-alert-box { top: calc(120px + env(safe-area-inset-top, 0px)); width: min(460px, 92vw); } body.mx-danger-on #message { top: calc(226px + env(safe-area-inset-top, 0px)); } body.mx-danger-on .mx-finder { top: 290px; } .mx-card { padding: 20px; } .mx-card h2 { font-size: 23px; } .mx-card p { font-size: 16px; } .mx-finder { width: 116px; top: 206px; } .mx-skip { top: 206px; } .mx-glass { height: 88px; } }
+/* Refuel mode (lineup.js). body.mx-boom is on while the jet is held behind the tanker. */
+.mx-fade { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #0a0c0f; color: #f3efe2; font: 600 24px system-ui, -apple-system, sans-serif; opacity: 0; pointer-events: none; transition: opacity .38s; }
+.mx-fade.mx-on { opacity: 1; }
+.mx-refuel { position: absolute; inset: 0; pointer-events: none; --tone: #ffd45e; }
+.mx-refuel[data-state=near] { --tone: #fff; } .mx-refuel[data-state=good] { --tone: #58e08a; } .mx-refuel[data-state=warn], .mx-refuel[data-state=bad] { --tone: #ff7a5c; }
+.mx-sight { position: absolute; inset: 0; width: 100%; height: 100%; } .mx-sight * { fill: none; stroke: var(--tone); }
+.mx-ring { stroke-width: 4; } .mx-depth { stroke-width: 2.5; stroke-dasharray: 9 8; } .mx-link { stroke-width: 2.5; opacity: .8; } .mx-sight .mx-door { fill: var(--tone); stroke: #0a0c0f; stroke-width: 2; }
+.mx-boomcard { position: absolute; left: 50%; top: calc(86px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(430px, 58vw); padding: 9px 16px 10px; box-sizing: border-box; text-align: center; background: rgba(8, 12, 18, .74); border-radius: 6px; font: 15px/1.35 system-ui, -apple-system, sans-serif; color: #f3efe2; }
+.mx-boomcard b { display: block; font-size: 22px; line-height: 1.25; color: var(--tone); }
+.mx-bar { height: 12px; margin: 7px 0 6px; border: 1px solid #7d817a; border-radius: 3px; overflow: hidden; } .mx-bar i { display: block; height: 100%; background: var(--tone); transform: scaleX(0); transform-origin: left; }
+body.mx-boom :is(#message, .we, #btn-gear, #btn-airbrake, #btn-chute, #btn-brake, #btn-time, #btn-map) { display: none; }
+body.mx-boom #throttle { background: linear-gradient(to top, transparent 43%, rgba(88, 224, 138, .5) 43%, rgba(88, 224, 138, .5) 57%, transparent 57%), rgba(12, 14, 17, .55); }
+body.mx-boom :is(#tfill, #tburn, #throttle span) { display: none; }
+body.mx-boom #throttle::before, body.mx-boom #throttle::after { position: absolute; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 600; pointer-events: none; }
+body.mx-boom #throttle::before { content: 'Closer'; top: 16px; } body.mx-boom #throttle::after { content: 'Back'; bottom: 16px; }
+@media (max-width: 760px), (max-height: 480px) { .mx-boomcard { top: calc(66px + env(safe-area-inset-top, 0px)); padding: 6px 12px 7px; font-size: 14px; } .mx-boomcard b { font-size: 18px; } .mx-bar { height: 9px; margin: 4px 0; } }
+@media (max-width: 560px) { .mx-boomcard { top: calc(118px + env(safe-area-inset-top, 0px)); width: 86vw; } }
+@media (prefers-reduced-motion: reduce) { .mx-fade { transition: none; } }

@@ -4,5 +4,7 @@ export const plugins = [
   () => import('../west/plugin.js'),       // after the mission and before the cockpit: it fills in state.nav for free flight
   () => import('../cockpit/plugin.js'),
   () => import('../effects/plugin.js'),
+  () => import('../strain/plugin.js'),
+  () => import('../unstart/plugin.js'),
   () => import('../suitup/plugin.js'),
 ];

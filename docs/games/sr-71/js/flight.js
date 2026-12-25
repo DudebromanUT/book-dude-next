@@ -13,6 +13,7 @@ const GEAR_H = 2.55;                 // aircraft reference point above ground wh
 const ALPHA_MAX = 14 * D2R;
 const MACH_LIMIT = 3.3;              // [pub] about Mach 3.2-3.3, set by inlet temperature
 const KEAS_LIMIT = 500;              // [pub] about 500 knots equivalent
+const STRAIN_FROM = 560;             // the airframe starts to give here, some way past the warning
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -43,7 +44,7 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
 
   const engine = () => ({ rpm: 3975, egtC: 400, nozzle: 0, nozzlePct: 0, spikeIn: 0, thrustN: 0, unstarted: false, fire: false });
   const s = { engines: [engine(), engine()], velocity: { x: 0, y: 0, z: 0 }, nav: null };
-  let gamma, heading, bank, alpha, spool, gammaCmd, gearTarget, chuteTarget, pitchGround, airborneFor, lowFuelSent, overspeedSent, pullUp;
+  let gamma, heading, bank, alpha, spool, gammaCmd, gearTarget, chuteTarget, pitchGround, airborneFor, lowFuelSent, overspeedSent, pullUp, airBrakeTarget, dead, relight;
 
   function reset(where = 'runway') {
     const base = { x: 0, z: 0, headingDeg: 0, speed: 0, fuelLb: 45000, throttle: 0 };
@@ -57,9 +58,9 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
     s.speed = o.speed; s.fuelLb = o.fuelLb; s.throttle = o.throttle;
     heading = o.headingDeg * D2R; gamma = gammaCmd = bank = 0; pitchGround = 0;
     alpha = air ? 0.08 : 0; spool = o.throttle; airborneFor = air ? 99 : 0;
-    s.gear = gearTarget = air && !o.gearDown ? 0 : 1; s.chute = chuteTarget = 0; s.brakes = 0;
+    s.gear = gearTarget = air && !o.gearDown ? 0 : 1; s.chute = chuteTarget = 0; s.brakes = 0; s.airBrake = airBrakeTarget = 0; s.airBrakeOut = false; s.strain = 0; dead = [0, 0]; relight = [0, 0];
     s.onGround = !air; s.crashed = false; s.crashReason = ''; s.time = 0; s.g = 1; s.skinC = null;
-    lowFuelSent = overspeedSent = pullUp = s.pullUp = false;
+    rider = null; lowFuelSent = overspeedSent = pullUp = s.pullUp = false;
     publish(0, 0, 0);
     emit('reset', {});
   }
@@ -68,6 +69,7 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
   function step(dt, input) {
     if (s.crashed) return;
     s.time += dt;
+    if (rider) return ride(dt, input);
     const air = atmosphere(s.y);
     const M = s.speed / air.a, q = 0.5 * air.rho * s.speed * s.speed;
     const mass = (EMPTY_LB + s.fuelLb) * LB, W = mass * G;
@@ -78,7 +80,12 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
     spool = approach(spool, want, dt * 0.35);
     const ab = clamp((spool - 0.8) / 0.2, 0, 1), dry = Math.min(spool / 0.8, 1);
     const level = 0.02 + 0.62 * dry * dry + 0.36 * ab;
-    const thrust = s.fuelLb > 0 ? THRUST_SL * Math.pow(air.rho / 1.225, 0.7) * ram(M) * level * lerp(1, 0.25, smooth(KEAS_LIMIT, KEAS_LIMIT + 300, Math.sqrt(2 * q / 1.225) / KT)) : 0; // the inlets are throttled back in air this thick
+    // An unstarted engine gives nothing until it is relit: 1.6 s to get the inlet right, then the power comes back.
+    for (const i of [0, 1]) if (relight[i]) {
+      relight[i] += dt; if (relight[i] > 1.6) dead[i] = approach(dead[i], 0, dt / 0.8);
+      if (!dead[i]) { relight[i] = 0; emit('relit', { side: i }); }
+    }
+    const thrust = (1 - 0.5 * (dead[0] + dead[1])) * (s.fuelLb > 0 ? THRUST_SL * Math.pow(air.rho / 1.225, 0.7) * ram(M) * level * lerp(1, 0.25, smooth(KEAS_LIMIT, KEAS_LIMIT + 300, Math.sqrt(2 * q / 1.225) / KT)) : 0); // the inlets are throttled back in air this thick
     // [pub] about 1.9 lb/lbf/h in afterburner, 0.8 dry
     const flow = thrust / 4.448 * lerp(0.8, 1.9, ab) + (s.fuelLb > 0 ? 3000 : 0);
     const before = s.fuelLb;
@@ -91,6 +98,7 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
     s.chute = approach(s.chute, chuteTarget, dt / (chuteTarget ? 1.2 : 0.6));
     s.brakes = s.onGround ? clamp(input.brake || 0, 0, 1) : 0;
     if (chuteTarget && !s.onGround && s.speed > 130) chuteTarget = 0;    // it would tear away
+    s.airBrake = approach(s.airBrake, airBrakeTarget, dt / 0.8);
 
     // lift asked for, then angle of attack
     const nearGround = clamp(1 - (s.y - GEAR_H - groundAt(s.x, s.z)) / 14, 0, 1);
@@ -109,7 +117,7 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
       alpha = pitchGround; gamma = gammaCmd = 0;
     } else {
       const maxBank = 60 * D2R;
-      const bankWant = stickX * maxBank;
+      const bankWant = clamp(stickX * maxBank + (dead[1] - dead[0]) * 0.14, -maxBank, maxBank); // she leans toward a dead engine
       const rate = (stickX ? 1.6 : 1.0) * control;
       bank += clamp((bankWant - bank) * rate, -0.9, 0.9) * dt;
       // Climb-angle change is limited by g, so the same stick feels right at 200 knots and at Mach 3.
@@ -130,9 +138,9 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
 
     const cl = cla * alpha;
     const L = q * S * cl + thrust * Math.sin(alpha);
-    let cd = drag0(M) + dragK(M) * cl * cl * (1 - 0.35 * nearGround) + 0.022 * s.gear + 0.16 * s.chute;
+    let cd = drag0(M) + dragK(M) * cl * cl * (1 - 0.35 * nearGround) + 0.022 * s.gear + 0.16 * s.chute + 0.07 * s.airBrake;
     cd += 0.008 * (1 - Math.min(1, spool / 0.5)) * smooth(0.9, 1.4, M);   // engines pulled back spill air at the inlets
-    // No drag wall above KEAS_LIMIT: a real one would shake and then break up. Here it only warns, so a steep dive runs at its natural speed.
+    // No drag wall above KEAS_LIMIT, so a steep dive runs at its natural speed. Speeding strains the airframe instead, see below.
     if (M > MACH_LIMIT) cd += (M - MACH_LIMIT) * 0.3;
     const over = M > MACH_LIMIT || keas > KEAS_LIMIT + 15;
     if (over && !overspeedSent) emit('overspeed');
@@ -145,6 +153,18 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
       if (low && !pullUp) emit('pullup'); if (low || room > need * 1.3) pullUp = low;
     } else pullUp = false;
     s.pullUp = pullUp;
+    // Folds itself away before she gets too slow to fly, and when the power goes up for a takeoff.
+    if (airBrakeTarget && (s.onGround ? s.throttle > 0.5 : keas < 200)) { airBrakeTarget = 0; emit('airbrake', { out: false, auto: true }); }
+    s.airBrakeOut = airBrakeTarget === 1;
+    // Strain 0..1: about 20 s from the first creak to breaking up at 600 KEAS, 7 s at 800 and above. It heals once she slows down.
+    // A game choice: it only builds below 20,000 ft, in full below 10,000, so a steep dive from cruise is a thrill and not a death sentence.
+    // Doing the right thing (power back, air brake out) slows it right away, even before the speed has come off.
+    const thick = (1 - smooth(10000 * FT, 20000 * FT, s.y)) * (1 - 0.35 * (s.throttle < 0.4) - 0.35 * s.airBrake);
+    if (!s.onGround) {
+      const had = s.strain;
+      s.strain = clamp(had + dt * (keas > STRAIN_FROM && thick > 0 ? thick * Math.min(0.15, 0.026 + (keas - STRAIN_FROM) * 0.00055) : keas > STRAIN_FROM - 20 ? -0.03 : -0.12), 0, 1);
+      if (!had && s.strain) emit('strain');
+    } else s.strain = 0;
     const D = q * S * cd;
     let vdot = (thrust * Math.cos(alpha) - D) / mass - G * Math.sin(gamma);
 
@@ -172,7 +192,8 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
     s.velocity.y = s.speed * Math.sin(gamma);
     s.velocity.z = -s.speed * cg * Math.cos(heading);
     s.x += s.velocity.x * dt; s.z += s.velocity.z * dt;
-    if (!s.onGround) {
+    if (s.strain >= 1) crash('Too fast in thick air, so the jet broke apart', 'overspeed');
+    else if (!s.onGround) {
       s.y += s.velocity.y * dt;
       const floor = groundAt(s.x, s.z) + GEAR_H;
       if (s.y <= floor) touch(floor);
@@ -194,6 +215,15 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
     if (!level4(s.x, s.z)) return crash('Hit rough ground');
     s.onGround = true; pitchGround = alpha + gamma; alpha = pitchGround; gamma = gammaCmd = 0;
     if (airborneFor > 2) emit('landing', { sinkFpm: sink / FT * 60, speedKt: s.speed / KT });
+  }
+  // An add-on can hold the jet in formation, for example behind the tanker: it says where the jet is, and the physics wait.
+  let rider = null;
+  function ride(dt, input) {
+    const p = rider(dt, input, s), cg = Math.cos(p.gamma);
+    s.x = p.x; s.y = p.y; s.z = p.z; s.speed = p.speed; heading = p.headingRad; gamma = gammaCmd = p.gamma; bank = p.bank; alpha = p.alpha; pullUp = s.pullUp = false;
+    s.velocity.x = s.speed * cg * Math.sin(heading); s.velocity.y = s.speed * Math.sin(gamma); s.velocity.z = -s.speed * cg * Math.cos(heading);
+    s.throttle = p.power; spool = approach(spool, p.power, dt * 0.35); s.gear = approach(s.gear, gearTarget, dt / 6); s.brakes = 0; s.g = 1; s.onGround = false;
+    publish(90000, 18000, 0);
   }
   function crash(reason, cause) { s.crashed = true; s.crashReason = reason; s.speed = 0; emit('crash', { reason, cause }); }
 
@@ -224,23 +254,35 @@ export function createFlight(groundAt = () => 0, waterAt = (x, z) => groundAt(x,
     const run = s.fuelLb > 0 ? 1 : 0;
     s.engines.forEach((e, i) => {
       const w = Math.sin(s.time * 1.7 + i * 2) * 4;
-      e.rpm = run * (3975 + 3425 * Math.min(1, spool / 0.75) + w);       // [pub] 3,975 idle, 7,400 military
-      e.egtC = run ? 400 + 405 * Math.min(1, spool / 0.8) + w * 0.5 : 20; // [pub] 805 C limit
-      e.nozzle = run ? clamp(0.1 + 0.25 * (1 - spool) + 0.75 * ab, 0, 1) : 0;
+      const live = 1 - dead[i];
+      e.unstarted = dead[i] > 0;
+      e.rpm = run * (1 - 0.35 * dead[i]) * (3975 + 3425 * Math.min(1, spool / 0.75) + w);       // [pub] 3,975 idle, 7,400 military
+      e.egtC = run ? 400 + 405 * live * Math.min(1, spool / 0.8) + w * 0.5 : 20; // [pub] 805 C limit
+      e.nozzle = run ? clamp(0.1 + 0.25 * (1 - spool) + 0.75 * ab * live, 0, 1) : 0;
       e.nozzlePct = e.nozzle * 100;
-      e.spikeIn = 26 * clamp((M - 1.6) / 1.6, 0, 1);                     // [pub] 26 in travel from Mach 1.6
-      e.thrustN = thrust / 2;
+      e.spikeIn = 26 * clamp((M - 1.6) / 1.6, 0, 1) * live;                     // [pub] 26 in travel from Mach 1.6
+      e.thrustN = live ? thrust * live / (2 - dead[0] - dead[1]) : 0;
     });
   }
 
   const flight = {
     state: s, step, reset, on, emit,
+    ride(fn) { rider = fn || null; if (rider) { airBrakeTarget = chuteTarget = s.airBrake = s.chute = s.strain = 0; s.airBrakeOut = false; } },                                    // fn(dt, input, state) places the jet instead of the physics; null lets go
     addFuel(lb) { s.fuelLb = clamp(s.fuelLb + lb, 0, FUEL_MAX_LB); s.fuel = s.fuelLb / FUEL_MAX_LB; },
     lose(reason, cause) { if (!s.crashed) crash(reason, cause); },       // the jet is gone, for example to a missile
     setGear(down) {
       if (s.onGround && !down) return false;
       if (down && s.keas > 330) return false;                            // [pub] 300 KEAS gear limit, with a margin
       gearTarget = down ? 1 : 0; return true;
+    },
+    /** Side 0 is left, 1 is right. The shock wave pops out of the inlet and that engine quits. */
+    unstart(side) { if (s.onGround || s.crashed || dead[0] || dead[1]) return false; dead[side] = 1; relight[side] = 0; emit('unstart', { side }); return true; },
+    /** Starts bringing an engine back. False when it is running or already on its way. */
+    restart(side) { if (!dead[side] || relight[side]) return false; relight[side] = 1e-6; return true; },
+    /** A made-up extra: the real SR-71 had no flaps or air brake. */
+    setAirBrake(out) {
+      if (out && (s.onGround ? s.throttle > 0.5 : s.keas < 220)) return false;
+      airBrakeTarget = out ? 1 : 0; s.airBrakeOut = !!out; return true;
     },
     setChute(out) {
       if (out && !(s.onGround || s.aglFt < 60)) return false;

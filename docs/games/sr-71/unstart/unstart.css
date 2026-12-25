@@ -1,0 +1,9 @@
+/* The restart buttons sit side by side under the message, the left engine on the left. */
+.un-box{position:absolute;left:50%;top:calc(158px + var(--safe-t));transform:translateX(-50%);display:flex;gap:14px;pointer-events:none}
+.un-box button{pointer-events:auto;min-height:60px;min-width:150px;padding:10px 18px;font-size:18px;background:#f0b545;border-color:#fff;color:#17130a}
+.un-box button:active{background:#fff}
+.un-box button:disabled{background:var(--panel);border-color:var(--line);color:var(--ink)}
+@media(max-height:480px){.un-box{top:calc(148px + var(--safe-t))}.un-box button{min-height:48px;min-width:130px;font-size:16px}}
+@media(max-width:560px){.un-box{top:calc(190px + var(--safe-t))}.un-box button{min-width:128px;font-size:16px}}
+/* The mission's skip button uses the same spot, so it waits. */
+body.un-on .mx-skip{display:none}

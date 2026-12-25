@@ -3,7 +3,7 @@
 //   { type: 'fuel', lb }  { type: 'place', at }  { type: 'say', text, secs }  { type: 'phase', phase }
 //   { type: 'photo', photo }  { type: 'launch' | 'evaded' | 'hit', ... }  { type: 'normalTime' }
 import { aim, scorePhoto } from './photo.js';
-import { createTanker } from './tanker.js';
+import { createTanker, verdict } from './tanker.js';
 import { createDefences } from './missiles.js';
 import { FIRST_RECON } from './plans.js';
 
@@ -12,11 +12,11 @@ const CHECKPOINTS = { takeoff: 'takeoff', refuel: 'refuel', climb: 'climb', crui
 const called = site => site.called || `the ${site.name.toLowerCase()}`;
 
 /** Stars 0..3 and a score up to 1000. Photos are most of it, because the photos are why you flew. */
-export function rate({ photos, refuelled, hits, touchdownFpm, onRunway, usedChute }) {
+export function rate({ photos, refuelled, drops = 0, hits, touchdownFpm, onRunway, usedChute }) {
   const got = Object.values(photos), best = got.reduce((n, p) => n + p.quality, 0);
   if (!got.length) return { stars: 0, score: 0, photos: 0 };
   const gentle = touchdownFpm <= 400 ? 60 : touchdownFpm <= 800 ? 30 : 0;
-  const score = Math.round(best * 2) + (refuelled ? 100 : 0) + Math.max(0, 150 - hits * 75) + (onRunway ? 50 : 0) + gentle + (usedChute ? 40 : 0);
+  const score = Math.round(best * 2) + (refuelled ? 100 - Math.min(60, drops * 15) : 0) + Math.max(0, 150 - hits * 75) + (onRunway ? 50 : 0) + gentle + (usedChute ? 40 : 0);
   return { stars: got.length >= NEEDED && score >= 800 ? 3 : got.length >= 2 && score >= 550 ? 2 : 1, score: Math.min(1000, score), photos: got.length };
 }
 
@@ -24,18 +24,18 @@ export function createMission({ difficulty = 'cadet', plan = FIRST_RECON } = {})
   const SITES = plan.sites, RADARS = plan.radars, PLACES = plan.places, SAY = plan.say;
   const defences = createDefences(difficulty, RADARS), queue = [];
   const camera = { mode: 'off', framesLeft: FILM, targetName: SITES[0].name, targetBearingDeg: 0, targetDistanceNm: 0, inFrame: false, photosTaken: 0, photosNeeded: NEEDED };
-  const state = { id: plan.id, phase: 'briefing', message: '', threat: defences.threat, camera, tanker: null, target: null, photos: {}, hits: 0, canSkip: false, skipLabel: '', result: null, failReason: '' };
+  const state = { id: plan.id, phase: 'briefing', message: '', threat: defences.threat, camera, tanker: null, canRefuel: false, target: null, photos: {}, hits: 0, canSkip: false, skipLabel: '', result: null, failReason: '' };
   const m = { plan, state, tanker: null, defences, step, action, goTo, landed(fpm) { touchdown = Math.max(touchdown, Math.abs(fpm)); } };
-  let ecm = false, shutter = false, next = 0, since = 0, checkpoint = 'takeoff', refuelled = false, touchdown = 0, usedChute = false, stopped = 0, advice = '', missed = false, nearest = Infinity, slowed = false;
+  let ecm = false, shutter = false, next = 0, since = 0, checkpoint = 'takeoff', refuelled = false, drops = 0, call = false, touchdown = 0, usedChute = false, stopped = 0, missed = false, nearest = Infinity, slowed = false;
 
   const say = (text, secs = 6) => { state.message = text; queue.push({ type: 'say', text, secs }); };
-  function enter(phase) {
-    state.phase = phase; since = 0; state.canSkip = false; state.target = null;
+  function enter(phase, note = '') {
+    state.phase = phase; since = 0; call = false; state.canSkip = state.canRefuel = false; state.target = null;
     if (CHECKPOINTS[phase]) checkpoint = CHECKPOINTS[phase];
     if (phase !== 'refuel') { m.tanker = null; state.tanker = null; }
     if (phase === 'recon') state.target = SITES[next] || null;
     if (phase === 'refuel' || phase === 'recon' || phase === 'landing') queue.push({ type: 'normalTime' });
-    queue.push({ type: 'phase', phase }); if (SAY[phase]) say(SAY[phase], 8);
+    queue.push({ type: 'phase', phase }); if (SAY[phase]) say(note + SAY[phase], note ? 11 : 8);
   }
   /** Moves to a phase and puts the jet where it starts. Used by skipping, retrying and testing. */
   function goTo(phase) {
@@ -47,6 +47,8 @@ export function createMission({ difficulty = 'cadet', plan = FIRST_RECON } = {})
     if (a.type === 'ecm') ecm = !!a.on;
     if (a.type === 'cameraMode') camera.mode = a.mode;
     if (a.type === 'shutter') shutter = true;
+    if (a.type === 'refuel') call = state.canRefuel;                                // brings the jet in behind the tanker
+    if (a.type === 'leave' && m.tanker) { m.tanker = null; state.tanker = null; say('You left the tanker. Tap Refuel when you are ready to try again.'); }
     if (a.type === 'skip' && state.canSkip) goTo(state.phase === 'exit' ? 'landing' : 'cruise');
     if (a.type === 'retry' && state.phase === 'failed') goTo(checkpoint);
   }
@@ -89,13 +91,15 @@ export function createMission({ difficulty = 'cadet', plan = FIRST_RECON } = {})
     if (queue.some(e => e.type === 'place')) return queue.splice(0);
     since += dt; const p = state.phase, flying = !['briefing', 'failed', 'debrief'].includes(p);
     if (flying && jet.crashed) fail('That was a rough one. The crew is safe. Try again from the last checkpoint.');
-    else if (p === 'takeoff' && !jet.onGround && jet.y > 5500) enter('refuel');
+    else if (p === 'takeoff' && !jet.onGround && jet.y > 3000) enter('refuel');
     else if (p === 'refuel') {
-      m.tanker = m.tanker || createTanker(difficulty, jet);
-      const lb = m.tanker.step(dt, jet); if (lb > 0) queue.push({ type: 'fuel', lb });
-      state.tanker = { distanceNm: m.tanker.distanceM / NM, bearingDeg: (Math.atan2(m.tanker.x - jet.x, -(m.tanker.z - jet.z)) * 180 / Math.PI + 360) % 360, connected: m.tanker.connected, fuelAdded: m.tanker.fuelAdded, advice: m.tanker.advice };
-      if (m.tanker.advice !== advice && m.tanker.distanceM < 6000) { advice = m.tanker.advice; say(advice, 4); }
-      if (m.tanker.done) { refuelled = true; enter('climb'); }
+      if (call && !m.tanker) m.tanker = createTanker(difficulty, jet);
+      call = false; state.canRefuel = !m.tanker; const k = m.tanker;
+      if (k) {
+        const lb = k.step(dt, jet); if (lb > 0) queue.push({ type: 'fuel', lb });
+        state.tanker = { distanceNm: k.distanceM / NM, connected: k.connected, fuelAdded: k.fuelAdded, advice: k.advice };
+        if (k.done) { refuelled = true; drops = k.drops; enter('climb', verdict(drops) + ' '); }
+      }
     } else if (p === 'climb' || p === 'cruise') {
       if (p === 'climb') { state.canSkip = since > 60 && jet.y > 7000; state.skipLabel = plan.skipLabel; }
       if (plan.crossed(jet)) enter('recon');
@@ -108,7 +112,7 @@ export function createMission({ difficulty = 'cadet', plan = FIRST_RECON } = {})
       usedChute = usedChute || jet.chute > 0; stopped = jet.speed < 8 ? stopped + dt : 0;
       if (stopped > 1.5) {
         const onRunway = Math.abs(jet.x) < 60 && Math.abs(jet.z) < 2500;
-        state.result = rate({ photos: state.photos, refuelled, hits: state.hits, touchdownFpm: touchdown, onRunway, usedChute }); enter('debrief');
+        state.result = rate({ photos: state.photos, refuelled, drops, hits: state.hits, touchdownFpm: touchdown, onRunway, usedChute }); enter('debrief');
       }
     }
     if (['cruise', 'recon', 'exit'].includes(state.phase)) {

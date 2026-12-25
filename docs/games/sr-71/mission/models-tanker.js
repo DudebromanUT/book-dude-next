@@ -138,7 +138,7 @@ export function buildTanker(T) {
   const to = new T.Vector3(), pose = { pitch: .52, yaw: 0, len: BOOM.rest }; let time = 0, held = false, puff = 1;
   const level = (v, a) => Math.abs(v) < a ? 0 : Math.sign(v) * (Math.abs(v) < a * 3 ? 1 : Math.abs(v) < a * 8 ? 2 : 3);
   /** `at` is the jet's fuel door in the tanker's axes. The boom follows it whenever it is within reach. */
-  function update(dt, { at, connected = false, below = 0, behind = 999 } = {}) {
+  function update(dt, { at, connected = false, below = 0, behind = 999, exact = 2.5, exactBack = 2.5 } = {}) {
     time += dt; const pulse = Math.pow(Math.max(0, Math.sin(time * 3.6)), 12); for (const f of flashes) f.scale.setScalar(.25 + 1.6 * pulse);
     let pitch = .52 + Math.sin(time * .7) * .012, yaw = Math.sin(time * .53) * .012, len = BOOM.rest;
     if (at) { to.set(at[0] - PIVOT[0], at[1] - PIVOT[1], at[2] - PIVOT[2]); const d = to.length(), p = Math.atan2(-to.y, to.z), y = Math.atan2(to.x, to.z);
@@ -147,7 +147,7 @@ export function buildTanker(T) {
     boom.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ'); inner.position.z = pose.len - 8.04;
     if (held && !connected) puff = 0; held = connected; puff = Math.min(1, puff + dt / 1.6); mist.visible = puff < 1;
     if (mist.visible) { boom.updateMatrix(); mist.position.set(0, 0, pose.len + puff * 9).applyMatrix4(boom.matrix); mist.scale.setScalar(.6 + puff * 4); mist.material.opacity = .7 * (1 - puff); }
-    setLights(level(below, 2.5), level(behind, 2.5), connected);
+    setLights(level(below, exact), level(behind, exactBack), connected);
   }
   update(0); g.userData = { update, pose, boom };
   return g;

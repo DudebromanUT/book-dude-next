@@ -3,7 +3,8 @@ import { createMission } from './mission.js';
 import { PLANS } from './plans.js';
 import { buildTanker, buildSite, buildRadar, buildMissile } from './models.js';
 import { takePhoto } from './darkroom.js';
-import { RECEPTACLE } from './models-tanker.js';
+import { createTanker, verdict } from './tanker.js';
+import { createLineup } from './lineup.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const miles = nm => { const d = nm * 1.15078; return d < 10 ? d.toFixed(1) : Math.round(d); };
@@ -44,7 +45,7 @@ function briefing(game, i = 0) {
     last ? row(button('Fly: easier', () => go('cadet')), button('Fly: harder', () => go('pilot'), true), button('Back', () => briefing(game, i - 1), true))
       : row(button('Next', () => briefing(game, i + 1)), i ? button('Back', () => briefing(game, i - 1), true) : button('Skip to the flight', () => briefing(game, pages.length - 1), true), ...(i ? [] : [button('Back', () => pick(game), true)])));
 }
-function start(game) { m = createMission({ difficulty, plan }); game.mission = m; prints = {}; wanted = false; }
+function start(game) { m = createMission({ difficulty, plan }); game.mission = m; game.level = difficulty; prints = {}; wanted = false; }
 function begin(game) { start(game); hide(); moving = true; game.begin('runway', 'base'); moving = false; flying = true; m.action({ type: 'start' }); }
 
 function failed(game) {
@@ -99,24 +100,33 @@ function finder(game, state) {
   ui.dot.style.left = Math.max(4, Math.min(96, 50 + side / 45 * 50)) + '%'; ui.dot.style.top = Math.max(4, Math.min(96, 50 - ahead / 22 * 50)) + '%';
   ui.finder.classList.toggle('mx-ready', c.inFrame); ui.finderText.textContent = c.inFrame ? 'Take the photo!' : ahead > 22 ? 'Coming up...' : 'Not in view'; ui.film.textContent = `Film left: ${c.framesLeft}`;
 }
-/** Near the tanker: the boom follows the jet's fuel door, the pilot looks up at the guide lights, and the outside cameras show both aircraft. */
-let near = 0, side = 0, away = false, P, Q;
-function refuelView(game, state, t, dt) {
-  const T = game.THREE, on = !!t, ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate)); P ||= new T.Vector3(); Q ||= new T.Quaternion();
-  if (on) {
-    P.set(...RECEPTACLE).applyQuaternion(Q.setFromEuler(game.jet.root.rotation)); P.x += state.x - t.x; P.y += state.y - t.y; P.z += state.z - t.z; P.applyQuaternion(Q.setFromEuler(tanker.rotation).invert());
-    tanker.userData.update(dt, { at: P.toArray(), connected: t.connected, below: t.belowM, behind: t.behindM });
-  }
-  near = ease(near, on && t.distanceM < 260 ? 1 : 0, 1.1); side = ease(side, on && t.connected ? 1 : 0, .9);
-  game.lookUp = near < .002 ? 0 : near; game.swing = side < .002 ? 0 : side * .42;
-  const close = on && t.distanceM < 900; if (away && !close && game.view === 'boom') game.setView('chase'); away = close;
+// The tanker she is lining up with: the mission's, or her own in free flight.
+const FUEL_ROOM = 0.92, LOWEST = 1200;                 // free flight offers Refuel with some room in the tanks, this many metres up
+let solo = null, joining = 0, lineup, near = 0, side = 0;
+const now = () => m?.tanker || solo;
+const canJoin = (game, s) => !now() && !joining && !s.onGround && !s.crashed && !s.engines.some(e => e.unstarted) && !game.stage && (flying ? m.state.canRefuel : s.fuel < FUEL_ROOM && s.aglFt * 0.3048 > LOWEST);
+/** A quick fade hides the climb to the tanker. */
+function join(game) {
+  if (!canJoin(game, game.state)) return; game.normalTime(); ui.fade.classList.add('mx-on'); ui.fade.textContent = 'Joining the tanker...';
+  const mine = joining = setTimeout(() => {
+    if (joining !== mine) return; joining = 0; ui.fade.classList.remove('mx-on'); if (game.paused || !canJoin(game, game.state)) return;
+    if (flying) m.action({ type: 'refuel' }); else solo = createTanker(difficulty, game.state);
+  }, 420);
 }
-const refuelling = () => !!m?.tanker && m.tanker.distanceM < 900;
+function quit(game) { if (solo) { solo = null; m.state.tanker = null; game.hud.message('You left the tanker', 3); } else m.action({ type: 'leave' }); }
+function stepSolo(dt, state, game) {
+  const lb = solo.step(dt, state); if (lb) game.flight.addFuel(lb); m.state.tanker = { connected: solo.connected };
+  if (solo.done) { game.hud.message(`${verdict(solo.drops)} Tanks are full.`, 6); solo = null; m.state.tanker = null; }
+}
+function refuelView(game, dt) { // the pilot looks up at the guide lights, and the chase view moves aside
+  const t = now(), ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate));
+  near = ease(near, t ? 1 : 0, 1.1); side = ease(side, t?.connected ? 1 : 0, .9); game.lookUp = near < .002 ? 0 : near; game.swing = side < .002 ? 0 : side * .42;
+}
 function boomCamera(game) { // lying in the boom operator's bay, looking back at the jet
-  return (c, s) => { const t = m.tanker; if (!t) return game.views.chase(c, s, 0, true); const h = tanker.rotation.y, z = 9.4, x = 1.5; c.position.set(t.x - s.x + Math.sin(h) * z + Math.cos(h) * x, t.y - 2.5, t.z - s.z + Math.cos(h) * z - Math.sin(h) * x); c.lookAt(0, s.y + 2.2, 0); c.rotateY(-game.controls.look.yaw * .5); c.rotateX(-game.controls.look.pitch * .5); c.fov = c.aspect < 1 ? 62 : 46; c.near = 1; };
+  return (c, s) => { const t = now(); if (!t) return game.views.chase(c, s, 0, true); const h = tanker.rotation.y, z = 9.4, x = 1.5; c.position.set(t.x - s.x + Math.sin(h) * z + Math.cos(h) * x, t.y - 2.5, t.z - s.z + Math.cos(h) * z - Math.sin(h) * x); c.lookAt(0, s.y + 2.2, 0); c.rotateY(-game.controls.look.yaw * .5); c.rotateX(-game.controls.look.pitch * .5); c.fov = c.aspect < 1 ? 62 : 46; c.near = 1; };
 }
 function formation(game, usual) { // the fly-by view keeps station beside the pair instead of being left behind
-  return (c, s, dt, snap) => { const t = m.tanker; if (!t || t.distanceM > 160) return usual(c, s, dt, snap);
+  return (c, s, dt, snap) => { const t = now(); if (!t) return usual(c, s, dt, snap);
     const h = tanker.rotation.y - 1.3 + game.controls.look.yaw, x = (t.x - s.x) * .62, z = (t.z - s.z) * .62, y = (s.y + t.y) / 2, d = c.aspect < 1 ? 104 : 70; c.position.set(x - Math.sin(h) * d, y + 7 + Math.sin(game.controls.look.pitch) * d, z - Math.cos(h) * d); c.lookAt(x, y, z); c.fov = 46; c.near = 4; };
 }
 function handle(e, state, game) {
@@ -135,35 +145,36 @@ export default {
   id: 'mission',
   init(game) {
     const T = game.THREE; V = new T.Vector3();
-    tanker = buildTanker(T); tanker.visible = false; game.world.add(tanker);
+    tanker = buildTanker(T); tanker.visible = false; game.world.add(tanker); lineup = createLineup(game, tanker, now);
     missiles = [0, 1, 2, 3].map(() => { const g = buildMissile(T); g.visible = false; game.world.add(g); return { g, id: 0 }; });
 
     const css = el('link'); css.rel = 'stylesheet'; css.href = new URL('./mission.css', import.meta.url).href; document.head.append(css);
     const root = el('div', 'mx'), panel = el('div', 'mx-panel'), card = el('section', 'mx-card'); panel.append(card);
     const marks = {}; for (const k of ['goal', 'missile']) { const d = el('div', 'mx-mark'); d.append(el('i'), el('span')); d.hidden = true; root.append(d); marks[k] = d; }
     const find = el('div', 'mx-finder'), glass = el('div', 'mx-glass'), dot = el('div', 'mx-dot'), finderText = el('b'), film = el('div'); glass.append(dot); find.append(glass, finderText, film); find.hidden = true;
-    const skip = button('', () => m.action({ type: 'skip' })); skip.className = 'mx-skip'; skip.hidden = true; const alert = el('div', 'mx-alert-box'), alertTime = el('b'), alertDo = el('span'); alertDo.setAttribute('role', 'alert'); alert.append(alertTime, alertDo); alert.hidden = true; root.append(find, skip, alert); game.hud.root.append(root); const over = el('div', 'mx mx-over'); over.append(panel); document.body.append(over);
+    const skip = button('', () => m.action({ type: 'skip' })); skip.className = 'mx-skip'; skip.hidden = true; const alert = el('div', 'mx-alert-box'), alertTime = el('b'), alertDo = el('span'); alertDo.setAttribute('role', 'alert'); alert.append(alertTime, alertDo); alert.hidden = true; const fade = el('div', 'mx-fade'); document.body.append(fade); root.append(find, skip, alert); game.hud.root.append(root); const over = el('div', 'mx mx-over'); over.append(panel); document.body.append(over);
     const first = document.querySelector('#menu .row'); if (first) { const b = el('button', 'main', 'Fly a mission'); b.type = 'button'; b.addEventListener('click', () => pick(game)); first.prepend(b); document.getElementById('go-runway')?.classList.remove('main'); }
-    ui = { root, panel, card, marks, finder: find, dot, finderText, film, skip, alert, alertTime, alertDo };
+    ui = { root, panel, card, marks, finder: find, dot, finderText, film, skip, alert, alertTime, alertDo, fade };
 
     const act = a => () => m.action(a());
     buttons = {
+      refuel: game.controls.addButton({ id: 'refuel', label: 'Refuel', onPress: () => now() ? quit(game) : join(game) }),
       camera: game.controls.addButton({ id: 'camera', label: 'Camera', onPress: act(() => ({ type: 'cameraMode', mode: m.state.camera.mode === 'on' ? 'off' : 'on' })) }),
       shutter: game.controls.addButton({ id: 'shutter', label: 'Photo', onPress: act(() => ({ type: 'shutter' })) }),
       jammer: game.controls.addButton({ id: 'jammer', label: 'Jammer', onPress: act(() => ({ type: 'ecm', on: !m.state.threat.ecmOn })) })
     };
     game.on('landing', e => m.landed(e.sinkFpm || 0));
-    game.views.flyby = formation(game, game.views.flyby); game.registerView('boom', boomCamera(game), 'Tanker', refuelling);
+    game.views.flyby = formation(game, game.views.flyby); game.registerView('boom', boomCamera(game), 'Tanker', () => !!now()); game.hud.root.prepend(lineup.root);
     choose(game, plan); hide(); start(game);
   },
   // Starting a free flight from the menu ends the mission.
-  reset(state, game) { if (!moving && flying) { flying = false; start(game); } },
-  step(dt, state, game) { if (flying) for (const e of m.step(dt, state)) handle(e, state, game); },
+  reset(state, game) { solo = null; clearTimeout(joining); joining = 0; ui.fade.classList.remove('mx-on'); lineup.clear(); if (!moving && flying) { flying = false; start(game); } },
+  step(dt, state, game) { if (flying) for (const e of m.step(dt, state)) handle(e, state, game); if (solo) stepSolo(dt, state, game); lineup.sync(difficulty); },
   update(dt, state, game) {
-    const s = m.state, t = m.tanker, busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit';
+    const s = m.state, t = now(), busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit';
     if (wanted && !game.crashing?.()) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
-    tanker.visible = !!t; if (t) { tanker.position.set(t.x, t.y, t.z); tanker.rotation.y = -t.headingDeg * Math.PI / 180; }
-    refuelView(game, state, t, dt);
+    if (t) game.timeScale = 1; lineup.pose(dt); lineup.draw(); refuelView(game, dt);
+    const ask = canJoin(game, state) && ui.panel.hidden; buttons.refuel.setVisible(!!t || ask); buttons.refuel.setLabel(t ? 'Leave tanker' : 'Refuel'); buttons.refuel.el.classList.toggle('mx-use', ask && (flying || state.fuel < 0.25));
     for (const slot of missiles) {
       const live = m.defences.missiles.find(x => x.id === slot.id) || m.defences.missiles.find(x => !missiles.some(o => o.id === x.id)); slot.g.visible = !!live;
       if (live) { if (slot.id !== live.id) { slot.id = live.id; slot.g.userData.reset(); } slot.g.userData.update(dt, live, live.age < 22); } else slot.id = 0;
@@ -179,12 +190,11 @@ export default {
     }
     ui.skip.hidden = !s.canSkip || !ui.panel.hidden; if (s.canSkip) ui.skip.textContent = s.skipLabel;
 
-    const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? { at: t, name: 'Tanker', nm: s.tanker ? s.tanker.distanceNm : 0 }
-      : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? { at: SITES.find(x => x.name === s.camera.targetName), name: s.camera.targetName, nm: s.camera.targetDistanceNm }
+    const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? null : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? (at => ({ at, name: at.name, nm: Math.hypot(at.x - state.x, at.z - state.z) / 1852 }))(SITES.find(x => x.name === s.camera.targetName))
       : flying && (s.phase === 'landing' || s.phase === 'exit') ? { at: { x: 0, y: 0, z: 0 }, name: 'Runway', nm: Math.hypot(state.x, state.z) / 1852 } : null;
-    mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) && !(t && goal.nm < 0.05) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
+    mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
     mark(game, 'missile', near, '', true); // the banner has the countdown
-    state.nav = goal ? { tankerContact: !!(t && t.connected), distanceNm: goal.nm, label: goal.name, bearingDeg: (Math.atan2(goal.at.x - state.x, -(goal.at.z - state.z)) * 180 / Math.PI + 360) % 360 } : null;
+    state.nav = goal ? { distanceNm: goal.nm, label: goal.name, bearingDeg: (Math.atan2(goal.at.x - state.x, -(goal.at.z - state.z)) * 180 / Math.PI + 360) % 360 } : t ? { tankerContact: t.connected } : null;
     finder(game, state);
   }
 };
