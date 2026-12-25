@@ -109,7 +109,7 @@ export function createRaid({ difficulty = 'cadet', plan, random = Math.random } 
         if (e.type === 'hit') { state.hits++; fail('A missile hit the bomber. In this game the crew gets out safely. Try again, and tap Jammer as soon as you see a missile.'); break; }
       }
     }
-    const site = SITES[Math.min(next, SITES.length - 1)]; camera.targetName = site.name; camera.targetDistanceNm = Math.hypot(site.x - jet.x, site.z - jet.z) / NM; camera.targetBearingDeg = (Math.atan2(site.x - jet.x, -(site.z - jet.z)) * 180 / Math.PI + 360) % 360;
+    const site = SITES[Math.min(next, SITES.length - 1)]; const to = state.phase === 'climb' && plan.gate || site; camera.targetName = site.name; camera.targetDistanceNm = Math.hypot(to.x - jet.x, to.z - jet.z) / NM; camera.targetBearingDeg = (Math.atan2(to.x - jet.x, -(to.z - jet.z)) * 180 / Math.PI + 360) % 360;
     return queue.splice(0);
   }
   return m;

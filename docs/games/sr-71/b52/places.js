@@ -6,8 +6,9 @@ const disc = (T, g, m, r, y, r0 = 0, seg = 56) => { const d = new T.Mesh(r0 ? ne
 // ---------- the practice range: painted circles, a scraped runway and old trucks on pale desert ----------
 function ring(T) {
   const g = new T.Group(), { mat, pad, box } = kit, dark = mat(T, 0x3b3126), pale = mat(T, 0xf1ebdc), red = mat(T, 0xb8402a);
-  disc(T, g, pale, 330, 2); disc(T, g, dark, 320, 2.4, 262); disc(T, g, dark, 190, 2.4, 140); disc(T, g, red, 64, 2.4);
-  for (const a of [0, 1]) { pad(T, g, dark, a ? 1000 : 14, a ? 14 : 1000, 0, 0, 1.8); } for (const [x, z] of [[-560, 0], [560, 0], [0, -560], [0, 560]]) box(T, g, red, 26, 16, 26, x, 8, z);
+  // Three rings 155, 310 and 460 m from the middle, the size of the real ones at Eagle Range.
+  for (const r of [155, 310, 460]) { disc(T, g, pale, r + 5, 2, r - 25); disc(T, g, dark, r, 2.4, r - 20); } disc(T, g, pale, 50, 2); disc(T, g, red, 42, 2.4);
+  for (const a of [0, 1]) { pad(T, g, dark, a ? 1200 : 12, a ? 12 : 1200, 0, 0, 1.8); } for (const [x, z] of [[-620, 0], [620, 0], [0, -620], [0, 620]]) box(T, g, red, 26, 16, 26, x, 8, z);
   return g;
 }
 function mockRunway(T) {

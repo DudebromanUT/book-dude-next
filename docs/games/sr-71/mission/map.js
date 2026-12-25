@@ -13,7 +13,8 @@ export function createMap(game, now) {
   canvas.width = canvas.height = N; canvas.setAttribute('aria-hidden', 'true'); root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mission map'); tabs.append(...choices); sheet.append(canvas); side.append(tabs, name, far, turn, key, close); root.append(sheet, side); document.body.append(root);
   const button = game.controls.addButton({ id: 'mission-map', label: 'Map', onPress: () => show() }); button.setVisible(false);
 
-  function goal() { const { mission, plan } = now(), p = mission.state.phase, t = plan.sites.find(s => s.name === mission.state.camera.targetName) || plan.sites[0]; return p === 'exit' || p === 'landing' ? { name: 'Runway', x: 0, z: 0 } : t; }
+  function goal() { const { mission, plan } = now(), p = mission.state.phase, t = plan.sites.find(s => s.name === mission.state.camera.targetName) || plan.sites[0]; return p === 'exit' || p === 'landing' ? { name: 'Runway', x: 0, z: 0 } 
+    : plan.gate && (p === 'takeoff' || p === 'climb') ? plan.gate : t; }
   function land(k, x, z, half) {
     const real = game.places[game.place]; if (real.paint) return real.paint(k, N, x, z, half);
     const id = [x, z, half].map(Math.round).join(); let c = kept.get(id);

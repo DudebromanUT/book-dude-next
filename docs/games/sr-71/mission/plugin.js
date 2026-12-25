@@ -231,7 +231,7 @@ export default {
     }
     ui.skip.hidden = !s.canSkip || !ui.panel.hidden; if (s.canSkip) ui.skip.textContent = s.skipLabel;
 
-    const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? null : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? (at => ({ at, name: at.name, nm: Math.hypot(at.x - state.x, at.z - state.z) / 1852 }))(SITES.find(x => x.name === s.camera.targetName))
+    const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? null : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? (at => ({ at, name: at.name, nm: Math.hypot(at.x - state.x, at.z - state.z) / 1852 }))(s.phase === 'climb' && plan.gate || SITES.find(x => x.name === s.camera.targetName))
       : flying && (s.phase === 'landing' || s.phase === 'exit') ? { at: { x: 0, y: 0, z: 0 }, name: 'Runway', nm: Math.hypot(state.x, state.z) / 1852 } : null;
     mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
     mark(game, 'missile', near, '', true); // the banner has the countdown
