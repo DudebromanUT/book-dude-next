@@ -1,0 +1,15 @@
+/* The numbers for a challenge, at the right under the Pause button. Panels use the mission's styles. */
+.ch-box{position:absolute;right:calc(10px + var(--safe-r));top:calc(104px + var(--safe-t));min-width:150px;padding:9px 13px 10px;background:var(--panel);border:2px solid var(--line);border-radius:6px;text-align:right;pointer-events:none}
+.ch-box b{display:block;font-size:26px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+.ch-box span{display:block;font-size:15px;margin-top:3px}
+body.panel .ch-box{top:calc(158px + var(--safe-t))}
+.ch-alert{position:absolute;left:50%;top:calc(92px + var(--safe-t));transform:translateX(-50%);width:min(430px,54vw);padding:8px 16px 10px;text-align:center;background:#b3160c;border:2px solid #fff;border-radius:6px}
+.ch-alert b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+.ch-alert span{font-size:17px;font-weight:600;line-height:1.3}
+body.ch-danger #message{top:calc(182px + var(--safe-t))}
+.mx .ch-stars{margin:0 0 4px;font-size:44px;line-height:1.1;letter-spacing:.08em;color:#f0b545}
+.mx .ch-stars i{font-style:normal;color:#4a4f4a}
+.mx-card h3{margin:18px 0 0;font-size:19px;color:#f3efe2}
+@media(max-width:760px),(max-height:480px){.ch-box{min-width:112px;padding:6px 9px}.ch-box b{font-size:20px}.ch-box span{font-size:13px}.ch-alert b{font-size:20px}.ch-alert span{font-size:15px}}
+@media(max-width:560px){.ch-box{top:calc(190px + var(--safe-t))}.ch-alert{top:calc(120px + var(--safe-t));width:88vw}body.ch-danger #message{top:calc(206px + var(--safe-t))}}
+@media(max-height:480px){.ch-box,body.panel .ch-box{right:calc(92px + var(--safe-r));top:calc(56px + var(--safe-t))}.ch-box b{font-size:18px}.ch-box span{margin-top:0}.ch-alert{top:calc(62px + var(--safe-t));width:min(360px,42vw)}body.ch-danger #message{top:calc(128px + var(--safe-t))}}

@@ -211,7 +211,7 @@ export default {
     const s = m.state, t = now(), busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit', raid = !!plan.raid;
     if (wanted && !game.crashing?.()) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
     if (t) game.timeScale = 1; lineup.pose(dt); lineup.draw(); refuelView(game, dt);
-    const ask = canJoin(game, state) && ui.panel.hidden; buttons.refuel.setVisible(!!t || ask); buttons.refuel.setLabel(t ? 'Leave tanker' : 'Refuel'); buttons.refuel.el.classList.toggle('mx-use', ask && (flying || state.fuel < 0.25));
+    const ask = !game.guided && canJoin(game, state) && ui.panel.hidden; buttons.refuel.setVisible(!!t || ask); buttons.refuel.setLabel(t ? 'Leave tanker' : 'Refuel'); buttons.refuel.el.classList.toggle('mx-use', ask && (flying || state.fuel < 0.25));
     for (const slot of missiles) {
       const live = m.defences.missiles.find(x => x.id === slot.id) || m.defences.missiles.find(x => !missiles.some(o => o.id === x.id)); slot.g.visible = !!live;
       if (live) { if (slot.id !== live.id) { slot.id = live.id; slot.g.userData.reset(); } slot.g.userData.update(dt, live, live.age < 22); } else slot.id = 0;
@@ -224,7 +224,7 @@ export default {
     buttons.camera.setActive(s.camera.mode === 'on'); buttons.shutter.setActive(s.camera.inFrame && s.camera.mode === 'on'); buttons.jammer.setActive(s.threat.ecmOn);
     buttons.jammer.setLabel(s.threat.ecmOn || s.threat.ecmCharge > 0.99 ? 'Jammer' : `Jammer ${Math.round(s.threat.ecmCharge * 100)}%`);
     const danger = flying && s.threat.level === 'launch' && ui.panel.hidden, left = s.threat.timeToImpactS, low = !s.threat.ecmOn && s.threat.ecmCharge < 0.35;
-    ui.alert.hidden = !danger; document.body.classList.toggle('mx-danger-on', danger); buttons.jammer.el.classList.toggle('mx-use', danger && !s.threat.ecmOn && !low); game.sound?.alarm?.(danger && !game.paused, left);
+    ui.alert.hidden = !danger; document.body.classList.toggle('mx-danger-on', danger); buttons.jammer.el.classList.toggle('mx-use', danger && !s.threat.ecmOn && !low); if (!game.guided) game.sound?.alarm?.(danger && !game.paused, left);
     if (danger) {
       const time = left == null ? 'Missile!' : `Missile! ${Math.max(0, Math.round(left))} seconds`, todo = (s.threat.ecmOn ? 'Jammer is on.' : low ? 'Jammer is charging.' : 'Tap Jammer!') + (plan.dodge ? ` ${plan.dodge}` : ' Full power, and turn gently.');
       if (ui.alertTime.textContent !== time) ui.alertTime.textContent = time; if (ui.alertDo.textContent !== todo) ui.alertDo.textContent = todo;
