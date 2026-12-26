@@ -1,13 +1,14 @@
 // The bombers' targets and what stands around them. Built along the way the target is approached: -z is "along", +x is "across" (see bombs.js).
-import { kit } from '../mission/models.js'; import { HANOI } from '../mission/plans.js';
+import { kit } from '../mission/models.js'; import { HANOI, RED_RIVER } from '../mission/plans.js';
 const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const disc = (T, g, m, r, y, r0 = 0, seg = 56) => { const d = new T.Mesh(r0 ? new T.RingGeometry(r0, r, seg) : new T.CircleGeometry(r, seg), kit.lift(m, y)); d.rotation.x = -Math.PI / 2; d.position.y = y; g.add(d); return d; };
 
 // ---------- the practice range: painted circles, a scraped runway and old trucks on pale desert ----------
 function ring(T) {
   const g = new T.Group(), { mat, pad, box } = kit, dark = mat(T, 0x3b3126), pale = mat(T, 0xf1ebdc), red = mat(T, 0xb8402a);
-  disc(T, g, pale, 330, 2); disc(T, g, dark, 320, 2.4, 262); disc(T, g, dark, 190, 2.4, 140); disc(T, g, red, 64, 2.4);
-  for (const a of [0, 1]) { pad(T, g, dark, a ? 1000 : 14, a ? 14 : 1000, 0, 0, 1.8); } for (const [x, z] of [[-560, 0], [560, 0], [0, -560], [0, 560]]) box(T, g, red, 26, 16, 26, x, 8, z);
+  // Three rings 155, 310 and 460 m from the middle, the size of the real ones at Eagle Range.
+  for (const r of [155, 310, 460]) { disc(T, g, pale, r + 5, 2, r - 25); disc(T, g, dark, r, 2.4, r - 20); } disc(T, g, pale, 50, 2); disc(T, g, red, 42, 2.4);
+  for (const a of [0, 1]) { pad(T, g, dark, a ? 1200 : 12, a ? 12 : 1200, 0, 0, 1.8); } for (const [x, z] of [[-620, 0], [620, 0], [0, -620], [0, 620]]) box(T, g, red, 26, 16, 26, x, 8, z);
   return g;
 }
 function mockRunway(T) {
@@ -46,7 +47,7 @@ export const BOMB_PLACES = { ring, runway: mockRunway, convoy, kinhno };
 /** The Red River, its long bridge and the lights of Hanoi, a few miles short of the yard. Compass axes, centred on the yard. The lights go out district by district: lights(0..1). */
 export function buildHanoi(T) {
   const g = new T.Group(), rnd = random(1972), { mat, box, lift } = kit;
-  const curve = new T.CatmullRomCurve3([[-27000, -9000], [-15000, -4200], [-10500, -900], [-6500, 4600], [-1200, 6600], [3400, 7000], [5600, 9600], [6200, 14500], [9500, 27000]].map(([x, z]) => new T.Vector3(x, 1.2, z)));
+  const curve = new T.CatmullRomCurve3(RED_RIVER.map(([x, z]) => new T.Vector3(x, 1.2, z)));
   const strip = (w, y, m) => { const n = 130, P = [], I = []; for (let i = 0; i <= n; i++) { const p = curve.getPoint(i / n), t = curve.getTangent(i / n), k = w * (.82 + .3 * Math.sin(i * .37)) / 2; P.push(p.x - t.z * k, y, p.z + t.x * k, p.x + t.z * k, y, p.z - t.x * k); if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(P, 3)); b.setIndex(I); b.computeVertexNormals(); const s = new T.Mesh(b, lift(m, y)); g.add(s); };
   strip(1900, 1.2, mat(T, 0x8f7a5a, { side: T.DoubleSide })); strip(1150, 2.4, mat(T, 0x6e5140, { side: T.DoubleSide, roughness: .25, metalness: .35 }));
   { const p = curve.getPoint(.56), t = curve.getTangent(.56), b = box(T, g, mat(T, 0x3a3a3a), 16, 14, 1900, p.x, 12, p.z); b.rotation.y = Math.atan2(-t.z, t.x); }

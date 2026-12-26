@@ -12,13 +12,13 @@ export const RANGE_PAGES = [
     'That means you have to let go miles before the target. The Bombsight does the math. Its cross shows where your bombs would land if you dropped them right now.'
   ] },
   { title: 'Bomb School', text: [
-    'Bomber crews practiced over empty desert. Fly west from Salt Lake City to three targets in Utah\'s West Desert. Your bombs are dummies: they are full of sand and only make a puff of dust.',
+    'Fly west over the Great Salt Lake to the North Range, near Lakeside. Your bombs are real ones, and old fuel tanks wait at each of the three targets. Hit them well!',
     'Fly at the target and keep her steady. The Bombsight comes up by itself. Steer until the target runs into the cross, then tap Drop.',
-    'Utah really has a bombing range out there. These three targets are made up.'
+    'The North Range is a real bombing range, and Clover Control really is its voice on the radio. The big circle is a real one. The other two targets are made up.'
   ] }
 ];
 export const RANGE_NOTES = {
-  ring: { title: 'The Big Circle', text: 'Circles like this one were painted on the desert so crews could measure how far off they were. In real contests, a crew\'s score was how close it came to the middle.' },
+  ring: { title: 'The Big Circle', text: 'This is a real bombing circle on the range. Rings like these let crews measure how far off they were. B-52s still practice in Utah. In January 2013 their bombs rattled windows from Bountiful to West Point.' },
   runway: { title: 'The Practice Runway', text: 'A long, thin target is easy to hit if you fly along it and hard if you fly across it. That is why bombers lined up with runways and train tracks.' },
   convoy: { title: 'The Old Trucks', text: 'This is the smallest target. From four miles up, one degree of wrong heading is enough to miss it.' }
 };

@@ -5,12 +5,13 @@ import { buildTanker, buildSite, buildRadar, buildMissile } from './models.js';
 import { takePhoto } from './darkroom.js';
 import { createTanker, verdict } from './tanker.js';
 import { createLineup } from './lineup.js';
+import { createMap } from './map.js';
 import { createRaid } from '../b52/raid.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const miles = nm => { const d = nm * 1.15078; return d < 10 ? d.toFixed(1) : Math.round(d); };
 const para = t => el('p', '', t);
-let m, ui, tanker, missiles, buttons, prints = {}, difficulty = 'cadet', V, wanted = false, moving = false, flying = false, plan = PLANS[0], SITES = plan.sites, levels = [], raidView, sight;
+let m, ui, tanker, missiles, buttons, prints = {}, difficulty = 'cadet', V, wanted = false, moving = false, flying = false, plan = PLANS[0], SITES = plan.sites, levels = [], raidView, sight, map;
 const built = new Map(); // the 3D places of each mission, made the first time it is picked
 
 const show = (...kids) => { ui.card.replaceChildren(...kids); ui.panel.hidden = false; ui.card.scrollTop = 0; ui.card.querySelector('button.mx-go')?.focus({ preventScroll: true }); };
@@ -163,6 +164,8 @@ function handle(e, state, game) {
   if (e.type === 'evaded') game.emit('missile-gone', e);   // effects/ shows it blowing itself up
   if (e.type === 'place') { const { where, loadLb } = e.at; moving = true; game.flight.reset(where ? game.places[game.place][where] || where : e.at); moving = false; if (plan.raid) { state.loadLb = loadLb; raidView.restore(m); sight.close(); } game.controls.setThrottle?.(state.throttle); }
   if (e.type === 'boom') raidView.boom(e);
+  if (e.type === 'strike') sight.film(e.site);
+  if (e.type === 'finale') raidView.finale(e);
   if (e.type === 'sight') sight.open();
   if (e.type === 'unsight') sight.close();
   if (e.type === 'down') { const s = e.site, night = game.night; game.setNight(0); try { prints[s.id] = raidView.clean(() => takePhoto(game, { site: s, from: { x: s.x + 900, y: (s.y || 0) + 9000, z: s.z + 600 }, heading: s.headingDeg, quality: 100, blur: 0 })); } finally { game.setNight(night); } }
@@ -196,12 +199,13 @@ export default {
     };
     game.on('landing', e => m.landed(e.sinkFpm || 0));
     game.views.flyby = formation(game, game.views.flyby); game.registerView('boom', boomCamera(game), 'Tanker', () => !!now()); game.hud.root.prepend(lineup.root);
-    raidView = game.raid.createView(); sight = game.raid.createSight(() => m, () => plan); game.hud.root.prepend(sight.root); game.registerView('sight', sight.view, 'Bombsight', () => flying && !!plan.raid && m.state.phase === 'recon'); game.bare.sight = true;
+    raidView = game.raid.createView(); sight = game.raid.createSight(() => m, () => plan, () => raidView.shake); game.hud.root.prepend(sight.root); game.registerView('sight', sight.view, 'Bombsight', () => flying && !!plan.raid && m.state.phase === 'recon'); game.registerView('strike', sight.strike, 'Target', () => game.view === 'strike'); game.bare.sight = game.bare.strike = true;
     buttons.sight = game.controls.addButton({ id: 'sight', label: 'Bombsight', onPress: () => sight.toggle() }); buttons.drop = game.controls.addButton({ id: 'drop', label: 'Drop', onPress: act(() => ({ type: 'drop' })) }); game.controls.onKey('d', () => { if (plan.raid && flying && !game.paused) m.action({ type: 'drop' }); });
+    map = game.missionMap = createMap(game, () => ({ mission: m, plan, flying: flying && !['briefing', 'failed', 'debrief'].includes(m.state.phase) && ui.panel.hidden }));
     choose(game, plan); hide(); start(game);
   },
   // Starting a free flight from the menu ends the mission.
-  reset(state, game) { solo = null; clearTimeout(joining); joining = 0; ui.fade.classList.remove('mx-on'); lineup.clear(); if (!moving && flying) { flying = false; start(game); } },
+  reset(state, game) { map?.jump(); solo = null; clearTimeout(joining); joining = 0; ui.fade.classList.remove('mx-on'); lineup.clear(); if (!moving && flying) { flying = false; start(game); } },
   step(dt, state, game) { if (flying) for (const e of m.step(dt, state)) handle(e, state, game); if (solo) stepSolo(dt, state, game); lineup.sync(difficulty); },
   update(dt, state, game) {
     const s = m.state, t = now(), busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit', raid = !!plan.raid;
@@ -227,11 +231,11 @@ export default {
     }
     ui.skip.hidden = !s.canSkip || !ui.panel.hidden; if (s.canSkip) ui.skip.textContent = s.skipLabel;
 
-    const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? null : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? (at => ({ at, name: at.name, nm: Math.hypot(at.x - state.x, at.z - state.z) / 1852 }))(SITES.find(x => x.name === s.camera.targetName))
+    const near = m.defences.missiles.slice().sort((a, b) => a.distanceM - b.distanceM)[0], goal = t ? null : flying && (busy || s.phase === 'climb') && s.phase !== 'exit' ? (at => ({ at, name: at.name, nm: Math.hypot(at.x - state.x, at.z - state.z) / 1852 }))(s.phase === 'climb' && plan.gate || SITES.find(x => x.name === s.camera.targetName))
       : flying && (s.phase === 'landing' || s.phase === 'exit') ? { at: { x: 0, y: 0, z: 0 }, name: 'Runway', nm: Math.hypot(state.x, state.z) / 1852 } : null;
     mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
     mark(game, 'missile', near, '', true); // the banner has the countdown
     state.nav = goal ? { distanceNm: goal.nm, label: goal.name, bearingDeg: (Math.atan2(goal.at.x - state.x, -(goal.at.z - state.z)) * 180 / Math.PI + 360) % 360 } : t ? { tankerContact: t.connected } : null;
-    finder(game, state);
+    finder(game, state); map.update(state);
   }
 };

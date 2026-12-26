@@ -81,7 +81,7 @@ const game = {
   /** Another aircraft: { id, spec, jet }, with the same parts as createJet() gives. Then game.setCraft(id) before flight.reset(). */
   addCraft(c) { crafts[c.id] = c; c.jet.root.visible = c.jet.shadow.visible = false; scene.add(c.jet.root, c.jet.shadow); }, addedCraft: id => crafts[id]?.jet, setCraft: id => setCraft(id), setNight: k => setNight(k), night: 0,
   inside: {}, bare: { cockpit: true, belly: true },    // inside[view] = { scene, camera } drawn over the world in that view; bare[view] hides the aircraft itself
-  lookUp: 0, swing: 0,                                 // set by the mission near the tanker: 0..1 to look up from the cockpit, radians to swing the chase view aside
+  focus: null, lookUp: 0, swing: 0,                                 // set by the mission near the tanker: 0..1 to look up from the cockpit, radians to swing the chase view aside
   registerView(name, fn, label = name, when) { views[name] = fn; names[name] = label; if (when) only[name] = when; if (!order.includes(name)) order.push(name); },
   setView(name) { if (!views[name]) return; game.view = name; snap = true; jet.root.visible = !game.bare[name]; viewBtn.setLabel(names[name]); flight.emit('view', { name }); },
 };
@@ -183,7 +183,7 @@ function frame(now) {
 }
 function draw(dt, real) {
   world.position.set(-state.x, 0, -state.z);
-  terrain.update(state, dt); sky.update(state); jet.update(state, dt);
+  terrain.update(state, dt, game.focus); sky.update(state); jet.update(state, dt);
   const ground = surfaceAt(state.x, state.z), agl = state.y - ground;
   jet.shadow.visible = agl < 900 && jet.root.visible; if (jet.shadow.visible) { jet.shadow.position.set(-sunV.x / sunV.y * agl, ground + 0.12, -sunV.z / sunV.y * agl); jet.shadow.rotation.y = -state.headingRad; jet.shadow.material.opacity = 0.62 * (1 - agl / 900); }
   sun.position.set(0, state.y, 0).addScaledVector(sunV, jet.view.shadow + 29); sun.target.position.set(0, state.y, 0);

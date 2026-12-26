@@ -11,6 +11,6 @@
 .bs-word { position: absolute; left: 0; top: 0; padding: 1px 8px; background: rgba(8, 12, 18, .7); border-radius: 4px; font-weight: 600; color: #ffb09c; }
 body.bs-night #view { filter: grayscale(1) contrast(1.7) brightness(.5) sepia(1) hue-rotate(75deg) saturate(1.7); }
 body.bs-run #message { top: calc(190px + env(safe-area-inset-top, 0px)); } body.bs-run.mx-danger-on #message { top: calc(286px + env(safe-area-inset-top, 0px)); }
-body.bs-run .mx-alert-box { top: calc(186px + env(safe-area-inset-top, 0px)); } body.bs-on .mx-mark { display: none; }
+body.bs-run .mx-alert-box { top: calc(186px + env(safe-area-inset-top, 0px)); } :is(body.bs-on, body.bs-strike) .mx-mark { display: none; }
 @media (max-width: 760px), (max-height: 480px) { .bs-card { top: calc(66px + env(safe-area-inset-top, 0px)); padding: 5px 12px 7px; font-size: 14px; } .bs-card b { font-size: 19px; } .bs-pdi { height: 12px; margin-top: 4px; } .bs-pdi i { height: 16px; } body.bs-run #message { top: calc(146px + env(safe-area-inset-top, 0px)); } body.bs-run .mx-alert-box { top: calc(142px + env(safe-area-inset-top, 0px)); } body.bs-run.mx-danger-on #message { top: calc(226px + env(safe-area-inset-top, 0px)); } }
 @media (max-width: 560px) { .bs-card { top: calc(112px + env(safe-area-inset-top, 0px)); width: 86vw; } body.bs-run #message { top: calc(202px + env(safe-area-inset-top, 0px)); } body.bs-run .mx-alert-box { top: calc(198px + env(safe-area-inset-top, 0px)); } body.bs-run.mx-danger-on #message { top: calc(290px + env(safe-area-inset-top, 0px)); } }

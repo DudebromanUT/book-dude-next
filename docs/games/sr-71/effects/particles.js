@@ -1,7 +1,7 @@
 // Fire, smoke, dust, spray and sparks: soft pictures that always face the camera, drawn in one go.
 // Positions are true world coordinates; they are moved close to the camera just before drawing.
 import { HAZE_GLSL, NIGHT } from '../js/atmos.js';
-export const MAX = 460;
+export const PUFFS = 460;
 const STRIDE = 15;                                         // numbers sent to the graphics chip for each puff
 
 // ---------- a sheet of four billowing puffs: r thickness, g and b surface direction, a heat pattern ----------
@@ -24,7 +24,7 @@ function puffSheet(THREE, n = 128) {
   const tx = new THREE.DataTexture(out, N, N); tx.minFilter = THREE.LinearMipmapLinearFilter; tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true; return tx;
 }
 
-export function createParticles(THREE) {
+export function createParticles(THREE, MAX = PUFFS) {
   const live = [], frame = { x: 0, y: 0, z: 0 }, data = new Float32Array(MAX * STRIDE), buf = new THREE.InstancedInterleavedBuffer(data, STRIDE); buf.setUsage(THREE.DynamicDrawUsage);
   const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   const at = (name, size, off) => geo.setAttribute(name, new THREE.InterleavedBufferAttribute(buf, size, off));
