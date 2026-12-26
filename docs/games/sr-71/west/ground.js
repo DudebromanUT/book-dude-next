@@ -1,5 +1,6 @@
 // The real American West as game ground: measured heights and satellite colour, centred on Salt Lake City airport.
 // Squares, each inside the next: a = the airport and city, e = the foothills (31 m heights), b = the valley and mountains, c = Utah, d = the West.
+// b and a are swapped for a close-up elsewhere (see follow), so their middles and sizes are uniforms.
 // heightAt() here and heightW() in the shader read the same numbers, so wheels meet what you see.
 import { HAZE_GLSL, BEND_GLSL } from '../js/atmos.js';
 import { CLOUD_GLSL } from '../js/terrain.js';
@@ -48,11 +49,11 @@ export function createHeights(levels, fields, near) {                // levels[0
 const inflate = async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 
 const MAP = { flipY: false, anisotropy: 4, wrapS: 1001, wrapT: 1001 };                                    // 1001 = clamp to edge
-const picture = (THREE, n) => new Promise((ok, no) => new THREE.TextureLoader().load(file(n), t => ok(Object.assign(t, MAP, { colorSpace: THREE.NoColorSpace })), undefined, () => no(new Error(n))));
+const picture = async (THREE, n) => { const t = await new Promise((ok, no) => new THREE.TextureLoader().load(file(n), ok, undefined, () => no(new Error(n)))); await t.image.decode?.().catch(() => {}); return Object.assign(t, MAP, { colorSpace: THREE.NoColorSpace }); };   // unpacked beforehand, so it doesn't stutter when first drawn
 
 /** One square of ground as numbers for the wheels and textures for the eye. */
 async function square(THREE, name, info) {
-  const [colour, raw] = await Promise.all([picture(THREE, name + '.jpg'), get(name + '.bin').then(inflate)]), { half, n, step, x = 0, z = 0 } = info, L = { name, half, n, x, z, colour, ...unpack(raw, n, step * 8) }, { h, wet } = L;
+  const [colour, raw, fine, homes] = await Promise.all([picture(THREE, name + '.jpg'), get(name + '.bin').then(inflate), info.fine && picture(THREE, name + '2.jpg'), info.homes && get(name + '-homes.bin').then(inflate)]), { half, n, step, x = 0, z = 0 } = info, L = { name, half, n, x, z, colour, fine, area: info.fine, homes, count: info.homes, ...unpack(raw, n, step * 8) }, { h, wet } = L;
   L.heights = Object.assign(new THREE.DataTexture(h, n, n, THREE.RedIntegerFormat, THREE.UnsignedShortType), { internalFormat: 'R16UI', unpackAlignment: 2, needsUpdate: true });
   // which way each patch of ground leans, for light and shade finer than the mesh; B = water
   const d = new Uint8Array(n * n * 4), k = (n - 1) / (2 * half) / 16;
@@ -64,30 +65,34 @@ async function square(THREE, name, info) {
 
 export async function loadGround(THREE, renderer) {
   const meta = await (await get('west.json')).json(), [city, homes, near, ...levels] = await Promise.all([picture(THREE, 'a.jpg'), get('homes.bin').then(inflate), ...['e', 'b', 'c', 'd'].map(k => square(THREE, k, meta.levels[k]))]);
-  const home = levels[0], close = { uHB: { value: home.heights }, uCB: { value: home.colour }, uSB: { value: home.slopes }, uBC: { value: new THREE.Vector2() }, uBN: { value: home.n } }, look = createHeights(levels, meta.fields, near);
-  let busy = false;
-  function use(L) { const old = levels[0]; levels[0] = L; close.uHB.value = L.heights; close.uCB.value = L.colour; close.uSB.value = L.slopes; close.uBC.value.set(L.x, L.z); close.uBN.value = L.n; if (old !== home && old !== L) for (const t of [old.heights, old.colour, old.slopes]) t.dispose(); }
-  /** Brings in the close-up square of the nearest famous place; the one around Salt Lake City always stays in memory. */
+  const home = levels[0], close = { uHB: { value: home.heights }, uCB: { value: home.colour }, uSB: { value: home.slopes }, uBC: { value: new THREE.Vector2() }, uBN: { value: home.n }, uBH: { value: home.half }, uCA: { value: city }, uAC: { value: new THREE.Vector2() }, uAH: { value: new THREE.Vector2(meta.levels.a.half, meta.levels.a.half) } }, look = createHeights(levels, meta.fields, near);
+  let busy = false, ready = null, failed = 0;
+  function use(L) { const old = levels[0]; levels[0] = L; close.uHB.value = L.heights; close.uCB.value = L.colour; close.uSB.value = L.slopes; close.uBC.value.set(L.x, L.z); close.uBN.value = L.n; close.uBH.value = L.half;
+    const [ax, az, aw, ah] = L.area || [0, 0, meta.levels.a.half, meta.levels.a.half]; close.uCA.value = L.fine || city; close.uAC.value.set(ax, az); close.uAH.value.set(aw, ah);
+    if (old !== home && old !== L) free(old); }
+  /** Brings in the close-up square that the jet is in or nearest to; the one around Salt Lake City always stays in memory.
+   * A square is fetched a little early. It is swapped in only where neither shows under the jet (their edges fade out), or from high up, so the ground never moves under a low jet. */
+  const EARLY = 14000, out = (L, x, z) => Math.max(Math.abs(x - (L.x || 0)), Math.abs(z - (L.z || 0))) - L.half * 0.975;
+  const spots = Object.entries(meta.levels).filter(([k, v]) => k === 'b' || v.x !== undefined), free = L => { for (const t of [L.heights, L.colour, L.slopes, L.fine]) t?.dispose(); };
   function follow(x, z, high) {
-    let best = 'b', d = Math.hypot(x, z); for (const [k, v] of Object.entries(meta.levels)) if (v.x !== undefined) { const e = Math.hypot(x - v.x, z - v.z); if (e < d && e < 260000) { best = k; d = e; } }
-    const on = levels[0]; if (busy || best === on.name) return;
-    const inside = L => Math.max(Math.abs(x - (L.x || 0)), Math.abs(z - (L.z || 0))) < L.half * 1.05, safe = L => high || !inside(on) && !inside(L);   // never move the ground under a low jet
-    if (best === 'b') { if (safe(home)) use(home); return; }
-    if (!safe(meta.levels[best])) return;
-    busy = true; square(THREE, best, meta.levels[best]).then(L => { ready = L; }, () => { setTimeout(() => { busy = false; }, 20000); });
+    const on = levels[0]; let best = on.name, d = out(on, x, z), next = best, e = d;
+    for (const [k, v] of spots) { if (k === on.name) continue; const q = out(v, x, z); if (q > 200000) continue; if (q < d) { best = k; d = q; } if (q - EARLY < e) { next = k; e = q - EARLY; } }
+    if (best !== on.name) next = best;
+    const L = best === 'b' ? home : ready?.name === best ? ready : null;
+    if (L && best !== on.name && (high || out(on, x, z) > 0 && d > 0)) { if (L === ready) ready = null; use(L); return; }
+    if (next === 'b' || next === on.name || busy || ready?.name === next || performance.now() < failed) return;
+    busy = true; square(THREE, next, meta.levels[next]).then(q => { if (ready) free(ready); ready = q; }, () => { failed = performance.now() + 20000; }).finally(() => { busy = false; });
   }
-  let ready = null;
-  const tick = (x, z, high) => { if (ready) { const L = ready, i = Math.max(Math.abs(x - L.x), Math.abs(z - L.z)) < L.half * 1.05; if (high || !i) { ready = null; busy = false; use(L); } } follow(x, z, high); };
-  return { meta, levels, homes, cell: 30, colours: [city, home.colour, levels[1].colour, levels[2].colour], follow: tick, ...look, base: 1290, material: (shared, own, H) => material(THREE, { meta, city, near, levels, close }, shared, own, H) };
+  return { meta, levels, homes, cell: 30, colours: [city, home.colour, levels[1].colour, levels[2].colour], follow, ...look, base: 1290, material: (shared, own, H) => material(THREE, { meta, city, near, levels, close }, shared, own, H) };
 }
 
 function material(THREE, { meta, city, near, levels, close }, shared, own, H) {
   const E = near;
-  const F = meta.fields.length, [B, C, D] = levels, A = meta.levels.a.half, f1 = v => v.toFixed(1);
+  const F = meta.fields.length, [B, C, D] = levels, f1 = v => v.toFixed(1);
   const vertexShader = /* glsl */`
     ${BEND_GLSL}
     precision highp usampler2D;
-    uniform usampler2D uHE, uHB, uHC, uHD; uniform vec4 uFields[${F}]; uniform vec2 uBC; uniform int uBN; uniform float uCell; uniform vec2 uCenter, uRel;
+    uniform usampler2D uHE, uHB, uHC, uHD; uniform vec4 uFields[${F}]; uniform vec2 uBC; uniform int uBN; uniform float uBH; uniform float uCell; uniform vec2 uCenter, uRel;
     varying vec3 vPos; varying vec3 vN; varying vec2 vRel; varying float vCell;
     float rd(usampler2D t, vec2 p, float half_, int n){
       vec2 q = clamp((p+half_)*(float(n-1)/(2.0*half_)), 0.0, float(n)-1.001); ivec2 i = ivec2(q); vec2 f = q-vec2(i);
@@ -96,11 +101,11 @@ function material(THREE, { meta, city, near, levels, close }, shared, own, H) {
     }
     float heightW(vec2 p, float cell){
       float far = max(abs(p.x),abs(p.y)); vec2 pb = p-uBC;
-      float wb = max(smoothstep(0.86,0.97,max(abs(pb.x),abs(pb.y))/${f1(B.half)}), smoothstep(900.0,1900.0,cell)), wc = max(smoothstep(0.86,0.97,far/${f1(C.half)}), smoothstep(2500.0,6000.0,cell));
+      float wb = max(smoothstep(0.86,0.97,max(abs(pb.x),abs(pb.y))/uBH), smoothstep(900.0,1900.0,cell)), wc = max(smoothstep(0.86,0.97,far/${f1(C.half)}), smoothstep(2500.0,6000.0,cell));
       float h = 0.0, we = max(smoothstep(0.86,0.97,far/${f1(E.half)}), smoothstep(400.0,900.0,cell));
       if (we < 1.0) h = rd(uHE,p,${f1(E.half)},${E.n});
       if (we > 0.0) { float n = h; h = 0.0;
-      if (wb < 1.0) h += (1.0-wb)*rd(uHB,pb,${f1(B.half)},uBN);
+      if (wb < 1.0) h += (1.0-wb)*rd(uHB,pb,uBH,uBN);
       if (wb > 0.0) { float g = 0.0; if (wc < 1.0) g += (1.0-wc)*rd(uHC,p,${f1(C.half)},${C.n}); if (wc > 0.0) g += wc*rd(uHD,p,${f1(D.half)},${D.n}); h += wb*g; }
       h = mix(n, h, we); }
       for (int i=0;i<${F};i++){ vec4 s = uFields[i]; h = mix(s.w, h, smoothstep(s.z, s.z*${PAD}, distance(p,s.xy))); }
@@ -118,23 +123,23 @@ function material(THREE, { meta, city, near, levels, close }, shared, own, H) {
   const fragmentShader = /* glsl */`
     ${HAZE_GLSL.replace('/ 100000.0', '/ 170000.0')}   // dry mountain air is clearer
     ${CLOUD_GLSL}
-    uniform sampler2D uNoise,uCA,uCE,uSE,uCB,uCC,uCD,uSB,uSC,uSD; uniform vec2 uO1,uO2,uO3,uO4,uOA,uOB,uJet,uBC; uniform float uTime,uClear;
+    uniform sampler2D uNoise,uCA,uCE,uSE,uCB,uCC,uCD,uSB,uSC,uSD; uniform vec2 uO1,uO2,uO3,uO4,uOA,uOB,uJet,uBC,uAC,uAH; uniform float uBH; uniform float uTime,uClear;
     varying vec3 vPos; varying vec3 vN; varying vec2 vRel;
     void main(){
-      float dist = distance(vPos, cameraPosition); vec2 world = vRel + uJet; float far = max(abs(world.x),abs(world.y)); vec2 pb = world-uBC;
-      float wa = 1.0-smoothstep(0.88,0.99,far/${f1(A)}), wb = 1.0-smoothstep(0.86,0.97,max(abs(pb.x),abs(pb.y))/${f1(B.half)}), wc = 1.0-smoothstep(0.86,0.97,far/${f1(C.half)});
+      float dist = distance(vPos, cameraPosition); vec2 world = vRel + uJet; float far = max(abs(world.x),abs(world.y)); vec2 pb = world-uBC, pa = (world-uAC)/uAH;
+      float wa = 1.0-smoothstep(0.88,0.99,max(abs(pa.x),abs(pa.y))), wb = 1.0-smoothstep(0.86,0.97,max(abs(pb.x),abs(pb.y))/uBH), wc = 1.0-smoothstep(0.86,0.97,far/${f1(C.half)});
       // Only the pictures that show here are read, which keeps this as cheap as the made-up ground. Each fades in from nothing, so the edges of these ifs don't show.
       vec3 col = vec3(0.0), sl = vec3(0.0);
       float we = 1.0-smoothstep(0.86,0.97,far/${f1(E.half)}), kr = (1.0-wa)*(1.0-we), lr = 1.0-we;
       float ka = wa, ke = (1.0-wa)*we, kb = kr*wb, kc = kr*(1.0-wb)*wc, kd = kr*(1.0-wb)*(1.0-wc), lb = lr*wb, lc = lr*(1.0-wb)*wc, ld = lr*(1.0-wb)*(1.0-wc);
-      const float ie = 1.0/${f1(2 * E.half)}, ia = 1.0/${f1(2 * A)}, ib = 1.0/${f1(2 * B.half)}, ic = 1.0/${f1(2 * C.half)}, id = 1.0/${f1(2 * D.half)};
-      if (ka > 0.0) col += ka*texture2D(uCA, world*ia+0.5).rgb;
+      const float ie = 1.0/${f1(2 * E.half)}, ic = 1.0/${f1(2 * C.half)}, id = 1.0/${f1(2 * D.half)};
+      if (ka > 0.0) col += ka*texture2D(uCA, pa*0.5+0.5).rgb;
       if (ke > 0.0) col += ke*texture2D(uCE, world*ie+0.5).rgb;
-      if (kb > 0.0) col += kb*texture2D(uCB, pb*ib+0.5).rgb;
+      if (kb > 0.0) col += kb*texture2D(uCB, pb/(2.0*uBH)+0.5).rgb;
       if (kc > 0.0) col += kc*texture2D(uCC, world*ic+0.5).rgb;
       if (kd > 0.0) col += kd*texture2D(uCD, world*id+0.5).rgb;
       if (we > 0.0) sl += we*texture2D(uSE, world*ie+0.5).rgb;
-      if (lb > 0.0) sl += lb*texture2D(uSB, pb*ib+0.5).rgb;
+      if (lb > 0.0) sl += lb*texture2D(uSB, pb/(2.0*uBH)+0.5).rgb;
       if (lc > 0.0) sl += lc*texture2D(uSC, world*ic+0.5).rgb;
       if (ld > 0.0) sl += ld*texture2D(uSD, world*id+0.5).rgb;
       col = pow(col, vec3(2.2))*0.7;                          // the satellite's own measure of how bright the ground is
@@ -146,11 +151,17 @@ function material(THREE, { meta, city, near, levels, close }, shared, own, H) {
       vec3 V = normalize(cameraPosition - vPos); float water = smoothstep(0.35,0.65,sl.b);
       float rough = 1.0-smoothstep(0.90,0.985,N.y);           // steep ground gets rock texture
       vec3 G = normalize(N + vec3(-(n3.b-0.5),0.0,-(n3.a-0.5))*(0.18+0.5*rough)*near3);
-      vec3 land = col*(1.0 + (n3.r-0.5)*(0.35+0.5*rough)*near3 + (n4.r-0.5)*0.4*near4);
+      float playa = smoothstep(0.185,0.30,lum)*(1.0-rough)*(1.0-we); col *= mix(1.0, 0.74*pow(max(lum,0.05)/0.3,0.7), smoothstep(0.12,0.30,lum)*(1.0-we));   // white salt is too bright to show its patterns otherwise
+      vec3 land = col*(1.0 + (n3.r-0.5)*(0.35+0.5*rough)*(1.0-0.65*playa)*near3 + (n4.r-0.5)*0.4*(1.0-0.6*playa)*near4);
+      vec4 n6 = vec4(0.5); if (dist < 5000.0) n6 = texture2D(uNoise, vRel/163.0+uO3*3.7423313);
       if (dist < 3200.0) {                                     // dry grass, tufts and stones, close by; only on open ground, not on streets and roofs
-        float open_ = smoothstep(0.004,0.022,col.r-col.b); vec4 n6 = texture2D(uNoise, vRel/163.0+uO3*3.7423313), n5 = texture2D(uNoise, vRel/9.7+uO4*4.8453608);
+        float open_ = smoothstep(0.004,0.022,col.r-col.b)*(1.0-0.88*playa); vec4 n5 = texture2D(uNoise, vRel/9.7+uO4*4.8453608);
         land *= 1.0 + open_*((n6.g-0.5)*0.95*smoothstep(3200.0,700.0,dist) + (n5.r-0.5)*1.25*smoothstep(1000.0,60.0,dist));
-        land = mix(land, land*vec3(0.80,1.04,0.70), open_*smoothstep(0.50,0.66,n6.r)*0.7*smoothstep(3200.0,900.0,dist));
+        land = mix(land, land*vec3(0.80,1.04,0.70), open_*smoothstep(0.50,0.66,n6.r)*mix(0.25,0.7,we)*smoothstep(3200.0,900.0,dist));
+      }
+      if (playa > 0.0 && dist < 5000.0) {                      // salt and dried mud: cracked into plates, with a crust that catches the light
+        float seam = 1.0-smoothstep(0.0,0.055,abs(n6.r-0.5)), seam2 = 1.0-smoothstep(0.0,0.06,abs(n4.g-0.5));
+        land *= 1.0 + playa*((n6.b-0.5)*0.16 - seam*0.10)*smoothstep(5000.0,1200.0,dist) + playa*(seam2*0.13*smoothstep(1500.0,150.0,dist));
       }
       float sun = max(dot(G,SUN_DIR),0.0);
       land *= vec3(2.7,2.5,2.15)*mix(sun, 0.62, 0.25) + vec3(0.36,0.46,0.62)*(0.6+0.4*G.y);
@@ -167,6 +178,6 @@ function material(THREE, { meta, city, near, levels, close }, shared, own, H) {
       #include <colorspace_fragment>
     }`;
   return new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...shared, ...own,
-    ...close, uHC: { value: C.heights }, uHD: { value: D.heights }, uCA: { value: city }, uHE: { value: E.heights }, uCE: { value: E.colour }, uSE: { value: E.slopes }, uCC: { value: C.colour }, uCD: { value: D.colour }, uSC: { value: C.slopes }, uSD: { value: D.slopes }, uClear: { value: CLOUDS }, uFields: { value: meta.fields.map(f => new THREE.Vector4(f.x, f.z, f.radius, f.y)) } } });
+    ...close, uHC: { value: C.heights }, uHD: { value: D.heights }, uHE: { value: E.heights }, uCE: { value: E.colour }, uSE: { value: E.slopes }, uCC: { value: C.colour }, uCD: { value: D.colour }, uSC: { value: C.slopes }, uSD: { value: D.slopes }, uClear: { value: CLOUDS }, uFields: { value: meta.fields.map(f => new THREE.Vector4(f.x, f.z, f.radius, f.y)) } } });
 }
 export const CLOUDS = 0.45, CLOUD_ALT = 5600;

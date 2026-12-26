@@ -7,7 +7,7 @@ import { travel, turnText, timeToStartDown, cruiseSpot, runwaySpot, EDGE } from 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const button = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const ZOOMS = [['Salt Lake valley', 48000, 1], ['Utah', 210000, 2], ['The West', 1100000, 3]];
-let game, ground, streets, loading, ui, mapBtn, V, goal = null, picked = null, zoom = 0, fields = [], labels = [], told = {}, open = false, resumeAfter = false;
+let game, ground, streets, outpost, loading, ui, mapBtn, V, goal = null, picked = null, zoom = 0, fields = [], labels = [], told = {}, open = false, resumeAfter = false;
 
 const active = () => game.place === 'west' && !!ground;
 const here = p => ({ name: p.name, x: p.x, y: ground.heightAt(p.x, p.z), z: p.z, kind: p.kind, note: p.note });
@@ -69,7 +69,7 @@ export default {
     const root = el('div', 'we'), mark = el('div', 'mx-mark'); mark.append(el('i'), el('span')); mark.hidden = true; root.append(mark); g.hud.root.append(root);
     const map = el('section', 'we-map'), sheet = el('div', 'we-sheet'), pins = el('div', 'we-pins'), canvas = el('canvas'), side = el('div', 'we-side'), name = el('h2'), note = el('p'), far = el('p', 'we-far'), tabs = ZOOMS.map(([t], i) => button(t, () => { zoom = i; drawMap(); })), row = el('div', 'we-tabs');
     canvas.width = canvas.height = 1024; canvas.setAttribute('aria-hidden', 'true'); map.hidden = true; map.setAttribute('role', 'dialog'); map.setAttribute('aria-label', 'Map'); row.append(...tabs); sheet.append(canvas, pins);
-    const go = button('Fly there', () => setGoal(picked), 'we-go'), stop = button('Stop pointing', () => { goal = picked = null; drawMap(); }), close = button('Close the map', closeMap), credit = el('p', 'we-credit', 'Satellite colour: ESA WorldCover 2021, contains modified Copernicus Sentinel data. Heights: Mapzen terrain tiles (USGS and others). Buildings and taxiways: © OpenStreetMap contributors, Overture Maps. Runways: OurAirports.');
+    const go = button('Fly there', () => setGoal(picked), 'we-go'), stop = button('Stop pointing', () => { goal = picked = null; drawMap(); }), close = button('Close the map', closeMap), credit = el('p', 'we-credit', 'Satellite colour: ESA WorldCover 2021, contains modified Copernicus Sentinel data 2021 and 2024. Heights: Mapzen terrain tiles (USGS and others). Buildings and taxiways: © OpenStreetMap contributors, Overture Maps. Runways: OurAirports.');
     side.append(row, name, note, far, go, stop, close, credit); map.append(sheet, side); document.body.append(map); ui = { root, mark, map, canvas, pins, side, name, note, far, tabs, go, stop, close };
     mapBtn = g.controls.addButton({ id: 'map', label: 'Map', onPress: openMap }); g.controls.onKey('m', () => g.missionMap?.ready() ? g.missionMap.toggle() : open ? closeMap() : !g.paused && openMap()); mapBtn.setVisible(false);
     g.places.west = { runway: 'runway', cruise: 'cruise', cloudAlt: CLOUD_ALT, clouds: CLOUDS, paint, ready: () => loading ||= load().catch(e => { loading = null; throw e; }) }; g.free = 'west';
@@ -80,7 +80,9 @@ export default {
     const on = active(), duty = !!game.mission && game.mission.state.phase !== 'briefing'; mapBtn.setVisible(on && !duty); if (!on || duty) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; if (!on) return; }
     for (const [i, a] of fields.entries()) { const near = Math.hypot(a.f.x - state.x, a.f.z - state.z) < 70000; if (near && !a.group) { a.group = buildField(game.THREE, a.f, i); a.group.userData.place = 'west'; game.world.add(a.group); } if (a.group) a.group.visible = near; }
     if (!state.crashed) ground.follow(state.x, state.z, state.aglFt > 9000);
-    streets.update(state); if (duty) return;          // a mission over real ground does its own pointing
+    const L = ground.levels[0]; if (outpost && outpost.level !== L) { outpost.clear(); game.world.remove(outpost.group); outpost = game.places.west.outpost = null; }          // the buildings of the close-up square we are in
+    if (!outpost && L.homes) { outpost = game.places.west.outpost = Object.assign(createStreets(game.THREE, L.homes, L.count, 0, ground.heightAt, { x: L.x, z: L.z, half: L.half, unit: 1.5 }), { level: L }); outpost.group.userData.place = 'west'; game.world.add(outpost.group); }
+    streets.update(state); outpost?.update(state); if (duty) return;          // a mission over real ground does its own pointing
     state.nav = null;
     if (goal) {
       const t = travel(state, goal); state.nav = { bearingDeg: t.bearing, distanceNm: t.miles / 1.15078, label: goal.name };
