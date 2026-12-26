@@ -1,5 +1,6 @@
 // Houses and trees around the airport, where they really stand (data/homes.bin). They come and go in tiles as the jet moves.
-const TILE = 750, BLOCKS = 5200, HOMES = 3000, TREES = 1900, TOP = 2600;   // metres: how far larger buildings, houses and trees are drawn, and how high the jet can be. Beyond that the painted ground carries it.
+import { shadowPaint, addTwin } from '../js/shade.js';
+const TILE = 750, SHADES = 1500, BLOCKS = 5200, HOMES = 3000, TREES = 1900, TOP = 2600;   // metres: how far larger buildings, houses and trees are drawn, and how high the jet can be. Beyond that the painted ground carries it. SHADES: how far away houses and trees still have a shadow.
 
 /** Splits the columns written by pack.py, and lists what stands in each tile. */
 export function readHomes(raw, n, t, unit = 0.5) {
@@ -24,11 +25,12 @@ export function createStreets(THREE, raw, homeCount, treeCount, groundAt, middle
   const flat = o => o.w * o.d > 420, put = (list, geometry, look, place) => { if (!list.length) return null; const m = new THREE.InstancedMesh(geometry, look, list.length); list.forEach((o, i) => { place(o, i); m.setMatrixAt(i, M); m.setColorAt(i, C); }); m.computeBoundingSphere(); m.matrixAutoUpdate = false; group.add(m); return m; };
   const house = o => { Q.setFromAxisAngle(UP, o.turn); const h = Math.max(3.2, o.h * (flat(o) ? 1 : 1.15)); M.compose(P.set(o.x, here(o.x, o.z), o.z), Q, S.set(o.w, h, o.d)); const l = v => (v / 255) ** 2.2 * 0.8; C.setRGB(l(o.r), l(o.g), l(o.b)); };
   const leaf = (o, i) => { const k = ((i * 7919 + Math.round(o.x * 13)) % 97) / 97, s = 2.1 + k * k * 3.2; Q.setFromAxisAngle(UP, k * 6); M.compose(P.set(o.x, here(o.x, o.z) - 0.4, o.z), Q, S.set(s, s * (1 + k * 0.35), s)); const m = ((i * 31) % 17) / 17; C.setRGB(0.055 + m * 0.10, 0.105 + m * 0.075 + k * 0.03, 0.035 + k * 0.02); };
+  const dim = shadowPaint(THREE, { reach: SHADES }), shade = m => { if (m && !m.userData.shade) { const t = m.userData.shade = addTwin(THREE, m, dim); group.add(t); } };
   const span = (list, get) => (list || []).map(get);
   const want = [['blocks', BLOCKS, k => put(span(data.homes.get(k), data.home).filter(flat), block, homeLook, house)], ['homes', HOMES, k => put(span(data.homes.get(k), data.home).filter(o => !flat(o)), pitched, homeLook, house)], ['trees', TREES, k => put(span(data.trees.get(k), data.tree), crown, treeLook, leaf)]];
   /** Makes the next thing a tile lacks. False when it has everything. */
   function fill(t, k) { for (const [name, reach, make] of want) if (t.near < reach && t[name] === undefined) { t[name] = make(k); return true; } return false; }
-  const drop = m => { if (m) { group.remove(m); m.dispose(); } };
+  const drop = m => { if (m) { group.remove(m); if (m.userData.shade) group.remove(m.userData.shade); m.dispose(); } };
   function update({ x, z, aglFt }, all) {
     const state = { x: x - middle.x, z: z - middle.z }, high = aglFt * 0.3048 > TOP || Math.max(Math.abs(state.x), Math.abs(state.z)) > middle.half + BLOCKS; group.visible = !high; if (high) return;
     const ci = Math.floor(state.x / TILE), cj = Math.floor(state.z / TILE), R = Math.ceil(BLOCKS / TILE);
@@ -37,7 +39,7 @@ export function createStreets(THREE, raw, homeCount, treeCount, groundAt, middle
     for (const [k, t] of tiles) {
       const dx = Math.max(t.i * TILE - state.x, 0, state.x - (t.i + 1) * TILE), dz = Math.max(t.j * TILE - state.z, 0, state.z - (t.j + 1) * TILE); t.near = Math.hypot(dx, dz);
       if (t.near > BLOCKS * 1.4) { for (const [name] of want) drop(t[name]); tiles.delete(k); continue; }
-      let lacks = false; for (const [name, reach] of want) { if (t[name]) t[name].visible = t.near < reach; else if (t[name] === undefined && t.near < reach) lacks = true; } if (lacks) todo.push([t.near, k, t]);
+      let lacks = false; for (const [name, reach] of want) { if (t[name]) { t[name].visible = t.near < reach; const low = t.near < SHADES; if (low) shade(t[name]); if (t[name].userData.shade) t[name].userData.shade.visible = low; } else if (t[name] === undefined && t.near < reach) lacks = true; } if (lacks) todo.push([t.near, k, t]);
     }
     todo.sort((p, q) => p[0] - q[0]); let left = all ? 1e9 : 3; for (const [, k, t] of todo) { while (left > 0 && fill(t, k)) left--; if (left <= 0) break; }   // a few small jobs a frame, nearest first
   }

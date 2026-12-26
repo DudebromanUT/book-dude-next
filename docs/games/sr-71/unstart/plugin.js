@@ -31,6 +31,7 @@ export default {
   reset() { side = null; slip = 0; clock.reset(); },
   step(dt, state, game) {
     if (side !== null) { if (game.timeScale !== 1) game.normalTime(); return; }
+    if (game.guided) return;                                               // a challenge brings its own trouble
     const m = levelOf(game) === 'free' ? null : game.mission.state, i = clock.tick(dt / game.timeScale, calm(state, m), levelOf(game)); if (i !== null) begin(game, i);
   },
   update(dt, state, game) {

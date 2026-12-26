@@ -33,7 +33,7 @@ function choose(game, p) {
   if (real?.ground) for (const s of p.sites) { let top = 0; for (let x = -600; x <= 600; x += 60) for (let z = -600; z <= 600; z += 60) top = Math.max(top, real.ground.heightAt(s.x + x, s.z + z)); s.y = top + 1; }
   spots.forEach(([s], i) => built.get(p)[i].position.set(s.x, s.y, s.z));
   for (const [q, groups] of built) for (const g of groups) g.visible = q === p;
-  raidView?.choose(p);
+  raidView?.choose(p); if (game.clouds) game.clouds.gaps = p.sites.map(s => ({ x: s.x, z: s.z, r: p.school ? 70000 : p.raid ? 26000 : 15000 }));   // puffy clouds must not hide a target, and Bomb school has clear skies
 }
 function pick(game) {
   game.paused = true; const all = records(game), mine = all[who(game)] || {}, list = el('div', 'mx-list');
@@ -210,8 +210,8 @@ export default {
   update(dt, state, game) {
     const s = m.state, t = now(), busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit', raid = !!plan.raid;
     if (wanted && !game.crashing?.()) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
-    if (t) game.timeScale = 1; lineup.pose(dt); lineup.draw(); refuelView(game, dt);
-    const ask = canJoin(game, state) && ui.panel.hidden; buttons.refuel.setVisible(!!t || ask); buttons.refuel.setLabel(t ? 'Leave tanker' : 'Refuel'); buttons.refuel.el.classList.toggle('mx-use', ask && (flying || state.fuel < 0.25));
+    if (t) game.timeScale = 1; game.shadowReach = t ? 40 : 0; lineup.pose(dt); lineup.draw(); refuelView(game, dt);
+    const ask = !game.guided && canJoin(game, state) && ui.panel.hidden; buttons.refuel.setVisible(!!t || ask); buttons.refuel.setLabel(t ? 'Leave tanker' : 'Refuel'); buttons.refuel.el.classList.toggle('mx-use', ask && (flying || state.fuel < 0.25));
     for (const slot of missiles) {
       const live = m.defences.missiles.find(x => x.id === slot.id) || m.defences.missiles.find(x => !missiles.some(o => o.id === x.id)); slot.g.visible = !!live;
       if (live) { if (slot.id !== live.id) { slot.id = live.id; slot.g.userData.reset(); } slot.g.userData.update(dt, live, live.age < 22); } else slot.id = 0;
@@ -224,7 +224,7 @@ export default {
     buttons.camera.setActive(s.camera.mode === 'on'); buttons.shutter.setActive(s.camera.inFrame && s.camera.mode === 'on'); buttons.jammer.setActive(s.threat.ecmOn);
     buttons.jammer.setLabel(s.threat.ecmOn || s.threat.ecmCharge > 0.99 ? 'Jammer' : `Jammer ${Math.round(s.threat.ecmCharge * 100)}%`);
     const danger = flying && s.threat.level === 'launch' && ui.panel.hidden, left = s.threat.timeToImpactS, low = !s.threat.ecmOn && s.threat.ecmCharge < 0.35;
-    ui.alert.hidden = !danger; document.body.classList.toggle('mx-danger-on', danger); buttons.jammer.el.classList.toggle('mx-use', danger && !s.threat.ecmOn && !low); game.sound?.alarm?.(danger && !game.paused, left);
+    ui.alert.hidden = !danger; document.body.classList.toggle('mx-danger-on', danger); buttons.jammer.el.classList.toggle('mx-use', danger && !s.threat.ecmOn && !low); if (!game.guided) game.sound?.alarm?.(danger && !game.paused, left);
     if (danger) {
       const time = left == null ? 'Missile!' : `Missile! ${Math.max(0, Math.round(left))} seconds`, todo = (s.threat.ecmOn ? 'Jammer is on.' : low ? 'Jammer is charging.' : 'Tap Jammer!') + (plan.dodge ? ` ${plan.dodge}` : ' Full power, and turn gently.');
       if (ui.alertTime.textContent !== time) ui.alertTime.textContent = time; if (ui.alertDo.textContent !== todo) ui.alertDo.textContent = todo;

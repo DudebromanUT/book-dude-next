@@ -7,7 +7,7 @@ export function takePhoto(game, photo, size = 512) {
   const h = heading * Math.PI / 180; cam.position.copy(eye); cam.up.set(Math.sin(h), 0, -Math.cos(h)); cam.lookAt(at); cam.updateMatrixWorld();
   const target = new T.WebGLRenderTarget(size, size, { colorSpace: T.SRGBColorSpace }), px = new Uint8Array(size * size * 4);
   const body = game.jet && (game.jet.root || game.jet), jetWas = body && body.visible, had = r.getRenderTarget(); if (body) body.visible = false;
-  r.setRenderTarget(target); r.clear(); r.render(game.scene, cam); r.readRenderTargetPixels(target, 0, 0, size, size, px);
+  r.setRenderTarget(target); r.clear(); const snap = () => r.render(game.scene, cam); game.clouds ? game.clouds.plain(snap) : snap(); r.readRenderTargetPixels(target, 0, 0, size, size, px);
   r.setRenderTarget(had); if (body) body.visible = jetWas; target.dispose();
   return print(px, size, quality, blur);
 }

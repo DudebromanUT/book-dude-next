@@ -1,3 +1,4 @@
+import { shadowPaint, addTwin } from './shade.js';
 /** Paints one runway, top edge = its first end. Used for home base and for the real airfields. */
 export function paintRunway(THREE, { length: LENGTH, width: WIDTH, ends, rnd }) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 4096; const c = cv.getContext('2d'); c.scale(2, 1);
@@ -31,8 +32,9 @@ export function createAirfield(THREE, terrain) {
   plane(WIDTH, LENGTH, 0, 0, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9 }), 3);
 
   // buildings
+  const made = [];
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), wall = new THREE.MeshStandardMaterial({ color: 0xa9ada4, roughness: 0.85 }), roof = new THREE.MeshStandardMaterial({ color: 0x5c6660, roughness: 0.7, metalness: 0.2 }), doorM = new THREE.MeshStandardMaterial({ color: 0x33383a, roughness: 0.8 });
-  const put = (geo, mat, x, y, z, sx, sy, sz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, Y + y, z); m.scale.set(sx, sy, sz); m.rotation.y = ry; g.add(m); return m; };
+  const put = (geo, mat, x, y, z, sx, sy, sz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, Y + y, z); m.scale.set(sx, sy, sz); m.rotation.y = ry; g.add(m); made.push(m); return m; };
   for (let i = 0; i < 6; i++) { const z = -120 + i * 130; put(box, wall, 700, 0, z, 60, 7, 46); const r = put(new THREE.CylinderGeometry(1, 1, 1, 24, 1, false, 0, Math.PI), roof, 700, 7, z, 24, 62, 9); r.rotation.set(0, 0, Math.PI / 2); r.scale.set(9, 62, 24); put(box, doorM, 669.6, 0, z, 1, 6.6, 34); }
   put(box, wall, 430, 0, -330, 12, 24, 12); put(box, new THREE.MeshStandardMaterial({ color: 0x14202a, roughness: 0.1, metalness: 0.6 }), 430, 24, -330, 15, 4, 15); put(box, roof, 430, 28, -330, 16, 1, 16);
   for (let i = 0; i < 9; i++) put(box, i % 2 ? wall : roof, 820 + (i % 3) * 70, 0, -300 + i * 95, 34, 6 + (i % 3) * 3, 18);
@@ -49,6 +51,8 @@ export function createAirfield(THREE, terrain) {
   const n = LENGTH / 60 * 2 + 2, lights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xffe9b0 }), n);
   for (let i = 0; i < n; i++) { M.makeTranslation(i % 2 ? 32 : -32, Y + 0.4, -LENGTH / 2 + Math.floor(i / 2) * 60); lights.setMatrixAt(i, M); }
   lights.frustumCulled = false; g.add(lights);
+  // shadows of the buildings and trees
+  const shades = new THREE.Group(), dim = shadowPaint(THREE, { foot: Y + 0.1, reach: 4200 }); for (const m of made) shades.add(addTwin(THREE, m, dim)); shades.add(addTwin(THREE, trees, shadowPaint(THREE, { reach: 1700 }))); g.add(shades);
   g.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = false, o.updateMatrix(); });
-  return { group: g, setNear(near) { trees.visible = lights.visible = near; } };
+  return { group: g, setNear(near) { trees.visible = lights.visible = shades.visible = near; } };
 }

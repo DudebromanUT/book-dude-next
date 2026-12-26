@@ -32,8 +32,8 @@ body.paused #card .main:not(#go-resume):not(#leave-no){background:var(--panel);b
 button:active,button.on{background:var(--ink);color:#14161a}
 button:focus-visible,#throttle:focus-visible{outline:3px solid var(--burn)}
 #fps{position:fixed;right:calc(8px + var(--safe-r));top:calc(8px + var(--safe-t));font-size:13px;font-variant-numeric:tabular-nums;padding:3px 7px;background:var(--panel);border-radius:4px;pointer-events:none}
-#menu{position:fixed;inset:0;display:flex;align-items:flex-end;padding:calc(24px + var(--safe-t)) calc(32px + var(--safe-r)) calc(32px + var(--safe-b)) calc(32px + var(--safe-l));background:linear-gradient(to top,rgba(8,9,11,.86),rgba(8,9,11,.25) 62%,transparent);overflow:auto}
-#card{max-width:640px}
+#menu{position:fixed;inset:0;display:flex;align-items:flex-start;padding:calc(24px + var(--safe-t)) calc(32px + var(--safe-r)) calc(32px + var(--safe-b)) calc(32px + var(--safe-l));background:linear-gradient(to top,rgba(8,9,11,.86),rgba(8,9,11,.25) 62%,transparent);overflow:auto}
+#card{max-width:640px;margin-top:auto}
 h1{font-size:clamp(36px,6vw,60px);line-height:1;font-weight:700;letter-spacing:-.02em}
 #card p{margin:12px 0 18px;font-size:18px;max-width:52ch}
 .row{display:flex;flex-wrap:wrap;gap:10px}

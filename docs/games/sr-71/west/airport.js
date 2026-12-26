@@ -1,5 +1,6 @@
 // The real airfields: runways where they truly are, Salt Lake City's taxiways and parking areas, and the city's larger buildings.
 import { paintRunway } from '../js/airfield.js';
+import { shadowPaint, addTwin } from '../js/shade.js';
 
 const flat = (m, o) => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o * 20 });
 const random = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -35,16 +36,16 @@ export function buildAirliners(THREE, gates, y) {
   add(slab([[0, 0], [5.5, 0], [6.6, 7], [4.2, 7]]).rotateY(-Math.PI / 2), 0x1d3461, 0.17, 5, 14.5); for (const q of [-5.8, 5.8]) add(new THREE.CylinderGeometry(1.05, 0.85, 4, 8).rotateX(-Math.PI / 2), 0x2a3c5c, q, 2, -2.5);
   add(new THREE.BoxGeometry(3, 0.55, 0.9), 0x1b2028, 0, 4.7, -14.6); for (const [x, z] of [[0, -11], [-3, 2], [3, 2]]) add(new THREE.BoxGeometry(0.6, 2, 1), 0x222222, x, 0.9, z);
   const geo = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(p => Array.from(p.attributes[k].array)), 3));
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), gates.length), M = new THREE.Matrix4(); gates.forEach(([x, z, deg], i) => m.setMatrixAt(i, M.makeRotationY(-deg * Math.PI / 180).setPosition(x, y, z))); m.computeBoundingSphere(); return m;
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), gates.length), M = new THREE.Matrix4(); gates.forEach(([x, z, deg], i) => m.setMatrixAt(i, M.makeRotationY(-deg * Math.PI / 180).setPosition(x, y, z))); m.computeBoundingSphere(); const g = new THREE.Group(); g.add(m, addTwin(THREE, m, shadowPaint(THREE, { reach: 3500 }))); return g;
 }
 
 /** Boxes for the real buildings: [x, z, width, depth, turn in degrees, height] each, joined into one shape. */
 export function buildCity(THREE, list, groundAt, marks) {
-  const pos = [], uv = [], col = [], nor = [], walls = [], roofs = [], rnd = random(11), c = new THREE.Color();
+  const pos = [], uv = [], col = [], nor = [], foot = [], walls = [], roofs = [], rnd = random(11), c = new THREE.Color();
   const TINTS = [0x9aa3ab, 0xb7ab9b, 0x8c8f93, 0xc2bdb3, 0x7d8a96, 0xa08a78];
-  const quad = (out, p, n, t, tint) => { const o = pos.length / 3; for (let i = 0; i < 4; i++) { pos.push(...p[i]); nor.push(...n); uv.push(...t[i]); col.push(tint.r, tint.g, tint.b); } out.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  let g0 = 0; const quad = (out, p, n, t, tint) => { const o = pos.length / 3; for (let i = 0; i < 4; i++) { pos.push(...p[i]); nor.push(...n); uv.push(...t[i]); col.push(tint.r, tint.g, tint.b); foot.push(g0); } out.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   for (let i = 0; i < list.length; i += 6) {
-    const [x, z, w, d, deg, h] = list.slice(i, i + 6), a = deg * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = -uz, vz = ux, g = groundAt(x, z), y0 = g - 4, y1 = g + h;
+    const [x, z, w, d, deg, h] = list.slice(i, i + 6), a = deg * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = -uz, vz = ux, g = groundAt(x, z), y0 = g - 4, y1 = g + h; g0 = g;
     const at = (p, q, y) => [x + ux * w / 2 * p + vx * d / 2 * q, y, z + uz * w / 2 * p + vz * d / 2 * q], tall = h > 24; c.setHex(tall ? TINTS[rnd() * TINTS.length | 0] : 0xb9b6ae).multiplyScalar(0.75 + rnd() * 0.4);
     const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
     for (let k = 0; k < 4; k++) { const [p, q] = corners[k], [r, s] = corners[(k + 1) % 4], len = k % 2 ? d : w, n = k === 0 ? [vx, 0, vz] : k === 1 ? [ux, 0, uz] : k === 2 ? [-vx, 0, -vz] : [-ux, 0, -uz], U = Math.max(1, Math.round(len / 28)), S = (h + 4) / 28;
@@ -52,11 +53,12 @@ export function buildCity(THREE, list, groundAt, marks) {
     quad(roofs, [at(-1, 1, y1), at(1, 1, y1), at(1, -1, y1), at(-1, -1, y1)], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], c.lerp(new THREE.Color(0xd8d6d0), 0.45));
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setIndex([...walls, ...roofs]); geo.addGroup(0, walls.length, 0); geo.addGroup(walls.length, roofs.length, 1);
+  geo.setAttribute('aFoot', new THREE.Float32BufferAttribute(foot, 1)); geo.setIndex([...walls, ...roofs]); geo.addGroup(0, walls.length, 0); geo.addGroup(walls.length, roofs.length, 1);
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const k = cv.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 128, 128); // eight floors by eight windows, 28 m square
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = 60 + rnd() * 60 | 0; k.fillStyle = `rgb(${v},${v + 14},${v + 28})`; k.fillRect(x * 16 + 3, y * 16 + 4, 10, 8); }
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8;
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, [new THREE.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: 0.55, metalness: 0.15 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })]));
+  g.add(addTwin(THREE, new THREE.Mesh(geo), shadowPaint(THREE, { attribute: true, reach: 9000 })));
   // Two shapes everyone knows: the capitol's dome and the temple's spires.
   const stone = new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.8 }), add = (geometry, x, y, z, sx, sy, sz, mat = stone) => { const m = new THREE.Mesh(geometry, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); };
   const drum = new THREE.CylinderGeometry(1, 1, 1, 24).translate(0, 0.5, 0), dome = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), spire = new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0), box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);

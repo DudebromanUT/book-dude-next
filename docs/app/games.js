@@ -34,7 +34,9 @@ export const GAMES = [
   // her about it (`news`). To tie it to another article, change the id. `big`: saved for offline on its own (offline.js).
   { id: 'sr-71', title: 'SR-71 Blackbird', blurb: 'Fly the fastest spy plane ever built. Meet the tanker, take the photos, outrun the missiles, and bring the pictures home.', href: 'games/sr-71/',
     big: true, after: 'cold-war-part-6', news: 'YOU READ ABOUT THE SPY PLANE THAT NO MISSILE EVER CAUGHT. NOW IT IS YOUR TURN TO FLY IT.',
-    levels: [['first-recon', 'Into the Soviet Union'], ['libya-1986', 'Libya, 1986']] }
+    levels: [['first-recon', 'Into the Soviet Union'], ['libya-1986', 'Libya, 1986'], ['bomb-range', 'Bomb school in Utah'], ['hanoi-1972', 'Hanoi, December 1972'],
+      ['canyon-little', 'Little Cottonwood Canyon'], ['canyon-big', 'Big Cottonwood Canyon'], ['canyon-grand', 'Grand Canyon'],
+      ['mig-chase-easier', 'MiG chase: easier'], ['mig-chase-harder', 'MiG chase: harder']] }
 ];
 
 /** Whether a game shows on this device: always, unless it waits for a test she hasn't passed. One she has a score in stays,

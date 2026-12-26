@@ -22,7 +22,7 @@ async function load() {
 }
 
 // ---------- the map ----------
-function openMap() { if (!active() || open || game.mission && game.mission.state.phase !== 'briefing') return; open = true; resumeAfter = !game.paused; game.paused = true; picked = goal; zoom = Math.hypot(game.state.x, game.state.z) < 45000 ? zoom : Math.hypot(game.state.x, game.state.z) < 190000 ? Math.max(1, zoom) : 2; ui.map.hidden = false; drawMap(); ui.close.focus({ preventScroll: true }); }
+function openMap() { if (!active() || open || game.guided || game.mission && game.mission.state.phase !== 'briefing') return; open = true; resumeAfter = !game.paused; game.paused = true; picked = goal; zoom = Math.hypot(game.state.x, game.state.z) < 45000 ? zoom : Math.hypot(game.state.x, game.state.z) < 190000 ? Math.max(1, zoom) : 2; ui.map.hidden = false; drawMap(); ui.close.focus({ preventScroll: true }); }
 /** Paints a square of the satellite picture, for a mission's own map. */
 function paint(k, n, x, z, half) { const L = [['b', 1], ['c', 2], ['d', 3]].find(([q]) => Math.max(Math.abs(x), Math.abs(z)) + half < ground.meta.levels[q].half) || ['d', 3], full = ground.meta.levels[L[0]].half, img = ground.colours[L[1]].image, m = img.width / full / 2; k.filter = 'brightness(1.12) saturate(1.35)'; k.drawImage(img, (x - half + full) * m, (z - half + full) * m, half * 2 * m, half * 2 * m, 0, 0, n, n); k.filter = 'none'; }
 function closeMap() { open = false; ui.map.hidden = true; if (resumeAfter) { game.paused = false; } }
@@ -77,7 +77,7 @@ export default {
   },
   reset() { told = {}; },
   update(dt, state) {
-    const on = active(), duty = !!game.mission && game.mission.state.phase !== 'briefing'; mapBtn.setVisible(on && !duty); if (!on || duty) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; if (!on) return; }
+    const on = active(), duty = game.guided || !!game.mission && game.mission.state.phase !== 'briefing'; mapBtn.setVisible(on && !duty); if (!on || duty) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; if (!on) return; }
     for (const [i, a] of fields.entries()) { const near = Math.hypot(a.f.x - state.x, a.f.z - state.z) < 70000; if (near && !a.group) { a.group = buildField(game.THREE, a.f, i); a.group.userData.place = 'west'; game.world.add(a.group); } if (a.group) a.group.visible = near; }
     if (!state.crashed) ground.follow(state.x, state.z, state.aglFt > 9000);
     const L = ground.levels[0]; if (outpost && outpost.level !== L) { outpost.clear(); game.world.remove(outpost.group); outpost = game.places.west.outpost = null; }          // the buildings of the close-up square we are in
