@@ -33,7 +33,7 @@ function choose(game, p) {
   if (real?.ground) for (const s of p.sites) { let top = 0; for (let x = -600; x <= 600; x += 60) for (let z = -600; z <= 600; z += 60) top = Math.max(top, real.ground.heightAt(s.x + x, s.z + z)); s.y = top + 1; }
   spots.forEach(([s], i) => built.get(p)[i].position.set(s.x, s.y, s.z));
   for (const [q, groups] of built) for (const g of groups) g.visible = q === p;
-  raidView?.choose(p);
+  raidView?.choose(p); if (game.clouds) game.clouds.gaps = p.sites.map(s => ({ x: s.x, z: s.z, r: p.school ? 70000 : p.raid ? 26000 : 15000 }));   // puffy clouds must not hide a target, and Bomb school has clear skies
 }
 function pick(game) {
   game.paused = true; const all = records(game), mine = all[who(game)] || {}, list = el('div', 'mx-list');
@@ -210,7 +210,7 @@ export default {
   update(dt, state, game) {
     const s = m.state, t = now(), busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit', raid = !!plan.raid;
     if (wanted && !game.crashing?.()) { const w = wanted; wanted = false; if (w === 'failed') failed(game); else debrief(game); }
-    if (t) game.timeScale = 1; lineup.pose(dt); lineup.draw(); refuelView(game, dt);
+    if (t) game.timeScale = 1; game.shadowReach = t ? 40 : 0; lineup.pose(dt); lineup.draw(); refuelView(game, dt);
     const ask = !game.guided && canJoin(game, state) && ui.panel.hidden; buttons.refuel.setVisible(!!t || ask); buttons.refuel.setLabel(t ? 'Leave tanker' : 'Refuel'); buttons.refuel.el.classList.toggle('mx-use', ask && (flying || state.fuel < 0.25));
     for (const slot of missiles) {
       const live = m.defences.missiles.find(x => x.id === slot.id) || m.defences.missiles.find(x => !missiles.some(o => o.id === x.id)); slot.g.visible = !!live;

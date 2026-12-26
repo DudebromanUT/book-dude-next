@@ -3,6 +3,9 @@ import { patchThree, SUN_DIR, NIGHT } from './atmos.js';
 import { createFlight } from './flight.js';
 import { createTerrain, makeNoise, surfaceAt, heightAt, baseHeightAt, waterAt, flatten } from './terrain.js';
 import { createSky } from './sky.js';
+import { createClouds } from './clouds.js';
+import { createPost } from './post.js';
+import { createCast } from './shade.js';
 import { createJet } from './jet.js';
 import { createAirfield } from './airfield.js';
 import { createControls } from './controls.js';
@@ -27,14 +30,15 @@ const cockpitScene = new THREE.Scene(), cockpitCamera = new THREE.PerspectiveCam
 
 const noise = makeNoise(THREE), terrain = createTerrain(THREE, noise), sky = createSky(THREE, noise);
 scene.add(terrain.group, sky.group);
+const clouds = createClouds(THREE, renderer, noise, sky), post = createPost(THREE, renderer); scene.add(clouds.mesh);
 const airfield = createAirfield(THREE, terrain); world.add(airfield.group);
 const blackbird = createJet(THREE); let jet = blackbird; scene.add(jet.root, jet.shadow);
 blackbird.view = { dist: 46, up: 3.2, size: 26, side: 34, eye: [0, 1.15, -12.6], shadow: 21, show: 34 };   // what the cameras need to know about an aircraft
 
 const sunV = new THREE.Vector3(...SUN_DIR).normalize();
-const sun = new THREE.DirectionalLight(0xfff0da, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04;
-Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 10, far: 90 }); scene.add(sun, sun.target);
-const fill = new THREE.HemisphereLight(0x9fc0ea, 0x5a5a48, 0.9); scene.add(fill);
+const sun = new THREE.DirectionalLight(0xfff0da, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025;
+Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 10, far: 90 }); scene.add(sun, sun.target); const cast = createCast(THREE, sun); scene.add(cast.mesh);
+const fill = new THREE.HemisphereLight(0x9fc0ea, 0x7d7b68, 0.95); scene.add(fill);
 { // soft sky picture for reflections on the jet
   const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `varying vec3 d; void main(){ vec3 n=normalize(d); vec3 up=mix(vec3(0.62,0.74,0.90),vec3(0.10,0.22,0.48),smoothstep(0.0,0.6,n.y)); vec3 dn=mix(vec3(0.50,0.58,0.66),vec3(0.12,0.14,0.12),smoothstep(0.0,0.35,-n.y)); vec3 c=n.y>0.0?up:dn; c+=vec3(6.0,5.0,3.8)*pow(max(dot(n,normalize(vec3(${SUN_DIR.join(',')}))),0.0),90.0); gl_FragColor=vec4(c,1.0); }` })));
@@ -81,7 +85,7 @@ const game = {
   /** Another aircraft: { id, spec, jet }, with the same parts as createJet() gives. Then game.setCraft(id) before flight.reset(). */
   addCraft(c) { crafts[c.id] = c; c.jet.root.visible = c.jet.shadow.visible = false; scene.add(c.jet.root, c.jet.shadow); }, addedCraft: id => crafts[id]?.jet, setCraft: id => setCraft(id), setNight: k => setNight(k), night: 0,
   inside: {}, bare: { cockpit: true, belly: true },    // inside[view] = { scene, camera } drawn over the world in that view; bare[view] hides the aircraft itself
-  focus: null, lookUp: 0, swing: 0,                                 // set by the mission near the tanker: 0..1 to look up from the cockpit, radians to swing the chase view aside
+  clouds, focus: null, shadowReach: 0, lookUp: 0, swing: 0,                                 // set by the mission near the tanker: 0..1 to look up from the cockpit, radians to swing the chase view aside
   registerView(name, fn, label = name, when) { views[name] = fn; names[name] = label; if (when) only[name] = when; if (!order.includes(name)) order.push(name); },
   setView(name) { if (!views[name]) return; game.view = name; snap = true; jet.root.visible = !game.bare[name]; viewBtn.setLabel(names[name]); flight.emit('view', { name }); },
 };
@@ -89,9 +93,12 @@ const game = {
 const guided = () => game.guided || !!game.mission && game.mission.state.phase !== 'briefing';
 // ---------- which aircraft, and day or night ----------
 const crafts = { 'sr-71': { id: 'sr-71', spec: null, jet: blackbird } }; only.cockpit = () => game.craft === 'sr-71';
+let reach = 0;
+/** How far from the aircraft, in metres, things cast shadows on each other. The mission widens it beside the tanker. */
+function setReach(w) { if (w === reach) return; reach = w; Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 10, far: 50 + 2 * w }); sun.shadow.camera.updateProjectionMatrix(); }
 function setCraft(id = 'sr-71') {
   if (game.craft === id || !crafts[id]) return; const seen = !game.bare[game.view]; jet.root.visible = jet.shadow.visible = false; jet = crafts[id].jet; jet.root.visible = seen; game.craft = id; flight.setCraft(crafts[id].spec);
-  const w = jet.view.shadow; Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 10, far: 50 + 2 * w }); sun.shadow.camera.updateProjectionMatrix(); document.body.classList.toggle('no-burner', id !== 'sr-71');
+  document.body.classList.toggle('no-burner', id !== 'sr-71');
   if (only[game.view] && !only[game.view]()) game.setView('chase'); snap = true; flight.emit('craft', { id });
 }
 /** 0 is the usual summer morning, 1 a clear night with the moon where the sun was. */
@@ -164,7 +171,16 @@ flight.on('crash', d => { normalTime(); setTimeout(function wait() { if (game.cr
 const maxRatio = Math.min(window.devicePixelRatio || 1, 2); let ratio = Math.min(maxRatio, 1.6), acc = 0, last = 0, fpsT = 0, frames = 0, slow = 0, quick = 0;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); for (const c of [camera, cockpitCamera]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 addEventListener('resize', resize); resize();
+// Extras that go one at a time if the picture stutters, dearest first. Once dropped, they stay off until the menu button is pressed.
+const LOOKS = [{ steps: 44, share: 2, glow: true, shade: 2048 }, { steps: 30, share: 3, glow: true, shade: 2048 }, { steps: 22, share: 4, glow: true, shade: 1024 }, { steps: 0, share: 4, glow: false, shade: 1024 }], LAST = LOOKS.length - 1;
+let look = 0, choppy = 0, best = true, settle = 0;
+function setLook(i) { look = i; const l = LOOKS[i]; clouds.setQuality(l.steps, l.share); post.setOn(l.glow); if (sun.shadow.mapSize.x !== l.shade) { sun.shadow.mapSize.set(l.shade, l.shade); sun.shadow.map?.dispose(); sun.shadow.map = null; } }
+const keep = v => { try { game.arcade ? game.arcade.set('graphics', v) : localStorage.setItem('sr-71:graphics', JSON.stringify(v)); } catch { /* not saved */ } }, kept = () => { try { return game.arcade ? game.arcade.get('graphics') : JSON.parse(localStorage.getItem('sr-71:graphics')); } catch { return null; } };
+function setBest(v, save, from = 0) { best = v; choppy = slow = 0; setLook(v ? from : LAST); $('opt-look').textContent = 'Graphics: ' + (v ? 'best' : 'simple'); if (save) { keep(v ? 'best' : 'simple'); $('menu-note').textContent = v ? 'Puffy clouds and glow are on. If the picture stutters, the game turns them down by itself.' : 'Flat clouds and no glow, for the smoothest flying.'; } }
+$('opt-look').onclick = () => setBest(!best, true);
 function tune(fps) {                                  // trade sharpness for smoothness
+  if (settle < 4) { settle++; return; }                // the first seconds are busy with loading
+  if (best && look < LAST) { if (fps < 54) { if (++choppy >= 3) { choppy = 0; setLook(look + 1); keep('best-' + look); } return; } choppy = 0; }   // remembered, so the next flight starts smooth
   if (fps < 48) { quick = 0; if (++slow >= 2 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); slow = 0; resize(); } } else { slow = 0; if (fps > 57 && ++quick >= 12 && ratio < Math.min(maxRatio, 1.6)) { ratio = Math.min(maxRatio, 1.6, ratio * 1.08); quick = 0; resize(); } }
 }
 const active = [];
@@ -185,8 +201,8 @@ function draw(dt, real) {
   world.position.set(-state.x, 0, -state.z);
   terrain.update(state, dt, game.focus); sky.update(state); jet.update(state, dt);
   const ground = surfaceAt(state.x, state.z), agl = state.y - ground;
-  jet.shadow.visible = agl < 900 && jet.root.visible; if (jet.shadow.visible) { jet.shadow.position.set(-sunV.x / sunV.y * agl, ground + 0.12, -sunV.z / sunV.y * agl); jet.shadow.rotation.y = -state.headingRad; jet.shadow.material.opacity = 0.62 * (1 - agl / 900); }
-  sun.position.set(0, state.y, 0).addScaledVector(sunV, jet.view.shadow + 29); sun.target.position.set(0, state.y, 0);
+  jet.shadow.visible = false; setReach(game.shadowReach || jet.view.shadow); cast.update(jet.root.visible, agl, ground, reach);   // jet.shadow, the plain blurred one, is only for wreckage now (effects/)
+  sun.position.set(0, state.y, 0).addScaledVector(sunV, reach + 29); sun.target.position.set(0, state.y, 0);
   const atBase = game.place === 'base'; airfield.setNear(Math.hypot(state.x, state.z) < 26000 && state.y < 9000); airfield.group.visible = atBase && Math.hypot(state.x, state.z) < 90000;
   if (game.paused && !started) { cam.yaw = -2.5 + performance.now() * (still ? 0 : 0.00003); showcase(); } else views[game.view](camera, state, real, snap);
   // with the instrument panel up, put the horizon in the middle of the windshield
@@ -206,7 +222,8 @@ function draw(dt, real) {
   // Skip drawing sites too far away to see. Visibility is put back at once, so add-ons never notice.
   const far = world.children.filter(o => o.visible && o !== airfield.group && (o.userData.place && o.userData.place !== game.place || Math.hypot(o.position.x - state.x, o.position.z - state.z) > 160000));
   for (const o of far) o.visible = false;
-  renderer.clear(); renderer.render(scene, camera);
+  clouds.prepare(camera, state, jet.view.dist);
+  post.begin(); renderer.clear(); renderer.render(scene, camera); post.end();
   for (const o of far) o.visible = true;
   if (game.view === 'cockpit' && cockpitScene.children.length) { cockpitCamera.rotation.set(-controls.look.pitch, controls.look.yaw, 0, 'YXZ'); renderer.clearDepth(); renderer.render(cockpitScene, cockpitCamera); }
   const over = game.inside[game.view]; if (over) { renderer.clearDepth(); renderer.render(over.scene, over.camera || cockpitCamera); }
@@ -220,9 +237,10 @@ function coachStep() {
 }
 function showcase() { const y = cam.yaw, d = jet.view.show * (camera.aspect < 1 ? 1.53 : 1); camera.position.set(-Math.sin(y) * d, state.y + 5.5, Math.cos(y) * d); camera.lookAt(0, state.y + (camera.aspect < 1 ? -4 : -1.5), 0); camera.fov = 42; camera.near = 4; }
 
-window.sr71 = { game, draw, tick };                          // for tests and tuning
+window.sr71 = { game, draw, tick, setLook };                          // for tests and tuning
 (async () => {
   game.arcade = window.BookDudeArcade?.open ? window.BookDudeArcade.open('sr-71') : null;   // saving and scores inside Book Dude
+  { const k = kept(); if (k === 'simple') setBest(false); else if (/^best-[1-3]$/.test(k)) setBest(true, false, +k.slice(5)); }
   for (const load of pluginList) { try { const p = (await load()).default; await p.init?.(game); active.push(p); } catch (e) { console.error('Add-on did not load:', e); } }
   if (!started) flight.reset('runway');
   addOnsIn = true; if (begun) { $('menu-note').textContent = ''; begun(); }

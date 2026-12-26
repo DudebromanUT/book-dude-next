@@ -1,5 +1,7 @@
 // The KC-135Q, drawn in code: 128 ft 10 in fuselage, 130 ft 10 in span, four slim J57 engines, and a flying boom that moves.
 // Nose along -z, metres, origin at the middle of the fuselage. The shapes between published sizes are judged by eye from photographs.
+// The dark lines of the painted panels also serve as grooves.
+const grooves = map => map ? { bumpMap: map, bumpScale: .09 } : {};
 const TAIL = 19.5, LONG = 39.5, TAU = Math.PI * 2;
 export const PIVOT = [0, -1.5, 12];             // where the boom hangs from the fuselage
 export const RECEPTACLE = [0, 1.36, -9];        // the open fuel door on the SR-71, in the jet's own axes
@@ -76,7 +78,7 @@ function turned(T, pts, seg = 20) { const g = new T.LatheGeometry(pts.map(([z, r
 
 export function buildTanker(T) {
   const g = new T.Group(), std = (o) => new T.MeshStandardMaterial({ roughness: .52, metalness: .28, ...o }), wm = texture(T, wingSkin()), hm = texture(T, hullSkin(), { flipY: false });
-  const M = { hull: std({ map: hm, color: hm ? 0xffffff : 0x9aa1a2 }), wing: std({ map: wm, color: wm ? 0xffffff : 0x989fa0 }), dark: std({ color: 0x15181a, roughness: .8, metalness: .1 }), metal: std({ color: 0x8d8a84, roughness: .34, metalness: .85 }), mark: std({ map: texture(T, decals()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, side: T.DoubleSide }) };
+  const M = { hull: std({ map: hm, color: hm ? 0xffffff : 0x9aa1a2, ...grooves(hm) }), wing: std({ map: wm, color: wm ? 0xffffff : 0x989fa0, ...grooves(wm) }), dark: std({ color: 0x15181a, roughness: .8, metalness: .1 }), metal: std({ color: 0x8d8a84, roughness: .34, metalness: .85 }), mark: std({ map: texture(T, decals()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, side: T.DoubleSide }) };
   const J = Object.fromEntries(Object.keys(M).map(k => [k, joiner(T)]));
 
   J.hull.add(sheet(T, 72, 36, (i, j) => { const e = i < .22 ? i * i / .22 * .7 + i * .3 : i, z = -20 + e * LONG, [w, up, dn, y] = hullAt(z), a = j * TAU, cs = Math.cos(a); return [Math.sin(a) * w, y + cs * (cs > 0 ? up : dn), z, (TAIL - z) / LONG, j]; }, true));
@@ -95,6 +97,9 @@ export function buildTanker(T) {
     J.dark.add(new T.CircleGeometry(.45, 20), shift(T, s * x, y, z - 1.9, 0, Math.PI)); J.dark.add(new T.CircleGeometry(.33, 18), shift(T, s * x, y, z + 2.35)); J.metal.add(turned(T, [[-2.15, .02], [-1.9, .16]]), shift(T, s * x, y, z));
     for (const f of [1, -1]) J.wing.add(sheet(T, 4, 6, (i, j) => { const yy = .45 + i * .75, l = -1.4 + i * 1.7, t = 1.2 + i * 2.6; return [s * x + f * .1 * Math.sin(Math.PI * Math.pow(j, .7)), y + yy, z + l + j * (t - l), .8, j]; }, f > 0));
   }
+  // Aerials, air scoops, window frames, fuel dump pipe and wing-root lamps.
+  for (const [z, h, up] of [[-12, .5, 1], [-6.5, .36, 1], [2, .5, 1], [-14.6, .34, -1], [-4.5, .42, -1], [4.6, .3, -1]]) J.wing.add(new T.BoxGeometry(.05, h, .5), shift(T, 0, up > 0 ? 1.8 + h / 2 : -2.1 - h / 2, z, up * -.35));
+  for (const s of [1, -1]) { J.wing.add(new T.SphereGeometry(1, 10, 6).scale(.14, .2, .9), shift(T, s * 1.72, -1.0, -10.4)); for (let i = 0; i < 8; i++) { const x = 6 + i * 1.5; J.wing.add(new T.BoxGeometry(.03, .16, .26), shift(T, s * x, wingY(x) + .5 - i * .03, wingLE(x) + 2.1, 0, s * .35)); } J.metal.add(new T.CylinderGeometry(.03, .03, .7, 6), shift(T, s * 19.7, wingY(19.7), wingTE(19.7) + .2, Math.PI / 2)); }
   // Fairing where the wing meets the belly, and the boom operator's bay under the tail with its window.
   J.hull.add(sheet(T, 20, 16, (i, j) => { const a = Math.PI * (.5 + j), e = Math.pow(Math.sin(Math.PI * i), .5); return [Math.cos(a + Math.PI / 2) * 2.15 * e, -1.0 + Math.sin(a + Math.PI / 2) * 1.24 * e, -9.5 + i * 15, .4 + i * .3, .5]; }, false));
   J.hull.add(sheet(T, 14, 14, (i, j) => { const e = Math.pow(Math.sin(Math.PI * Math.min(1, i * .92 + .04)), .55); return [-Math.cos(Math.PI * j) * .82 * e, -1.2 - Math.sin(Math.PI * j) * 1.15 * e, 7.4 + i * 4.1, .22 + i * .06, .5]; }, false));
@@ -117,7 +122,7 @@ export function buildTanker(T) {
   setLights(0, 3, false);
 
   // Smoke: these older engines left four thin brown trails.
-  const smoke = canvas(16, 256, (c, w, h) => { for (let y = 0; y < h; y++) { const g = c.createLinearGradient(0, 0, w, 0), a = .34 * Math.min(1, y / 12) * Math.pow(1 - y / h, 1.3); g.addColorStop(0, 'rgba(60,54,48,0)'); g.addColorStop(.5, `rgba(60,54,48,${a})`); g.addColorStop(1, 'rgba(60,54,48,0)'); c.fillStyle = g; c.fillRect(0, y, w, 1); } }), trails = joiner(T);
+  const smoke = canvas(16, 256, (c, w, h) => { for (let y = 0; y < h; y++) { const g = c.createLinearGradient(0, 0, w, 0), a = .56 * Math.min(1, y / 12) * Math.pow(1 - y / h, 1.3); g.addColorStop(0, 'rgba(60,54,48,0)'); g.addColorStop(.5, `rgba(60,54,48,${a})`); g.addColorStop(1, 'rgba(60,54,48,0)'); c.fillStyle = g; c.fillRect(0, y, w, 1); } }), trails = joiner(T);
   for (const s of [1, -1]) for (const x of [8.5, 14.3]) for (const r of [0, Math.PI / 2]) { const p = new T.PlaneGeometry(1.5, 60); p.rotateX(-Math.PI / 2); p.rotateZ(r); trails.add(p, shift(T, s * x, wingY(x) - 1.12, wingLE(x) + 31)); }
   const haze = trails.mesh(new T.MeshBasicMaterial({ map: texture(T, smoke), transparent: true, depthWrite: false, side: T.DoubleSide })); haze.visible = !!smoke; haze.renderOrder = 55; g.add(haze);
 
@@ -131,7 +136,7 @@ export function buildTanker(T) {
   const outer = new T.Mesh(alongZ(.3, .21, 8), std({ map: texture(T, tubeSkin), color: tubeSkin ? 0xffffff : 0x4c5358, metalness: .15 })); outer.scale.set(.82, 1.15, 1); boom.add(outer);
   const pipe = new T.Mesh(alongZ(.115, .105, 7.6), std({ map: texture(T, pipeSkin), color: pipeSkin ? 0xffffff : 0xb7b4ab, roughness: .35, metalness: .4 })); const tip = new T.Mesh(turned(T, [[7.55, .1], [7.6, .19], [7.82, .19], [7.86, .12], [8.02, .1], [8.04, .01]], 14), M.dark); inner.add(pipe, tip); boom.add(inner);
   const fins = joiner(T); for (const s of [1, -1]) for (const top of [1, -1]) fins.add(sheet(T, 5, 8, (i, j) => { const l = 5.8 + i * .55, t = 7.05 + i * .35, q = .18 + i * 1.75, y = top * .055 * Math.sin(Math.PI * Math.pow(j, .7)), a = .74; return [s * (q * Math.cos(a) - y * Math.sin(a)), q * Math.sin(a) + y * Math.cos(a), l + j * (t - l), i, j]; }, (s > 0) !== (top > 0)));
-  boom.add(fins.mesh(std({ color: 0x23272a }))); boom.position.set(...PIVOT); g.add(boom); boom.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  boom.add(fins.mesh(std({ color: 0x23272a }))); boom.position.set(...PIVOT); g.add(boom); boom.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true; });
   // A puff of spilled fuel as the nozzle lets go.
   const mist = new T.Sprite(new T.SpriteMaterial({ map: texture(T, canvas(64, 64, c => { const k = c.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(255,255,255,.8)'); k.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = k; c.fillRect(0, 0, 64, 64); })), transparent: true, depthWrite: false, opacity: 0 })); mist.renderOrder = 57; mist.visible = false; g.add(mist);
 
