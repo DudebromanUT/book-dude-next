@@ -163,7 +163,7 @@ const tips = [
 flight.on('reset', () => { cam.yaw = state.headingRad; cam.pitch = state.pitchRad; cam.fly = null; snap = true; });
 flight.on('landing', d => { normalTime(); if (!guided()) hud.message(d.sinkFpm < 240 ? 'Beautiful landing! Tap Chute, then hold Brakes' : 'You are down. Tap Chute, then hold Brakes', 6); });
 flight.on('lowfuel', () => hud.message('Fuel is getting low', 5));
-flight.on('overspeed', () => hud.message(game.craft !== 'sr-71' ? 'That is as fast as she can take. Ease the power back' : state.mach > 3.25 ? 'That is as fast as she goes. Ease the power back' : 'Too fast for this thick air! Ease the power back, climb, or tap Air brake', 4));
+flight.on('overspeed', () => hud.message(game.craft !== 'sr-71' ? 'That is as fast as she can take. Ease the power back' : state.mach > 3.25 ? 'That is as fast as she goes. Ease the power back' : flight.real ? 'Too fast for this thick air! Ease the power back and climb' : 'Too fast for this thick air! Ease the power back, climb, or tap Air brake', 4));
 flight.on('pullup', () => { if (!state.crashed) hud.message('Pull up! Slide the stick {climb}', 4); });
 flight.on('crash', d => { normalTime(); setTimeout(function wait() { if (game.crashing?.()) return setTimeout(wait, 150); if (state.crashed && !guided()) openMenu(d.reason + '. Every pilot gets another try.'); }, 900); });
 

@@ -5,13 +5,12 @@ import { buildTanker, buildSite, buildRadar, buildMissile } from './models.js';
 import { takePhoto } from './darkroom.js';
 import { createTanker, verdict } from './tanker.js';
 import { createLineup } from './lineup.js';
-import { createMap } from './map.js';
 import { createRaid } from '../b52/raid.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const miles = nm => { const d = nm * 1.15078; return d < 10 ? d.toFixed(1) : Math.round(d); };
 const para = t => el('p', '', t);
-let m, ui, tanker, missiles, buttons, prints = {}, difficulty = 'cadet', V, wanted = false, moving = false, flying = false, plan = PLANS[0], SITES = plan.sites, levels = [], raidView, sight, map;
+let m, ui, tanker, missiles, buttons, prints = {}, difficulty = 'cadet', V, wanted = false, moving = false, flying = false, plan = PLANS[0], SITES = plan.sites, levels = [], raidView, sight;
 const built = new Map(); // the 3D places of each mission, made the first time it is picked
 
 const show = (...kids) => { ui.card.replaceChildren(...kids); ui.panel.hidden = false; ui.card.scrollTop = 0; ui.card.querySelector('button.mx-go')?.focus({ preventScroll: true }); };
@@ -201,11 +200,11 @@ export default {
     game.views.flyby = formation(game, game.views.flyby); game.registerView('boom', boomCamera(game), 'Tanker', () => !!now()); game.hud.root.prepend(lineup.root);
     raidView = game.raid.createView(); sight = game.raid.createSight(() => m, () => plan, () => raidView.shake); game.hud.root.prepend(sight.root); game.registerView('sight', sight.view, 'Bombsight', () => flying && !!plan.raid && m.state.phase === 'recon'); game.registerView('strike', sight.strike, 'Target', () => game.view === 'strike'); game.bare.sight = game.bare.strike = true;
     buttons.sight = game.controls.addButton({ id: 'sight', label: 'Bombsight', onPress: () => sight.toggle() }); buttons.drop = game.controls.addButton({ id: 'drop', label: 'Drop', onPress: act(() => ({ type: 'drop' })) }); game.controls.onKey('d', () => { if (plan.raid && flying && !game.paused) m.action({ type: 'drop' }); });
-    map = game.missionMap = createMap(game, () => ({ mission: m, plan, flying: flying && !['briefing', 'failed', 'debrief'].includes(m.state.phase) && ui.panel.hidden }));
+    game.trip = () => ({ mission: m, plan, tanker: now(), flying: flying && !['briefing', 'failed', 'debrief'].includes(m.state.phase) });   // for the live map and the logbook
     choose(game, plan); hide(); start(game);
   },
   // Starting a free flight from the menu ends the mission.
-  reset(state, game) { map?.jump(); solo = null; clearTimeout(joining); joining = 0; ui.fade.classList.remove('mx-on'); lineup.clear(); if (!moving && flying) { flying = false; start(game); } },
+  reset(state, game) { solo = null; clearTimeout(joining); joining = 0; ui.fade.classList.remove('mx-on'); lineup.clear(); if (!moving && flying) { flying = false; start(game); } },
   step(dt, state, game) { if (flying) for (const e of m.step(dt, state)) handle(e, state, game); if (solo) stepSolo(dt, state, game); lineup.sync(difficulty); },
   update(dt, state, game) {
     const s = m.state, t = now(), busy = flying && ['cruise', 'recon', 'exit'].includes(s.phase), own = game.view !== 'cockpit', raid = !!plan.raid;
@@ -236,6 +235,6 @@ export default {
     mark(game, 'goal', goal && !(s.phase === 'landing' && state.onGround) ? goal.at : null, goal ? `${goal.name}, ${miles(goal.nm)} miles` : '');
     mark(game, 'missile', near, '', true); // the banner has the countdown
     state.nav = goal ? { distanceNm: goal.nm, label: goal.name, bearingDeg: (Math.atan2(goal.at.x - state.x, -(goal.at.z - state.z)) * 180 / Math.PI + 360) % 360 } : t ? { tankerContact: t.connected } : null;
-    finder(game, state); map.update(state);
+    finder(game, state);
   }
 };

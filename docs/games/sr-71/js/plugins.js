@@ -9,5 +9,7 @@ export const plugins = [
   () => import('../strain/plugin.js'),
   () => import('../unstart/plugin.js'),
   () => import('../suitup/plugin.js'),
+  () => import('../real/plugin.js'),       // after unstart/, which it uses, and suitup/, which comes first
   () => import('../radio/plugin.js'),
+  () => import('../flightlog/plugin.js'),  // after mission/ and west/, whose routes it draws
 ];

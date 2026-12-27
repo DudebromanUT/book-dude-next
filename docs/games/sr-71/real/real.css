@@ -1,0 +1,9 @@
+/* Three extra readouts beside the usual ones, and the page that explains the harder level. */
+body:not(.real-on) .re-cell{display:none}
+#dials .re-hot{background:#b3160c}
+.re-list{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0;font-size:18px;line-height:1.4}
+.re-list dt{font-weight:700;color:#f0b545}
+.re-list dd{margin:0}
+@media(max-width:900px){body.real-on #dials>div{min-width:56px;padding:4px 5px}body.real-on #dials b{font-size:18px}body.real-on #dials span{font-size:12px;white-space:nowrap}}
+@media(max-width:560px){body.real-on #dials{flex-wrap:wrap;width:max-content;max-width:calc(100vw - 16px);justify-content:center}body.real-on #message{top:calc(178px + var(--safe-t))}}
+@media(max-width:560px){body.real-on:not(.panel) .un-box{top:calc(250px + var(--safe-t))}body.real-on.un-on:not(.panel) .ra{top:calc(324px + var(--safe-t))}}

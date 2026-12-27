@@ -4,6 +4,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Said once each on the way up. Every line says what to do.
 const WARN = [[0.02, 'She is creaking! Ease the power back or tap Air brake'], [0.4, 'Panels are shaking loose! Power back and Air brake, now'], [0.72, 'She is about to break apart! Slow down!']];
+const REAL_WARN = ['She is creaking! Ease the power back and climb', 'Panels are shaking loose! Power back and nose up, now', WARN[2][1]];   // the harder level has no air brake
 let ui, brake, flaps = [], told = 0, worst = 0, nextCreak = 0;
 
 function toggle(game) {
@@ -33,7 +34,7 @@ export default {
   init(game) {
     const css = el('link'); css.rel = 'stylesheet'; css.href = new URL('./strain.css', import.meta.url).href; document.head.append(css);
     const edge = el('div', 'st-edge'), meter = el('div', 'st-meter', 'Jet strain'), bar = el('i'), fill = el('u'); bar.append(fill); meter.append(bar); meter.hidden = true; game.hud.root.append(edge, meter); ui = { edge, meter, fill };
-    brake = game.controls.addButton({ id: 'airbrake', label: 'Air brake', onPress: () => toggle(game) }); game.controls.onKey('x', () => { if (!game.paused) toggle(game); }); brake.setVisible(false);
+    brake = game.controls.addButton({ id: 'airbrake', label: 'Air brake', onPress: () => toggle(game) }); game.controls.onKey('x', () => { if (!game.paused && !game.flight.real) toggle(game); }); brake.setVisible(false);
     doors(game);
     game.on('airbrake', d => { if (d.auto && !game.state.onGround) game.hud.message('Slow enough. The air brake folded itself away', 3); });
   },
@@ -43,12 +44,12 @@ export default {
   update(dt, state, game) {
     const k = state.crashed ? 0 : state.strain, show = k > 0 && !game.paused;
     for (const g of flaps) { g.visible = state.airBrake > 0.02; g.rotation.x = -0.98 * state.airBrake; }
-    brake.setVisible(!state.crashed && (!state.onGround || state.speed > 15 && state.throttle < 0.5)); brake.setActive(state.airBrakeOut); brake.el.classList.toggle('st-use', k > 0 && !state.airBrakeOut);
+    brake.setVisible(!game.flight.real && !state.crashed && (!state.onGround || state.speed > 15 && state.throttle < 0.5)); brake.setActive(state.airBrakeOut); brake.el.classList.toggle('st-use', k > 0 && !state.airBrakeOut);
     ui.meter.hidden = !show; if (show) { ui.fill.style.transform = `scaleX(${k.toFixed(3)})`; ui.meter.classList.toggle('st-bad', k > 0.4); }
     ui.edge.style.opacity = show ? Math.min(1, k * 1.3).toFixed(2) : 0;
     if (!dt || state.crashed) return;
     if (k > 0) {
-      worst = Math.max(worst, k); while (told < WARN.length && k >= WARN[told][0]) game.hud.message(WARN[told++][1], 4);
+      worst = Math.max(worst, k); while (told < WARN.length && k >= WARN[told][0]) { game.hud.message(game.flight.real ? REAL_WARN[told] : WARN[told][1], 4); told++; }
       if (state.keas > 560) creak(game, k);
       if (!still && (game.view === 'chase' || game.view === 'cockpit')) { const q = 0.0015 + 0.0075 * k, t = state.time; game.camera.rotateX(Math.sin(t * 67) * q); game.camera.rotateZ(Math.sin(t * 53 + 1) * q); }
     } else if (worst) { if (worst > 0.35) game.hud.message('Nice save. She held together', 4); worst = 0; told = 0; }

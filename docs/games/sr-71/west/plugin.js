@@ -7,7 +7,7 @@ import { travel, turnText, timeToStartDown, cruiseSpot, runwaySpot, EDGE } from 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const button = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const ZOOMS = [['Salt Lake valley', 48000, 1], ['Utah', 210000, 2], ['The West', 1100000, 3]];
-let game, ground, streets, outpost, loading, ui, mapBtn, V, goal = null, picked = null, zoom = 0, fields = [], labels = [], told = {}, open = false, resumeAfter = false;
+let game, ground, streets, outpost, loading, ui, V, goal = null, picked = null, zoom = 0, fields = [], labels = [], told = {}, open = false, resumeAfter = false;
 
 const active = () => game.place === 'west' && !!ground;
 const here = p => ({ name: p.name, x: p.x, y: ground.heightAt(p.x, p.z), z: p.z, kind: p.kind, note: p.note });
@@ -16,7 +16,7 @@ async function load() {
   const T = game.THREE, g = await loadGround(T), m = g.meta, spot = game.places.west;
   const city = new T.Group(); city.add(buildPaving(T, m.paving, m.fields[0].y), buildCity(T, m.buildings, g.heightAt, m), buildAirliners(T, m.gates, m.fields[0].y)); city.userData.place = 'west'; game.world.add(city);
   streets = createStreets(T, g.homes, m.homes, m.trees, g.heightAt); streets.group.userData.place = 'west'; streets.group.userData.around = true; game.world.add(streets.group); spot.streets = streets; g.homes = null;
-  fields = m.fields.map(f => ({ f, group: null })); ground = g; spot.runway = runwaySpot(m.fields[0], '34R'); spot.cruise = cruiseSpot; spot.places = m.places.map(here);
+  fields = m.fields.map(f => ({ f, group: null })); ground = g; spot.runway = runwaySpot(m.fields[0], '34R'); spot.cruise = cruiseSpot; spot.places = m.places.map(here); Object.assign(spot, { choose: openMap, setGoal, goal: () => goal });
   labels = spot.places.map(p => { const e = el('span', 'we-label', p.name); e.hidden = true; ui.root.prepend(e); return { p, e }; });
   spot.ground = g; return g;
 }
@@ -71,13 +71,12 @@ export default {
     canvas.width = canvas.height = 1024; canvas.setAttribute('aria-hidden', 'true'); map.hidden = true; map.setAttribute('role', 'dialog'); map.setAttribute('aria-label', 'Map'); row.append(...tabs); sheet.append(canvas, pins);
     const go = button('Fly there', () => setGoal(picked), 'we-go'), stop = button('Stop pointing', () => { goal = picked = null; drawMap(); }), close = button('Close the map', closeMap), credit = el('p', 'we-credit', 'Satellite colour: ESA WorldCover 2021, contains modified Copernicus Sentinel data 2021 and 2024. Heights: Mapzen terrain tiles (USGS and others). Buildings and taxiways: © OpenStreetMap contributors, Overture Maps. Runways: OurAirports.');
     side.append(row, name, note, far, go, stop, close, credit); map.append(sheet, side); document.body.append(map); ui = { root, mark, map, canvas, pins, side, name, note, far, tabs, go, stop, close };
-    mapBtn = g.controls.addButton({ id: 'map', label: 'Map', onPress: openMap }); g.controls.onKey('m', () => g.missionMap?.ready() ? g.missionMap.toggle() : open ? closeMap() : !g.paused && openMap()); mapBtn.setVisible(false);
     g.places.west = { runway: 'runway', cruise: 'cruise', cloudAlt: CLOUD_ALT, clouds: CLOUDS, paint, ready: () => loading ||= load().catch(e => { loading = null; throw e; }) }; g.free = 'west';
     g.on('landing', () => { if (!active()) return; const f = ground.meta.fields.find(f => Math.hypot(f.x - g.state.x, f.z - g.state.z) < f.radius); if (f) setTimeout(() => { if (!g.state.crashed && active()) { g.hud.message(`Welcome to ${f.name}`, 5); if (goal?.name === f.name) goal = null; } }, 6200); });
   },
   reset() { told = {}; },
   update(dt, state) {
-    const on = active(), duty = game.guided || !!game.mission && game.mission.state.phase !== 'briefing'; mapBtn.setVisible(on && !duty); if (!on || duty) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; if (!on) return; }
+    const on = active(), duty = game.guided || !!game.mission && game.mission.state.phase !== 'briefing'; if (!on || duty) { ui.mark.hidden = true; for (const l of labels) l.e.hidden = true; if (!on) return; }
     for (const [i, a] of fields.entries()) { const near = Math.hypot(a.f.x - state.x, a.f.z - state.z) < 70000; if (near && !a.group) { a.group = buildField(game.THREE, a.f, i); a.group.userData.place = 'west'; game.world.add(a.group); } if (a.group) a.group.visible = near; }
     if (!state.crashed) ground.follow(state.x, state.z, state.aglFt > 9000);
     const L = ground.levels[0]; if (outpost && outpost.level !== L) { outpost.clear(); game.world.remove(outpost.group); outpost = game.places.west.outpost = null; }          // the buildings of the close-up square we are in
