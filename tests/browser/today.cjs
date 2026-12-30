@@ -429,17 +429,28 @@ function handle(method, url, who, net, body) {
     await Promise.all([p.waitForURL('https://dudebromanut.github.io/FIG/'), p.click('#game-fig .btn.primary[data-act="play-elsewhere"]')]);
 
     /* ---- When she did it, from her iPad to a grown-up's phone ---- */
-    // She finishes Wonder at 3:00 and gives it five stars ten minutes later. The time that goes to the account is when she
-    // finished, not when she last touched the book.
+    // At 3:00 she tries the shelf buttons on Wonder. A start or a finish she takes back the same day leaves no date behind;
+    // pausing a book doesn't take its start back. She really finishes it at 3:05 and gives it five stars at 3:10, and the
+    // time that goes to the account is when she finished: not the mistaken tap, not when she last touched the book.
     const sentBook = () => pad.net.saved.filter(r => r.kind === 'record' && r.id === 'wonder--r-j-palacio').pop();
+    const tapShelf = async (button, status = button) => {
+      await pad.p.click('#shelf-box [data-act="status"][data-status="' + button + '"]');
+      await until(() => sentBook() && sentBook().data.status === status, 'Wonder in the account, ' + (status || 'on no shelf'));
+      const d = sentBook().data;
+      return [d.startedDate, d.startedAt || '', d.finishedDate, d.finishedAt || ''];
+    };
     await pad.p.click('.tab[data-tab="shelves"]');
     await pad.p.click('#main [data-act="open"][data-id="wonder--r-j-palacio"]');
-    await pad.p.click('#shelf-box [data-act="status"][data-status="finished"]');
-    await until(() => sentBook() && sentBook().data.status === 'finished', 'Wonder, finished, in the account');
+    assert.deepEqual(await tapShelf('reading', ''), ['', '', '', ''], 'Reading, taken back');
+    assert.deepEqual(await tapShelf('finished'), ['', '', DAY, at('15:00')], 'Finished, by mistake');
+    assert.deepEqual(await tapShelf('reading'), [DAY, at('15:00'), '', ''], 'and back to Reading');
+    assert.deepEqual(await tapShelf('paused'), [DAY, at('15:00'), '', ''], 'a paused book was still started');
+    await pad.p.clock.setFixedTime(new Date(NOW.getTime() + 5 * 60000));
+    assert.deepEqual(await tapShelf('finished'), [DAY, at('15:00'), DAY, at('15:05')], 'finished');
     await pad.p.clock.setFixedTime(new Date(NOW.getTime() + 10 * 60000));
     await pad.p.click('#shelf-box [data-act="rate"][data-n="5"]');
     await until(() => sentBook().data.rating === 5, 'her five stars in the account');
-    assert.deepEqual([sentBook().data.finishedDate, sentBook().data.finishedAt, sentBook().data.updatedAt], [DAY, at('15:00'), at('15:10')]);
+    assert.deepEqual([sentBook().data.finishedAt, sentBook().data.updatedAt], [at('15:05'), at('15:10')]);
     // With points a grown-up gave for Matilda, a passed test, and Charlotte's Web finished by its quiz, from the school
     // email: "Given" and "Added" go before a time that isn't when she did it.
     LATER.push(Object.assign({}, sentBook(), { rev: 101 }),
@@ -450,7 +461,7 @@ function handle(method, url, who, net, body) {
     await later.p.clock.setFixedTime(new Date(NOW.getTime() + 20 * 60000));
     await later.p.goto(BASE);
     await later.p.waitForFunction(() => /COBOL/.test((document.querySelector('#today-did') || document.body).closest('section, body').innerText), null, { timeout: 15000 });
-    assert.equal(await cardOf(later.p, 'today-did'), 'WHAT SHE DID Sat, Nov 28 10 min in Book Dude Finished Wonder 3:00 PM Home points: Matilda Given 2:55 PM +3 pts ' +
+    assert.equal(await cardOf(later.p, 'today-did'), 'WHAT SHE DID Sat, Nov 28 10 min in Book Dude Finished Wonder 3:05 PM Home points: Matilda Given 2:55 PM +3 pts ' +
       'COBOL, 1 test 2:40 PM 15 min Book Dude’s test on The Cold War, Part VI: The Wall and the Missiles 2:38 PM +4 pts ' +
       'Searched for “dragons” and “wolves” Last at 2:24 PM Spelling BB: 4 new words 1:42 PM AR quiz: Hatchet Added 12:10 PM +5 pts ' +
       'Finished Charlotte\'s Web Added 11:40 AM AR quiz: Charlotte\'s Web Added 11:40 AM +3 pts Finished Hatchet 10:15 AM');

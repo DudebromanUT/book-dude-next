@@ -246,6 +246,10 @@ async function setStatus(status) {
     if (!r.finishedDate) patch.finishedDate = today();
     patch.progress = 100;
   }
+  // A tap she takes back the same day leaves no date behind. Otherwise What she did, on the grown-ups' Today, would still
+  // say it, and the real one later that day would keep the mistaken tap's time.
+  if (r.status === 'finished' && next !== 'finished' && r.finishedDate === today()) patch.finishedDate = '';
+  if (r.status === 'reading' && (!next || next === 'want') && r.startedDate === today()) patch.startedDate = '';
   finishedNow = next === 'finished' ? id : '';
   await save(id, patch);
   refreshShelf();
