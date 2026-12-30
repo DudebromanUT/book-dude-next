@@ -1,7 +1,7 @@
 /* What the app holds while it runs, the screen choices remembered between visits,
  * and saving her journal on this device (IndexedDB). */
 
-import { C, BASE, UI_KEY, thisYear } from './util.js';
+import { C, BASE, UI_KEY, today, thisYear } from './util.js';
 import { SORTS } from './books.js';
 import { toast } from './page.js';
 import { activeKid, forget, leaveNotice } from './cloud.js';
@@ -310,7 +310,7 @@ export function requestPersistence() {
 }
 
 export async function save(id, patch) {
-  const next = C.entry(Object.assign({}, rec(id), patch, { id, updatedAt: new Date().toISOString() }));
+  const next = C.changed(rec(id), Object.assign({}, patch, { id }), Date.now(), today());
   state.records[id] = next;
   state.dirty = true;
   requestPersistence();

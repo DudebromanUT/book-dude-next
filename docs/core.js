@@ -15,6 +15,8 @@
   // homePoints: points a grown-up gave for a book with no AR quiz (counted on top, like Book Dude's own tests).
   const LIMITS = { earnedPoints: 999, progress: 100, rating: 5, quizScore: 100, homePoints: 99 };
   const DATE_FIELDS = ['startedDate', 'finishedDate', 'quizDate', 'homeDate'];
+  // Each date can have the time of day beside it, when Book Dude saw it happen: startedAt, finishedAt, quizAt, homeAt.
+  const timeOf = field => field.replace('Date', 'At');
   // Books the reader adds herself get IDs with this prefix; the catalog never uses it.
   const CUSTOM_PREFIX = 'mine:';
   // Book Dude's own tests (COBOL's history test is "exam:cobol") are records with this prefix: earnedPoints, quizScore
@@ -60,7 +62,7 @@
   function entry(o) {
     o = isPlain(o) ? o : {};
     const num = field => { const n = amount(o[field], LIMITS[field]); return Number.isNaN(n) ? null : n; };
-    return {
+    const out = {
       id: typeof o.id === 'string' ? o.id : '',
       status: STATUSES.includes(o.status) ? o.status : '',
       favorite: o.favorite === true,
@@ -76,6 +78,20 @@
       homeDate: day(o.homeDate),
       updatedAt: stamp(o.updatedAt)
     };
+    for (const field of DATE_FIELDS) { const t = out[field] && stamp(o[timeOf(field)]); if (t) out[timeOf(field)] = t; }
+    return out;
+  }
+
+  /**
+   * A book's record after a change made at `now` (in milliseconds), on the device's own day `today`. A date the change
+   * puts on today gets the time beside it, for "What she did" on the grown-ups' Today. Later changes leave that time
+   * alone, so a note added at 8 PM doesn't say she finished the book at 8 PM; a date on any other day has no time.
+   */
+  function changed(r, patch, now, today) {
+    const at = new Date(now).toISOString();
+    const next = Object.assign({}, r, patch, { updatedAt: at });
+    for (const field of DATE_FIELDS) if (next[field] !== r[field]) next[timeOf(field)] = next[field] === today ? at : '';
+    return entry(next);
   }
 
   /** True when a record holds nothing worth keeping. */
@@ -1342,7 +1358,7 @@
 
   return {
     SYNCED_SETTINGS, cloudRow, cloudValue, cloudWins, same, arcadeBest, figChamps, trail, trailMerge, homePoints, schoolYear, ledger, arTrack, quarterOf, arReport, piano, pianoMinutes, pianoWeek, cashWindow, timer, timerLeft, timerState, timerEnds, timerDo, gift, gifts, giftMerge, giftTotals, clock, alerts, topicOk, PIANO_STEP, PIANO_GOAL, spelling, spellMerge, spellPoints, SPELL_LEVELS,
-    STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, isBlank, safeId, isCustomId, customBook, knownPoints,
+    STATUSES, BACKUP_VERSION, CUSTOM_PREFIX, BackupError, day, entry, changed, isBlank, safeId, isCustomId, customBook, knownPoints,
     reward, rewardStatus, rewardPoints, examPoints, isExam, choices, screenTime, codeHash, metrics, periods, parseBackup, mergeBackup, exportBackup, fold,
     schoolQuizzes, schoolHealth, findBook, readNextCandidates, changeLines, usageReport
   };

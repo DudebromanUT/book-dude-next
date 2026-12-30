@@ -50,3 +50,34 @@ test('reading history: a quiz score counts as quizzed, and history books can car
   assert.equal(back.records['mine:ar-0001'].quizScore, 90); assert.equal(back.customBooks['mine:ar-0001'].olCover, '9265167');
   assert.throws(() => C.parseBackup({ app: 'reading-room', version: 1, records: { a: { quizScore: 300 } } }, []));
 });
+
+test('the time of day behind a date: kept as it happens, left alone by later edits, gone when the date moves', () => {
+  const DAY = '2026-12-30', quarterPast10 = '2026-12-30T17:15:00.000Z', at8pm = '2026-12-31T03:00:00.000Z';   // both December 30 in Utah
+  const change = (r, patch, at) => C.changed(r, patch, Date.parse(at), DAY);
+  const reading = change(C.entry({ id: 'b1' }), { status: 'reading', startedDate: DAY }, quarterPast10);
+  assert.equal(reading.startedAt, quarterPast10); assert.equal(reading.updatedAt, quarterPast10);
+  // Her page number that evening is a newer copy of the book, but not a new start.
+  const evening = change(reading, { progress: 40 }, at8pm);
+  assert.equal(evening.startedAt, quarterPast10); assert.equal(evening.updatedAt, at8pm); assert.equal(evening.progress, 40);
+  // Each of the four dates has its own time, and one change can set two (a quiz picked up from the school email).
+  const quiz = change(evening, { status: 'finished', finishedDate: DAY, earnedPoints: 5, quizDate: DAY }, at8pm);
+  assert.deepEqual([quiz.startedAt, quiz.finishedAt, quiz.quizAt], [quarterPast10, at8pm, at8pm]);
+  assert.equal(change(quiz, { homePoints: 3, homeDate: DAY }, at8pm).homeAt, at8pm);
+  // A date for another day never gets today's time, and a date moved off today loses the one it had.
+  assert.equal('quizAt' in change(evening, { earnedPoints: 5, quizDate: '2026-12-29' }, at8pm), false);
+  assert.equal('startedAt' in change(evening, { startedDate: '2026-12-28' }, at8pm), false);
+  assert.equal('startedAt' in change(evening, { startedDate: '' }, at8pm), false);
+});
+
+test('the times travel with a book, and a record from before them keeps its shape', () => {
+  const at = '2026-12-30T17:15:00.000Z';
+  const r = C.entry({ id: 'b1', status: 'finished', finishedDate: '2026-12-30', finishedAt: at, updatedAt: at });
+  assert.equal(r.finishedAt, at);
+  assert.deepEqual(C.cloudValue(JSON.parse(JSON.stringify(C.cloudRow('record', 'b1', r, at)))).value, r, 'through the family account');
+  const file = JSON.parse(JSON.stringify(C.exportBackup({ b1: r }, { goals: {} }, at)));
+  assert.deepEqual(C.parseBackup(file, books).records.b1, r, 'through a backup');
+  // A time without its date, or one that isn't a time, is dropped; an older record gains nothing.
+  assert.equal('quizAt' in C.entry({ id: 'b1', quizAt: at }), false);
+  assert.equal('finishedAt' in C.entry({ id: 'b1', finishedDate: '2026-12-30', finishedAt: 'after dinner' }), false);
+  assert.equal(Object.keys(C.entry({ id: 'b1', finishedDate: '2026-12-30' })).some(k => /^(started|finished|quiz|home)At$/.test(k)), false);
+});

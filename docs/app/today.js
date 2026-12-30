@@ -6,7 +6,8 @@
  * Every button here is a job that already lives on Progress, done the same way (the same data-act), so Today adds no
  * new way to change anything. What she did comes from her things in the family account (books, quizzes, spelling,
  * piano) and from the usage record her own devices send (supabase/004_usage.sql), so it is only as current as her
- * device's last save, which the line under the title says. Nothing here changes core.js or the database. */
+ * device's last save, which the line under the title says. Each line there says what time, from the time kept beside a
+ * book's dates (core.js changed) or from that record: only a time Book Dude knows, never a guess. */
 
 import { C, esc, today, fmtNum } from './util.js';
 import { icon } from './icons.js';
@@ -75,18 +76,26 @@ export async function loadUsage(force) {
   if (state.tab === 'today' && JSON.stringify([usage.day, usage.ok, usage.events.length, usage.last && usage.last.at]) !== before) renderToday();
 }
 
-// The day so far, from those events: time in Book Dude, COBOL, the books she looked at, her searches, her device.
+// The day so far, from those events: time in Book Dude, COBOL, the books she looked at, her searches, her device. `at`
+// has the times of each thing, oldest first (the events come in that order), with a book's id beside its own.
 function summary() {
-  const out = { seconds: 0, cobol: 0, tests: 0, books: [], searches: [], device: '' };
+  const out = { seconds: 0, cobol: 0, tests: 0, books: [], searches: [], device: '', at: { cobol: [], test: [], spelling: [], book: [], search: [] } };
   for (const e of usage.events) {
     const d = e && e.data && typeof e.data === 'object' ? e.data : {};
     if (e.kind === 'open' && DEVICES[d.device]) out.device = d.device;
     else if (e.kind === 'screen' && /^(tab|cobol):/.test(e.name)) out.seconds += Number(d.seconds) || 0;
     else if (e.kind === 'activity' && d.phase === 'end') {
-      if (e.name === 'cobol') out.cobol += Number(d.seconds) || 0;
-      else if (e.name === 'quiz' && d.outOf) out.tests++;
-      else if (e.name === 'book' && BY_ID.has(d.book) && !out.books.includes(d.book)) out.books.push(d.book);
-    } else if (e.kind === 'search' && typeof d.words === 'string' && d.words && !out.searches.includes(d.words)) out.searches.push(d.words);
+      if (e.name === 'cobol') { out.cobol += Number(d.seconds) || 0; out.at.cobol.push(e.at); }
+      else if (e.name === 'quiz' && d.outOf) { out.tests++; out.at.test.push(e.at); }
+      else if (e.name === 'game:spelling-bee') out.at.spelling.push(e.at);
+      else if (e.name === 'book' && BY_ID.has(d.book)) {
+        if (!out.books.includes(d.book)) out.books.push(d.book);
+        out.at.book.push({ id: d.book, at: e.at });
+      }
+    } else if (e.kind === 'search' && typeof d.words === 'string' && d.words) {
+      if (!out.searches.includes(d.words)) out.searches.push(d.words);
+      out.at.search.push(e.at);
+    }
   }
   return out;
 }
@@ -172,28 +181,45 @@ function giftsHtml() {
 
 function didHtml(u) {
   const day = today(), lines = [];
-  for (const id of Object.keys(state.records)) if (state.records[id].finishedDate === day && BY_ID.has(id)) lines.push(line('check', 'Finished <i>' + esc(title(id)) + '</i>'));
+  // One line, with its time under it. `at` is one time, or every time she did it, which says when the last one was. A
+  // line whose time Book Dude doesn't know has none, and goes last. `said` goes before a time that isn't when she did it.
+  const add = (name, what, at, end, said) => {
+    const times = [].concat(at || []), ms = Date.parse(times[times.length - 1]) || 0;
+    lines.push({ ms, html: line(name, what, ms ? (said || (times.length > 1 ? 'Last at ' : '')) + clockFmt.format(ms) : '', end) });
+  };
+  const right = text => '<span class="n">' + text + '</span>';
+  // A quiz from the school email is saved when Book Dude picks it up, and that can finish the book too: "Added", not when
+  // she took it.
+  for (const id of Object.keys(state.records)) {
+    const r = state.records[id];
+    if (r.finishedDate === day && BY_ID.has(id)) add('check', 'Finished <i>' + esc(title(id)) + '</i>', r.finishedAt, '', r.finishedAt === r.quizAt ? 'Added ' : '');
+  }
   // Points from today, as Progress lists them: AR quizzes, Book Dude tests, home points. Spelling gets one line below.
   const ledger = C.ledger(state.records, state.settings.spelling).filter(e => e.date === day);
   for (const e of ledger) {
-    if (e.kind === 'ar') lines.push(line('star', 'AR quiz: <i>' + esc(title(e.id)) + '</i>', '', '<span class="n">' + pts(e.points) + '</span>'));
-    else if (e.kind === 'test') lines.push(line('star', 'Book Dude test: ' + esc(examTitle(e.id)), '', '<span class="n">' + pts(e.points) + '</span>'));
-    else if (e.kind === 'home') lines.push(line('star', 'Home points: <i>' + esc(title(e.id)) + '</i>', '', '<span class="n">' + pts(e.points) + '</span>'));
+    const r = state.records[e.id];
+    if (e.kind === 'ar') add('star', 'AR quiz: <i>' + esc(title(e.id)) + '</i>', r.quizAt, right(pts(e.points)), 'Added ');
+    else if (e.kind === 'test') add('star', 'Book Dude’s ' + esc(examTitle(e.id)), r.quizAt, right(pts(e.points)));
+    else if (e.kind === 'home') add('star', 'Home points: <i>' + esc(title(e.id)) + '</i>', r.homeAt, right(pts(e.points)), 'Given ');
   }
   const sp = C.spelling(state.settings.spelling);
   const words = Object.keys(sp.earned).filter(w => sp.earned[w].d === day).length;
   const spellPts = ledger.filter(e => e.kind === 'spell').reduce((n, e) => n + e.points, 0);
-  if (words || spellPts) lines.push(line('spell', 'Spelling BB: ' + (words === 1 ? '1 new word' : fmtNum(words) + ' new words'), '', spellPts ? '<span class="n">' + pts(spellPts) + '</span>' : ''));
-  for (const id of Object.keys(state.records)) if (state.records[id].startedDate === day && state.records[id].finishedDate !== day && BY_ID.has(id)) lines.push(line('bookmark', 'Started <i>' + esc(title(id)) + '</i>'));
-  if (u.cobol >= 60 || u.tests) lines.push(line('chat', 'COBOL' + (u.tests ? ', ' + (u.tests === 1 ? '1 test' : u.tests + ' tests') : ''), '', u.cobol >= 60 ? '<span class="n">' + mins(u.cobol) + '</span>' : ''));
+  if (words || spellPts) add('spell', 'Spelling BB: ' + (words === 1 ? '1 new word' : fmtNum(words) + ' new words'), u.at.spelling, spellPts ? right(pts(spellPts)) : '');
+  for (const id of Object.keys(state.records)) {
+    const r = state.records[id];
+    if (r.startedDate === day && r.finishedDate !== day && BY_ID.has(id)) add('bookmark', 'Started <i>' + esc(title(id)) + '</i>', r.startedAt);
+  }
+  if (u.cobol >= 60 || u.tests) add('chat', 'COBOL' + (u.tests ? ', ' + (u.tests === 1 ? '1 test' : u.tests + ' tests') : ''), u.at.cobol.length ? u.at.cobol : u.at.test, u.cobol >= 60 ? right(mins(u.cobol)) : '');
   // The books whose pages she opened, leaving out any already said above.
   const said = new Set(Object.keys(state.records).filter(id => [state.records[id].finishedDate, state.records[id].startedDate, state.records[id].quizDate, state.records[id].homeDate].includes(day)));
   const looked = u.books.filter(id => !said.has(id));
-  if (looked.length) lines.push(line('book', 'Looked at ' + and(looked.slice(0, 3).map(id => '<i>' + esc(title(id)) + '</i>')) + (looked.length > 3 ? ' and more' : '')));
-  if (u.searches.length) lines.push(line('search', 'Searched for ' + and(u.searches.slice(-3).map(w => '“' + esc(w) + '”'))));
+  if (looked.length) add('book', 'Looked at ' + and(looked.slice(0, 3).map(id => '<i>' + esc(title(id)) + '</i>')) + (looked.length > 3 ? ' and more' : ''), u.at.book.filter(b => looked.includes(b.id)).map(b => b.at));
+  if (u.searches.length) add('search', 'Searched for ' + and(u.searches.slice(-3).map(w => '“' + esc(w) + '”')), u.at.search);
+  lines.sort((a, b) => b.ms - a.ms);   // newest first
   const total = usage.ok && u.seconds >= 60 ? '<small>' + mins(u.seconds) + ' in Book Dude</small>' : '';
-  return '<section class="panel today-card" aria-labelledby="today-did"><h2 class="today-h" id="today-did">What she did ' + total + '</h2>' +
-    (lines.length ? '<ul class="today-lines">' + lines.join('') + '</ul>' : '<p class="hint">Nothing yet today.</p>') + '</section>';
+  return '<section class="panel today-card" aria-labelledby="today-did"><h2 class="today-h" id="today-did"><span>What she did <span class="today-date">' + dateFmt.format(new Date()) + '</span></span> ' + total + '</h2>' +
+    (lines.length ? '<ul class="today-lines">' + lines.map(l => l.html).join('') + '</ul>' : '<p class="hint">Nothing yet today.</p>') + '</section>';
 }
 
 function waitHtml() {

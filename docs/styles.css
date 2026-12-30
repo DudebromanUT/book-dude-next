@@ -1341,7 +1341,10 @@ ol.fig-top li.me { font-weight: 700; }
 .today-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 6px;
   font-family: var(--sans); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .panel .today-h { font-size: .76rem; margin-bottom: 6px; }
-.today-h small { font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: right; }
+.today-h small, .today-date { font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.today-h small { text-align: right; }
+.today-h > span { white-space: nowrap; }
+.today-date { display: block; margin-top: 2px; }
 .today-bank { display: flex; align-items: baseline; gap: 8px; margin: 0; }
 .today-bank b { font-family: var(--serif); font-size: 2.1rem; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
 .today-bank span { color: var(--ink-2); font-weight: 600; }

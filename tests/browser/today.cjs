@@ -1,6 +1,6 @@
 /* Today, on a grown-up's phone: Book Dude opens there and the tab bar swaps Settings for Today; it shows her bank and
- * the clock, what she did today (from her things in the family account and from the usage record her devices send),
- * and what's waiting; its jobs (piano, a deposit, cashing in, the AR report) work from it and redraw it, not Progress;
+ * the clock, what she did today and when (from her things in the family account and from the usage record her devices
+ * send), and what's waiting; its jobs (piano, a deposit, cashing in, the AR report) work from it and redraw it, not Progress;
  * gifts of minutes and money go out with who they're from and a note for the grown-ups, and a money gift can be taken
  * back; stopping a clock with gift minutes sends only her own back to her bank; the gear opens Settings; it says so
  * when the account can't be reached; and her own device never shows Today, but shows her gifts: who the clock's gift
@@ -50,12 +50,13 @@ const at = hm => new Date(DAY + 'T' + hm + ':00-07:00').toISOString();
 
 // Her things in the account: four finished books worth 20 points (Hatchet today, with its AR quiz), Wonder started
 // today, 10 points in the jar and 10 spent on 30 minutes of screen time, 90 minutes of piano this week, and four
-// spelling words today.
+// spelling words today. Hatchet has the times it was finished and its quiz came in; Wonder was started on a copy of the app
+// from before times were kept, so it has none.
 const rec = (id, o) => ({ kind: 'record', id, data: Object.assign({ id }, o), client_at: at('14:00'), deleted: false });
 const REWARD = { on: true, every: 10, perPoint: 1, where: 'your Greenlight account', paid: 0, screen: true, minutes: 30, bonus: 0, toJar: 1, toMinutes: 1, given: 0, since: '2026-10-01' };
 const set = (id, v) => ({ kind: 'setting', id, data: { v }, client_at: at('14:00'), deleted: false });
 const ITEMS = [
-  rec('hatchet--gary-paulsen', { status: 'finished', startedDate: '2026-11-10', finishedDate: DAY, quizScore: 90, earnedPoints: 5, quizDate: DAY }),
+  rec('hatchet--gary-paulsen', { status: 'finished', startedDate: '2026-11-10', finishedDate: DAY, finishedAt: at('10:15'), quizScore: 90, earnedPoints: 5, quizDate: DAY, quizAt: at('12:10') }),
   rec('charlotte-s-web--e-b-white', { status: 'finished', finishedDate: '2026-11-01', quizScore: 100, earnedPoints: 3, quizDate: '2026-11-01' }),
   rec('matilda--roald-dahl', { status: 'finished', finishedDate: '2026-10-20', quizScore: 80, earnedPoints: 4, quizDate: '2026-10-20' }),
   rec('the-true-confessions-of-charlotte-doyle--avi', { status: 'finished', finishedDate: '2026-10-02', quizScore: 90, earnedPoints: 8, quizDate: '2026-10-02' }),
@@ -67,14 +68,17 @@ const ITEMS = [
   set('storySeen', true)
 ].map((row, i) => Object.assign(row, { rev: i + 1 }));
 
-// What her iPad sent today: opening the app, 10 minutes on Explore, the pages of Hatchet and Charlotte's Web, a search,
-// 15 minutes of COBOL with a test, and a last tap at 2:52.
+// What her iPad sent today: a round of Spelling BB, opening the app, 10 minutes on Explore, the pages of Hatchet and
+// Charlotte's Web, two searches, 15 minutes of COBOL with a test, and a last tap at 2:52.
 const EVENTS = [
+  { kind: 'activity', name: 'game:spelling-bee', at: at('13:30'), data: { phase: 'start' } },
+  { kind: 'activity', name: 'game:spelling-bee', at: at('13:42'), data: { phase: 'end', seconds: 720 } },
   { kind: 'open', name: 'app', at: at('14:05'), data: { device: 'ipad', installed: true, account: 'reader' } },
   { kind: 'screen', name: 'tab:explore', at: at('14:05'), data: { seconds: 600, scrolled: 0.5 } },
   { kind: 'activity', name: 'book', at: at('14:20'), data: { phase: 'end', seconds: 300, book: 'hatchet--gary-paulsen' } },
   { kind: 'activity', name: 'book', at: at('14:21'), data: { phase: 'end', seconds: 60, book: 'charlotte-s-web--e-b-white' } },
   { kind: 'search', name: 'explore', at: at('14:22'), data: { words: 'dragons', results: 12 } },
+  { kind: 'search', name: 'explore', at: at('14:24'), data: { words: 'wolves', results: 5 } },
   { kind: 'activity', name: 'quiz', at: at('14:38'), data: { phase: 'end', seconds: 240, right: 4, outOf: 5, passed: true } },
   { kind: 'activity', name: 'cobol', at: at('14:40'), data: { phase: 'end', seconds: 900 } },
   { kind: 'tap', name: 'tab-progress', at: at('14:52'), data: { screen: 'tab:explore' } }
@@ -88,6 +92,9 @@ const HERS = [
     { id: 'gift0002', at: at('14:40'), from: 'Mom', minutes: 0, dollars: 5, say: 'Helped carry the groceries' }]),
   set('timer', { id: 'gift0001', minutes: 30, gift: 30, start: NOW.getTime() - 2 * 60000, used: 0, stopped: false, at: at('14:58') })
 ].map((row, i) => Object.assign(row, { rev: ITEMS.length + i + 1 }));
+
+// What her account gets later in the day (near the end of this test): the newest copy of each thing.
+const LATER = [];
 
 // The grown-ups' notes on her gifts, as the account's gift_notes table keeps them.
 const NOTES = [];
@@ -103,7 +110,7 @@ function handle(method, url, who, net, body) {
   }
   if (u.pathname === '/rest/v1/items' && method === 'GET') {
     const after = Number((u.searchParams.get('rev') || 'gt.0').replace(/^gt\./, ''));
-    return (who === 'pad' ? ITEMS.concat(HERS) : ITEMS).filter(r => r.rev > after);
+    return (who === 'pad' ? ITEMS.concat(HERS) : ITEMS.filter(r => !LATER.some(l => l.id === r.id)).concat(LATER)).filter(r => r.rev > after);
   }
   if (u.pathname === '/rest/v1/items' && method === 'POST') { for (const row of [].concat(JSON.parse(body || '[]'))) net.saved.push(row); return { ok: true }; }
   if (u.pathname.startsWith('/rest/v1/rpc/')) return { ok: true };
@@ -180,10 +187,13 @@ function handle(method, url, who, net, body) {
     assert.equal(await cardOf(p, 'today-screen'), 'SCREEN TIME Cash-in is open 30 minutes in her bank Cash in Gift 30 Gift 60 ' +
       'Piano today Not checked off yet · 90 of 90 this week +15 min');
     assert.ok(await p.$eval('.today-piano [data-act="piano-add"]', b => b.getBoundingClientRect().bottom <= window.innerHeight), 'piano without scrolling');
-    // What she did: from her things (Hatchet finished with its quiz, four spelling words, Wonder started) and from her
-    // iPad's record (COBOL, a book's page, her search, and 10 minutes in Book Dude in all). Hatchet's page isn't said twice.
-    assert.equal(await cardOf(p, 'today-did'), 'WHAT SHE DID 10 min in Book Dude Finished Hatchet AR quiz: Hatchet +5 pts Spelling BB: 4 new words Started Wonder ' +
-      'COBOL, 1 test 15 min Looked at Charlotte\'s Web Searched for “dragons”');
+    // What she did: the day, and each thing with its time, newest first. From her things (Hatchet finished with its quiz,
+    // four spelling words, Wonder started) and from her iPad's record (COBOL, a book's page, her searches, and 10 minutes in
+    // Book Dude in all). Hatchet's page isn't said twice. A quiz says when it was added, two searches when the last one was,
+    // and Wonder, with no time kept, goes last with none.
+    assert.equal(await cardOf(p, 'today-did'), 'WHAT SHE DID Sat, Nov 28 10 min in Book Dude COBOL, 1 test 2:40 PM 15 min ' +
+      'Searched for “dragons” and “wolves” Last at 2:24 PM Looked at Charlotte\'s Web 2:21 PM Spelling BB: 4 new words 1:42 PM ' +
+      'AR quiz: Hatchet Added 12:10 PM +5 pts Finished Hatchet 10:15 AM Started Wonder');
     assert.equal(await cardOf(p, 'today-wait'), 'WAITING FOR YOU $10 to deposit Book money, for her Greenlight account Deposited AR points this quarter 12 of 62.5 so far Match');
     assert.ok(dad.net.calls.includes('GET /rest/v1/usage_events'), 'Today asks for her usage record');
     await shot(p, 'today-light');
@@ -363,7 +373,8 @@ function handle(method, url, who, net, body) {
     await off.p.waitForSelector('.today-head', { timeout: 15000 });
     await off.p.waitForFunction(() => /Can’t reach/.test(document.querySelector('#today-seen').textContent), null, { timeout: 8000 });
     assert.equal(await text(off.p, '#today-seen'), 'Sat, Nov 28 · Can’t reach the family account right now');
-    assert.equal(await cardOf(off.p, 'today-did'), 'WHAT SHE DID Finished Hatchet AR quiz: Hatchet +5 pts Spelling BB: 4 new words Started Wonder');
+    assert.equal(await cardOf(off.p, 'today-did'), 'WHAT SHE DID Sat, Nov 28 AR quiz: Hatchet Added 12:10 PM +5 pts Finished Hatchet 10:15 AM ' +
+      'Spelling BB: 4 new words Started Wonder');
 
     /* ---- Her iPad never shows Today ---- */
     const pad = await device('pad');
@@ -416,6 +427,34 @@ function handle(method, url, who, net, body) {
     assert.equal(await text(p, '#game-fig p.hint:not(.fig-top)'), 'Opens on its own page, with its own family leaderboard.');
     await p.route('https://dudebromanut.github.io/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>FIG</title>FIG' }));
     await Promise.all([p.waitForURL('https://dudebromanut.github.io/FIG/'), p.click('#game-fig .btn.primary[data-act="play-elsewhere"]')]);
+
+    /* ---- When she did it, from her iPad to a grown-up's phone ---- */
+    // She finishes Wonder at 3:00 and gives it five stars ten minutes later. The time that goes to the account is when she
+    // finished, not when she last touched the book.
+    const sentBook = () => pad.net.saved.filter(r => r.kind === 'record' && r.id === 'wonder--r-j-palacio').pop();
+    await pad.p.click('.tab[data-tab="shelves"]');
+    await pad.p.click('#main [data-act="open"][data-id="wonder--r-j-palacio"]');
+    await pad.p.click('#shelf-box [data-act="status"][data-status="finished"]');
+    await until(() => sentBook() && sentBook().data.status === 'finished', 'Wonder, finished, in the account');
+    await pad.p.clock.setFixedTime(new Date(NOW.getTime() + 10 * 60000));
+    await pad.p.click('#shelf-box [data-act="rate"][data-n="5"]');
+    await until(() => sentBook().data.rating === 5, 'her five stars in the account');
+    assert.deepEqual([sentBook().data.finishedDate, sentBook().data.finishedAt, sentBook().data.updatedAt], [DAY, at('15:00'), at('15:10')]);
+    // With points a grown-up gave for Matilda, a passed test, and Charlotte's Web finished by its quiz, from the school
+    // email: "Given" and "Added" go before a time that isn't when she did it.
+    LATER.push(Object.assign({}, sentBook(), { rev: 101 }),
+      Object.assign(rec('matilda--roald-dahl', { status: 'finished', finishedDate: '2026-10-20', quizScore: 80, earnedPoints: 4, quizDate: '2026-10-20', homePoints: 3, homeDate: DAY, homeAt: at('14:55') }), { rev: 102 }),
+      Object.assign(rec('exam:cold-war-part-6', { earnedPoints: 4, quizScore: 93, quizDate: DAY, quizAt: at('14:38') }), { rev: 103 }),
+      Object.assign(rec('charlotte-s-web--e-b-white', { status: 'finished', finishedDate: DAY, finishedAt: at('11:40'), quizScore: 100, earnedPoints: 3, quizDate: DAY, quizAt: at('11:40') }), { rev: 104 }));
+    const later = await device('dad');
+    await later.p.clock.setFixedTime(new Date(NOW.getTime() + 20 * 60000));
+    await later.p.goto(BASE);
+    await later.p.waitForFunction(() => /COBOL/.test((document.querySelector('#today-did') || document.body).closest('section, body').innerText), null, { timeout: 15000 });
+    assert.equal(await cardOf(later.p, 'today-did'), 'WHAT SHE DID Sat, Nov 28 10 min in Book Dude Finished Wonder 3:00 PM Home points: Matilda Given 2:55 PM +3 pts ' +
+      'COBOL, 1 test 2:40 PM 15 min Book Dude’s test on The Cold War, Part VI: The Wall and the Missiles 2:38 PM +4 pts ' +
+      'Searched for “dragons” and “wolves” Last at 2:24 PM Spelling BB: 4 new words 1:42 PM AR quiz: Hatchet Added 12:10 PM +5 pts ' +
+      'Finished Charlotte\'s Web Added 11:40 AM AR quiz: Charlotte\'s Web Added 11:40 AM +3 pts Finished Hatchet 10:15 AM');
+    await shot(later.p, 'today-times');
 
     assert.deepEqual(errors, []);
     console.log('Today: all checks passed.');
